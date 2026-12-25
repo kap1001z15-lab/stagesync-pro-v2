@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stagesync-pro-v5.5';
+const CACHE_NAME = 'stagesync-pro-v6.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,9 @@ const SHELL_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(SHELL_ASSETS.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -24,6 +26,16 @@ self.addEventListener('activate', (event) => {
   );
   self.clients.claim();
 });
+
+function fetchWithTimeout(request, timeoutMs = 2500) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('SW network timeout')), timeoutMs);
+    fetch(request).then(
+      (resp) => { clearTimeout(timer); resolve(resp); },
+      (err) => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
@@ -42,9 +54,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isCdnAsset = url.hostname === 'cdn.jsdelivr.net';
+  const isNav = event.request.mode === 'navigate';
 
   event.respondWith(
-    fetch(event.request)
+    fetchWithTimeout(event.request, 2500)
       .then((response) => {
         if (
           response &&
@@ -56,6 +69,12 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((res) => res || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(event.request).then((res) => {
+          if (res) return res;
+          if (isNav) return caches.match('./index.html');
+          return Response.error();
+        })
+      )
   );
 });
