@@ -1,0 +1,25 @@
+name = "stagesync-worker"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+# Бесплатные модели по умолчанию на декабрь 2026:
+WHISPER_MODEL = "@cf/openai/whisper"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+# Можно указать несколько доменов через запятую, например:
+# ALLOWED_ORIGIN = "https://stagesync-pro-v2.pages.dev,https://kap1001z15-lab.github.io"
+ALLOWED_ORIGIN = "*"
+
+# Секреты добавляются НЕ сюда, а через wrangler secret put ИЛИ через Cloudflare Dashboard:
+#   GEMINI_API_KEY       — ключ из Google AI Studio (бесплатный тариф)
+#   TELEGRAM_BOT_TOKEN   — токен от @BotFather
+#   TELEGRAM_CHAT_ID     — ID группы/чата по умолчанию (или личного чата)
+#   TELEGRAM_CHAT_SOUND  — (опционально) отдельный чат для звука
+#   TELEGRAM_CHAT_LIGHT  — (опционально) отдельный чат для света
+#   TELEGRAM_CHAT_VIDEO  — (опционально) отдельный чат для видео/LED
+#   TELEGRAM_CHAT_BACKSTAGE — (опционально) чат для закулисья
+#   TELEGRAM_CHAT_DIRECTOR  — (опционально) чат режиссёра
+#   ACCESS_KEY           — (рекомендуется!) общий секретный код, чтобы чужие не тратили квоту

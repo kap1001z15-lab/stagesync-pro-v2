@@ -1,0 +1,4058 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>StageSync Pro v2.1 — Автономный трекер концерта (Solo & Team)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #090b10;
+      --bg-elevated: #11151f;
+      --card: rgba(20, 25, 36, 0.9);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.19);
+      --text: #f3f5f8;
+      --text-dim: #9aa4b8;
+      --text-muted: #667085;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --amber: #ff9f0a;
+      --red: #ff453a;
+      --cyan: #32ade6;
+      --violet: #bf5af2;
+      --emerald: #34c759;
+      --rose: #ff375f;
+      --radius: 16px;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(circle at 12% -10%, rgba(10,132,255,0.12), transparent 36%),
+                  radial-gradient(circle at 88% 0%, rgba(191,90,242,0.09), transparent 34%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.flash-urgent { animation: urgentBorder 0.45s ease-in-out 4; }
+    @keyframes urgentBorder {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(255, 69, 58, 0); }
+      50% { box-shadow: inset 0 0 0 6px rgba(255, 69, 58, 0.92); }
+    }
+    body.flash-cue { animation: cueFlash 0.45s ease-in-out 2; }
+    @keyframes cueFlash {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(255, 159, 10, 0); }
+      50% { box-shadow: inset 0 0 0 5px rgba(255, 159, 10, 0.78); }
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+
+    body.solo-mode .team-only { display: none !important; }
+    body.solo-mode .workspace { grid-template-columns: 1fr; }
+    body.solo-mode .dock { grid-template-columns: 1fr auto; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 14px;
+      background: rgba(9, 11, 16, 0.92);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; z-index: 30;
+    }
+    .brand-group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(10,132,255,0.22), rgba(48,209,88,0.18));
+      border: 1px solid rgba(10,132,255,0.38);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+    .show-clocks {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--text-dim); background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border); border-radius: 8px; padding: 2px 7px;
+      cursor: pointer;
+    }
+    .show-clocks .elapsed { color: var(--green); }
+    .pill-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+    .room-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 600; color: var(--text-dim);
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      padding: 3px 9px; border-radius: 999px; cursor: pointer;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+    .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.local { background: var(--cyan); }
+    .dot.offline { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .seg-switch {
+      display: inline-flex; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); border-radius: 10px; padding: 2px;
+    }
+    .seg-btn {
+      font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 8px;
+      border: none; background: transparent; color: var(--text-dim); cursor: pointer;
+    }
+    .seg-btn.active { background: var(--blue); color: #fff; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mobile-menu-btn { display: none; }
+    .mobile-menu-drawer {
+      display: none; padding: 8px 14px; gap: 6px; flex-wrap: wrap;
+      background: rgba(14, 18, 28, 0.96); border-bottom: 1px solid var(--border);
+    }
+    .mobile-menu-drawer.open { display: flex; }
+
+    button, .btn {
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      color: var(--text); background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    button:hover { background: rgba(255,255,255,0.12); border-color: var(--border-strong); }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--blue); border-color: rgba(255,255,255,0.18); color: #fff; }
+    button.primary:hover { background: #2190ff; }
+    button.success { background: rgba(48,209,88,0.18); border-color: rgba(48,209,88,0.45); color: #7ef098; }
+    button.warn { background: rgba(255,159,10,0.18); border-color: rgba(255,159,10,0.45); color: #ffc566; }
+    button.danger { background: rgba(255,69,58,0.2); border-color: rgba(255,69,58,0.5); color: #ff8a82; }
+    button.danger-solid { background: var(--red); border-color: rgba(255,255,255,0.2); color: #fff; }
+    button.active-pill { background: rgba(10,132,255,0.25); border-color: rgba(10,132,255,0.65); color: #8bc8ff; }
+
+    .control-strip {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 14px;
+      background: rgba(17, 21, 31, 0.88);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .mode-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+    }
+    .mode-AI_AUTO { background: rgba(48,209,88,0.16); border: 1px solid rgba(48,209,88,0.45); color: #7ef098; }
+    .mode-MANUAL_LOCK { background: rgba(255,159,10,0.18); border: 1px solid rgba(255,159,10,0.48); color: #ffc566; }
+    .mode-PAUSED { background: rgba(255,69,58,0.2); border: 1px solid rgba(255,69,58,0.52); color: #ff8a82; }
+    .badge-soft { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-dim); }
+    .badge-clip { background: rgba(255,69,58,0.3); border: 1px solid var(--red); color: #fff; }
+    .badge-talking { background: rgba(255,69,58,0.24); border: 1px solid rgba(255,69,58,0.7); color: #ffb3ae; animation: pulseRec 1s infinite; }
+
+    .vu-wrap { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-dim); flex-wrap: wrap; }
+    .vu-bar { width: 92px; height: 8px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; position: relative; }
+    .vu-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--amber), var(--red)); transition: width 0.05s linear; }
+    .vu-thresh { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.78; }
+    .heard-pill {
+      font-size: 11.5px; color: var(--text-dim); max-width: 300px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      padding: 4px 9px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    }
+
+    .banners { display: flex; flex-direction: column; gap: 6px; padding: 0 14px; max-height: 220px; overflow-y: auto; }
+    .banner {
+      margin-top: 6px; padding: 8px 12px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 600;
+    }
+    .banner.suggest { background: rgba(255,159,10,0.16); border: 1px solid rgba(255,159,10,0.5); color: #ffd58a; }
+    .banner.cue-go { background: rgba(48,209,88,0.2); border: 1px solid rgba(48,209,88,0.6); color: #b4ffca; font-size: 13.5px; }
+    .banner.cue-standby { background: rgba(10,132,255,0.16); border: 1px solid rgba(10,132,255,0.45); color: #a8d4ff; }
+    .banner.cue-standby.ready-done { border-color: rgba(48,209,88,0.55); background: rgba(48,209,88,0.12); }
+    .banner.warn-net { background: rgba(255,69,58,0.2); border: 1px solid rgba(255,69,58,0.65); color: #ffc2be; }
+    .banner.block-timer { background: rgba(191,90,242,0.15); border: 1px solid rgba(191,90,242,0.45); color: #e4bfff; font-variant-numeric: tabular-nums; }
+    .ready-summary {
+      font-size: 11.5px; padding: 4px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-dim);
+      margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .workspace {
+      flex: 1; display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+      gap: 12px; padding: 10px 14px; overflow: hidden; min-height: 0;
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); display: flex; flex-direction: column;
+      min-height: 0; overflow: hidden;
+    }
+    .panel-header {
+      padding: 9px 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; background: rgba(255,255,255,0.02);
+    }
+
+    .dept-tabs { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .dept-tab {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      color: var(--text-dim); cursor: pointer;
+    }
+    .dept-tab.active { color: #fff; background: rgba(255,255,255,0.14); border-color: var(--border-strong); }
+    .dept-tab[data-dept="SOUND"].active { background: rgba(50,173,230,0.22); border-color: var(--cyan); color: #8be1ff; }
+    .dept-tab[data-dept="LIGHT"].active { background: rgba(255,159,10,0.22); border-color: var(--amber); color: #ffd485; }
+    .dept-tab[data-dept="VIDEO"].active { background: rgba(191,90,242,0.22); border-color: var(--violet); color: #e2b8ff; }
+    .dept-tab[data-dept="BACKSTAGE"].active { background: rgba(52,199,89,0.22); border-color: var(--emerald); color: #95f2ac; }
+    .dept-tab[data-dept="DIRECTOR"].active { background: rgba(255,55,95,0.22); border-color: var(--rose); color: #ff9cb0; }
+
+    .blocks-drawer {
+      display: none; padding: 8px 12px; border-bottom: 1px solid var(--border);
+      background: rgba(10,132,255,0.06); gap: 6px; flex-wrap: wrap; max-height: 120px; overflow-y: auto;
+    }
+    .blocks-drawer.open { display: flex; }
+    .block-pill {
+      font-size: 11.5px; padding: 4px 9px; border-radius: 8px;
+      background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+    }
+    .block-pill.skipped { opacity: 0.45; text-decoration: line-through; }
+
+    .script-scroll { flex: 1; overflow-y: auto; padding: 10px 12px 28px; scroll-behavior: smooth; }
+    .line-card {
+      position: relative; border: 1px solid transparent; border-radius: 13px;
+      padding: 10px 12px; margin-bottom: 6px; background: rgba(255,255,255,0.025);
+      cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .line-card:hover { background: rgba(255,255,255,0.055); }
+    .line-card.past { opacity: 0.46; }
+    .line-card.skipped { opacity: 0.34; border-style: dashed; border-color: rgba(255,69,58,0.4); }
+    .line-card.skipped .line-text { text-decoration: line-through; }
+    .line-card.section-header {
+      margin-top: 14px;
+      background: linear-gradient(90deg, rgba(10,132,255,0.14), rgba(255,255,255,0.03));
+      border-color: rgba(10,132,255,0.28);
+    }
+    .line-card.section-MUSIC { background: linear-gradient(90deg, rgba(191,90,242,0.16), rgba(255,255,255,0.03)); border-color: rgba(191,90,242,0.34); }
+    .line-card.section-GAME { background: linear-gradient(90deg, rgba(52,199,89,0.15), rgba(255,255,255,0.03)); border-color: rgba(52,199,89,0.34); }
+    .line-card.active {
+      opacity: 1;
+      background: linear-gradient(90deg, rgba(10,132,255,0.25), rgba(48,209,88,0.13));
+      border-color: rgba(48,209,88,0.78);
+      box-shadow: 0 0 0 1px rgba(48,209,88,0.28), 0 10px 28px rgba(0,0,0,0.35);
+    }
+    .line-card.active.mode-lock {
+      border-color: rgba(255,159,10,0.82);
+      background: linear-gradient(90deg, rgba(255,159,10,0.2), rgba(255,255,255,0.04));
+      box-shadow: 0 0 0 1px rgba(255,159,10,0.28);
+    }
+    .line-card.next-preview { opacity: 0.92; border-color: rgba(10,132,255,0.35); }
+
+    .line-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .line-left-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .line-num { font-size: 11px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .speaker-tag { font-size: 11px; font-weight: 700; color: #cfe6ff; background: rgba(10,132,255,0.16); padding: 2px 7px; border-radius: 6px; }
+    .type-badge { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 5px; text-transform: uppercase; }
+    .type-MUSIC { background: rgba(191,90,242,0.24); color: #e8c7ff; }
+    .type-GAME { background: rgba(52,199,89,0.24); color: #a3f7b7; }
+    .type-SKIP { background: rgba(255,69,58,0.24); color: #ffa099; }
+
+    .line-text { font-size: 15px; line-height: 1.48; color: var(--text); word-break: break-word; }
+    .line-card.section-header .line-text { font-size: 16px; font-weight: 700; }
+    .exit-hint { margin-top: 5px; font-size: 11px; color: #95f2ac; font-weight: 600; }
+    .cues-row { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .cue-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11.5px; font-weight: 600; padding: 4px 8px;
+      border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    }
+    .cue-SOUND { border-color: rgba(50,173,230,0.45); background: rgba(50,173,230,0.14); color: #9be5ff; }
+    .cue-LIGHT { border-color: rgba(255,159,10,0.45); background: rgba(255,159,10,0.14); color: #ffd996; }
+    .cue-VIDEO { border-color: rgba(191,90,242,0.45); background: rgba(191,90,242,0.14); color: #e8c7ff; }
+    .cue-BACKSTAGE { border-color: rgba(52,199,89,0.45); background: rgba(52,199,89,0.14); color: #a3f7b7; }
+    .cue-DIRECTOR { border-color: rgba(255,55,95,0.45); background: rgba(255,55,95,0.14); color: #ffadc0; }
+    .cue-chip.acked { opacity: 0.6; text-decoration: line-through; }
+
+    .line-actions { display: flex; gap: 4px; opacity: 0.72; }
+    .line-card:hover .line-actions { opacity: 1; }
+    .mini-btn { font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+
+    .side-tabs { display: flex; gap: 5px; }
+    .feed-scroll { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg-card { padding: 10px 11px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); font-size: 13px; }
+    .msg-card.urgent { border-color: rgba(255,69,58,0.65); background: rgba(255,69,58,0.14); }
+    .msg-card.system { border-color: rgba(10,132,255,0.3); background: rgba(10,132,255,0.09); font-size: 12px; color: #c2e0ff; }
+    .msg-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+    .msg-card audio { width: 100%; height: 32px; margin-top: 6px; border-radius: 8px; }
+
+    .mobile-tab-bar {
+      display: none;
+      background: rgba(12, 15, 22, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 6px 10px;
+      gap: 6px;
+    }
+    .mobile-tab-bar button { flex: 1; padding: 8px 6px; font-size: 12px; border-radius: 10px; }
+
+    .dock {
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(9, 11, 16, 0.95);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center;
+    }
+    .override-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ptt-group { display: flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: wrap; }
+    .ptt-btn {
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+      min-width: 162px; padding: 10px 14px; border-radius: 12px;
+      background: linear-gradient(180deg, #1d3557, #14253e);
+      border: 1px solid rgba(50,173,230,0.55); color: #d6f3ff;
+      font-size: 13px; font-weight: 700;
+    }
+    .ptt-btn.recording {
+      background: linear-gradient(180deg, #ff453a, #c8241b);
+      border-color: #ff9c96; color: #fff;
+      box-shadow: 0 0 22px rgba(255,69,58,0.55);
+      animation: pulseRec 0.9s infinite;
+    }
+    @keyframes pulseRec { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    .quick-msg-input {
+      flex: 1; min-width: 110px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); border-radius: 11px; padding: 8px 11px;
+      font-size: 13px; font-family: inherit; outline: none;
+    }
+    .quick-msg-input:focus { border-color: var(--blue); }
+
+    select, input[type="text"], input[type="number"], input[type="password"], textarea {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 8px 10px;
+      font-size: 13px; font-family: inherit; outline: none;
+    }
+    select option { background: #161b27; color: #f3f5f8; }
+    textarea { width: 100%; resize: vertical; line-height: 1.45; }
+
+    .pocket-overlay {
+      position: fixed; inset: 0; background: rgba(5, 7, 10, 0.94);
+      backdrop-filter: blur(8px); display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      z-index: 150; text-align: center; padding: 24px;
+    }
+    .pocket-overlay.open { display: flex; }
+    .pocket-cues-area {
+      display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 380px;
+    }
+    .pocket-cue-box {
+      padding: 10px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700; text-align: left;
+      border: 1px solid var(--border-strong); background: rgba(255,255,255,0.06);
+    }
+    .pocket-cue-box.go { border-color: rgba(48,209,88,0.65); background: rgba(48,209,88,0.18); color: #b4ffca; }
+    .pocket-cue-box.standby { border-color: rgba(10,132,255,0.55); background: rgba(10,132,255,0.16); color: #a8d4ff; }
+    .pocket-unlock-btn {
+      padding: 16px 26px; font-size: 15px; border-radius: 16px;
+      background: rgba(10,132,255,0.24); border: 2px solid var(--blue);
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 90;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 720px; max-height: 90dvh; overflow-y: auto;
+      background: #141925; border: 1px solid var(--border-strong);
+      border-radius: 20px; box-shadow: var(--shadow); padding: 20px;
+    }
+    .modal h3 { margin: 0 0 12px; font-size: 18px; letter-spacing: -0.02em; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin-top: 4px; }
+    .callout {
+      padding: 10px 12px; border-radius: 12px; font-size: 12px; line-height: 1.45;
+      background: rgba(10,132,255,0.1); border: 1px solid rgba(10,132,255,0.32); color: #cde6ff;
+      margin-bottom: 12px;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .toast-wrap { position: fixed; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 160; pointer-events: none; }
+    .toast {
+      background: rgba(20, 25, 37, 0.96); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 10px 14px; font-size: 12.5px;
+      color: var(--text); box-shadow: var(--shadow); max-width: 350px;
+    }
+
+    @media (max-width: 980px) {
+      .desktop-secondary { display: none !important; }
+      .mobile-menu-btn { display: inline-flex; }
+      .workspace { grid-template-columns: 1fr; padding: 8px 10px; }
+      #sidePanel { display: none; }
+      body.mobile-view-side #scriptPanel { display: none; }
+      body.mobile-view-side #sidePanel { display: flex; }
+      body.solo-mode .mobile-tab-bar { display: none; }
+      .mobile-tab-bar { display: flex; }
+      .dock { grid-template-columns: 1fr; padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); gap: 6px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .heard-pill { max-width: 180px; }
+      .banners { max-height: 155px; padding: 0 10px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M3 12h3l2.2-6 3.5 12 2.8-8 1.9 2H21" stroke="#30d158" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          <span>StageSync Pro v2.1</span>
+          <span class="show-clocks" id="showClocksBtn" title="Нажмите, чтобы запустить/сбросить таймер шоу">
+            <span id="showClock">00:00:00</span>
+            <span class="elapsed" id="showElapsed">+00:00</span>
+          </span>
+        </div>
+        <div class="pill-row">
+          <div class="room-pill" id="roomPillBtn" title="Нажмите, чтобы открыть ссылку и PIN комнаты">
+            <span class="dot local" id="connDot"></span>
+            <span id="connLabel">Solo · STG101</span>
+          </div>
+          <span class="room-pill" id="batteryBadge" style="display:none;"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="seg-switch" title="Переключение: 1 телефон/ПК (Solo) или Команда на нескольких устройствах">
+      <button class="seg-btn" id="btnModeSolo">📱 1 устр.</button>
+      <button class="seg-btn active" id="btnModeTeam">👥 Команда</button>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="unlockAudioBtn" class="warn" title="Включает звук уведомлений + Wake Lock (экран не гаснет)">🔊 Эфир</button>
+      <button id="listenBtn" class="primary">🎙 Слушать</button>
+      <button id="pocketLockBtn" title="Замок от случайных нажатий в кармане">🔒</button>
+      <button id="silentToggleBtn" title="Автозвук в гарнитуру или тихий режим">🎧</button>
+      <button id="audioRackBtn" class="desktop-secondary" title="Настройка пульта, карты захвата (каналы 1..16, Gain) и шума">🎛 Пульт</button>
+      <button id="eventsBtn" class="desktop-secondary">📁 События</button>
+      <button id="scriptBtn" class="desktop-secondary">📄 Сценарий</button>
+      <button id="settingsBtn" class="desktop-secondary">⚙️ Облако</button>
+      <button id="mobileMenuBtn" class="mobile-menu-btn" title="Меню настроек">☰</button>
+    </div>
+  </header>
+
+  <!-- MOBILE MENU DRAWER -->
+  <div class="mobile-menu-drawer" id="mobileMenuDrawer">
+    <button id="mobAudioRackBtn">🎛 Звук / Пульт</button>
+    <button id="mobCalibrateBtn">🎚 Шум (3с)</button>
+    <button id="mobCheckAiBtn">✨ Сверить ИИ</button>
+    <button id="mobEventsBtn">📁 События / PIN</button>
+    <button id="mobScriptBtn">📄 Сценарий</button>
+    <button id="mobSettingsBtn">⚙️ Облако</button>
+    <button id="mobShareBtn" class="team-only">🔗 Ссылка</button>
+  </div>
+
+  <!-- CONTROL STRIP -->
+  <div class="control-strip">
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
+      <span class="mode-badge badge-soft" id="versionBadge">v1</span>
+      <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge" title="В команде слушать сцену может только 1 главный микрофон">Слушатель: —</span>
+      <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;">🔴 В эфире</span>
+      <span class="mode-badge badge-clip" id="clipBadge" style="display:none;">CLIP!</span>
+      <span class="heard-pill" id="heardPill">Микрофон выключен</span>
+    </div>
+    <div class="vu-wrap">
+      <span id="audioProfilePill" style="font-weight:700;color:#8be1ff;">🎙 Зал</span>
+      <span id="vadStatus">VAD: —</span>
+      <div class="vu-bar">
+        <div class="vu-fill" id="vuFill"></div>
+        <div class="vu-thresh" id="vuThresh" style="left:45%;"></div>
+      </div>
+      <button id="calibrateNoiseBtn" class="desktop-secondary" style="font-size:11px;padding:4px 8px;" title="Замерить фоновый шум зала за 3 сек (85-й перцентиль dBFS)">🎚 Шум (3с)</button>
+      <button id="checkAiNowBtn" class="desktop-secondary" style="font-size:11px;padding:4px 8px;" title="Сверить текущее место через Worker ИИ">✨ Сверить ИИ</button>
+    </div>
+  </div>
+
+  <!-- DYNAMIC BANNERS -->
+  <div class="banners" id="bannersArea"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- SCRIPT PANEL -->
+    <section class="panel" id="scriptPanel">
+      <div class="panel-header">
+        <div class="dept-tabs" id="deptFilterTabs">
+          <span class="dept-tab active" data-dept="ALL">Все цеха</span>
+          <span class="dept-tab" data-dept="SOUND">Звук</span>
+          <span class="dept-tab" data-dept="LIGHT">Свет</span>
+          <span class="dept-tab" data-dept="VIDEO">Видео / LED</span>
+          <span class="dept-tab" data-dept="BACKSTAGE">Закулисье</span>
+          <span class="dept-tab" data-dept="DIRECTOR">Режиссёр</span>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <button id="blocksToggleBtn" style="font-size:11.5px;padding:4px 9px;">☰ Блоки</button>
+          <button id="forwardOnlyBtn" class="active-pill" style="font-size:11.5px;padding:4px 9px;" title="ИИ не перескакивает назад на уже пройденные реплики">ИИ: вперёд</button>
+          <button id="followScrollBtn" class="active-pill" style="font-size:11.5px;padding:4px 9px;">Автоскролл</button>
+          <button id="resetCuesBtn" style="font-size:11.5px;padding:4px 9px;">Сброс меток</button>
+        </div>
+      </div>
+      <div class="blocks-drawer" id="blocksDrawer"></div>
+      <div class="script-scroll" id="scriptContainer"></div>
+    </section>
+
+    <!-- SIDE PANEL (Hidden in Solo Mode) -->
+    <section class="panel team-only" id="sidePanel">
+      <div class="panel-header">
+        <div class="side-tabs">
+          <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;">📻 Рация</button>
+          <button id="tabCuesBtn" style="font-size:12px;padding:5px 10px;">⚡ Метки</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <select id="myRoleSelect" title="Роль устройства (автоматически фильтрует сценарий под цех)" style="font-size:11.5px;padding:4px 8px;">
+            <option value="DIRECTOR">Режиссёр (управление)</option>
+            <option value="SOUND">Звук (просмотр)</option>
+            <option value="LIGHT">Свет (просмотр)</option>
+            <option value="VIDEO">Видео / LED (просмотр)</option>
+            <option value="BACKSTAGE">Закулисье (просмотр)</option>
+            <option value="ALL">Наблюдатель</option>
+          </select>
+          <button id="overridePermBtn" style="font-size:11px;padding:4px 7px;" title="Разрешить / запретить управление строками с этого устройства">🛡</button>
+        </div>
+      </div>
+      <div class="feed-scroll" id="sideFeed"></div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM TABS -->
+  <nav class="mobile-tab-bar team-only" id="mobileTabBar">
+    <button id="mobTabScript" class="active-pill">📄 Сценарий</button>
+    <button id="mobTabCues">⚡ Метки</button>
+    <button id="mobTabWalkie">📻 Рация</button>
+  </nav>
+
+  <!-- BOTTOM DOCK -->
+  <footer class="dock">
+    <div class="override-group">
+      <button id="prevLineBtn" title="Назад на 1 строку (↑)">←</button>
+      <button id="nextLineBtn" class="primary" title="Дальше на 1 строку (↓)">Дальше →</button>
+      <button id="undoJumpBtn" title="Откатить последний перескок (Ctrl+Z)" disabled>↩ Откат</button>
+      <button id="modeToggleBtn" class="success" title="Переключить AI_AUTO / MANUAL_LOCK">Авто ИИ</button>
+      <button id="stopAiBtn" class="danger-solid" title="Жёсткий стоп ИИ (Esc)">СТОП</button>
+    </div>
+
+    <div class="ptt-group team-only">
+      <button id="pttBtn" class="ptt-btn" title="Удерживайте для записи голоса (или R, до 20 сек)">🎙 Зажми · Говорить</button>
+      <select id="pttTargetSelect" style="max-width:120px;">
+        <option value="ALL">Всем</option>
+        <option value="SOUND">Звук</option>
+        <option value="LIGHT">Свет</option>
+        <option value="VIDEO">Видео / LED</option>
+        <option value="BACKSTAGE">Закулисье</option>
+        <option value="DIRECTOR">Режиссёр</option>
+      </select>
+      <button id="urgentToggleBtn" title="Пометить команду как СРОЧНУЮ">⚡</button>
+      <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Команда в эфир..." />
+      <button id="sendTextBtn">Отпр.</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button id="shareTeamBtn" class="team-only desktop-secondary" title="Ссылка и PIN для телефонов команды">🔗 Ссылка</button>
+    </div>
+  </footer>
+</div>
+
+<!-- LIVE POCKET LOCK OVERLAY -->
+<div class="pocket-overlay" id="pocketOverlay">
+  <div style="font-size:28px;">🔒</div>
+  <div style="font-size:17px;font-weight:700;">Замок экрана активен</div>
+  <div id="pocketNowText" style="font-size:14px;color:var(--text);max-width:360px;font-weight:600;">Сценарий синхронизируется…</div>
+  <div class="pocket-cues-area" id="pocketCuesArea"></div>
+  <button class="pocket-unlock-btn" id="pocketUnlockBtn">Удерживайте 1 сек для разблокировки</button>
+</div>
+
+<!-- MODAL: AUDIO RACK -->
+<div class="modal-backdrop" id="audioRackModal">
+  <div class="modal">
+    <h3>🎛 Источник звука: Пульт / Карта захвата / Микрофон</h3>
+    <div class="callout" id="mixerTipBox">
+      <b>Как отсечь шумы зала и фонограмму:</b> заведите с микшерного пульта отдельный <b>Aux / Sub-Group (Pre-Fader)</b>, куда посланы <b>только радиомикрофоны ведущих</b>, в линейный вход карты захвата или USB-аудио пульта (поддерживаются многоканальные интерфейсы 1..16+ каналов). Выберите профиль <b>«Пульт / Карта захвата»</b> — браузер отключит AGC/NS, включит честный pre-filter индикатор <b>CLIP!</b> и 400 мс pre-roll буфер для Whisper.
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Профиль обработки сигнала</label>
+        <select id="rackProfile">
+          <option value="HALL_MIC">🎙 Микрофон в зале (Ноутбук / Телефон)</option>
+          <option value="MIXER_LINE">🎛 Пульт / Карта звукозахвата (Line-In / USB)</option>
+          <option value="HEADSET">🎧 Гарнитура / Петличка</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Аудиоустройство (карта захвата / микрофон)</label>
+        <select id="rackDevice"><option value="">Системное по умолчанию</option></select>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label>Канал карты / USB-пульта</label>
+        <select id="rackChannel">
+          <option value="SUM">Стерео / Сумма (L + R)</option>
+          <option value="CH:0">Канал 1 (L)</option>
+          <option value="CH:1">Канал 2 (R)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Усиление входа (Trim): <span id="rackGainVal">0 дБ</span></label>
+        <input type="range" id="rackGain" min="-12" max="24" step="1" value="0" />
+      </div>
+      <div class="field">
+        <label>Порог VAD (dBFS): <span id="rackVadVal">45%</span></label>
+        <input type="range" id="rackVad" min="10" max="85" step="1" value="45" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Движок распознавания</label>
+        <select id="rackEngine">
+          <option value="HYBRID">Гибрид: Web Speech API + ИИ при шуме (экономит квоту)</option>
+          <option value="DIRECT_WHISPER">Прямой канал карты → Whisper VAD (Pre-roll 400мс WAV)</option>
+        </select>
+        <div class="hint">Режим <b>Прямой канал карты → Whisper VAD</b> забирает сигнал строго с выбранного канала (1..16+) через AudioWorklet pre-roll и работает на Chrome, Mac, iOS и Android (нужен Worker URL).</div>
+      </div>
+      <div class="field">
+        <label>Сложные участки и шумный зал</label>
+        <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);margin-top:8px;">
+          <input type="checkbox" id="rackStrictMode" style="width:auto;" />
+          Строгий режим (требовать 2 подтверждения при шуме)
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);margin-top:6px;">
+          <input type="checkbox" id="rackCompressor" checked style="width:auto;" />
+          Компрессор речи (после VAD, только на запись)
+        </label>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="rackRefreshDevsBtn">🔄 Обновить устройства</button>
+      <button id="rackCalibrateBtn">🎚 Калибровать шум зала (3с)</button>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('audioRackModal')">Закрыть</button>
+      <button class="primary" id="saveAudioRackBtn">Применить и перезапустить тракт</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EVENTS / ROOMS -->
+<div class="modal-backdrop" id="eventsModal">
+  <div class="modal">
+    <h3>Мероприятия и комнаты</h3>
+    <div class="grid-3">
+      <div class="field">
+        <label>Ваше имя (рация / аренда)</label>
+        <input type="text" id="inputUserName" placeholder="Например: Пульт звука" />
+      </div>
+      <div class="field">
+        <label>Код комнаты</label>
+        <input type="text" id="inputRoomCode" placeholder="STG101" style="text-transform:uppercase;" />
+      </div>
+      <div class="field">
+        <label>PIN комнаты (RLS-защита)</label>
+        <input type="text" id="inputRoomPin" placeholder="4 цифры (напр. 4821)" maxlength="12" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Название мероприятия</label>
+      <input type="text" id="inputEventTitle" placeholder="Гала-концерт..." />
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="primary" id="joinRoomBtn">Открыть / Подключить</button>
+      <button id="newRoomBtn">+ Новое мероприятие (новый PIN)</button>
+    </div>
+    <div class="field">
+      <label>Сохранённые на этом устройстве</label>
+      <div id="savedEventsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('eventsModal')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SHARE LINK -->
+<div class="modal-backdrop" id="shareModal">
+  <div class="modal">
+    <h3>🔗 Ссылка для подключения команды</h3>
+    <div class="callout">
+      Новые устройства по ссылке открываются в безопасном режиме <b>«Просмотр»</b> и сразу выбирают своё имя и цех. Помреж может разрешить управление через <b>🛡</b>.
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Комната</label>
+        <input type="text" id="shareRoomDisplay" readonly />
+      </div>
+      <div class="field">
+        <label>PIN комнаты</label>
+        <input type="text" id="sharePinDisplay" readonly />
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
+      <input type="checkbox" id="shareIncludeAccessKey" style="width:auto;" />
+      Вшить ACCESS_KEY Worker в ссылку (удобно для своей команды, чтобы не вводить вручную)
+    </label>
+    <div class="field">
+      <label>Готовая ссылка</label>
+      <input type="text" id="shareUrlBox" readonly />
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('shareModal')">Закрыть</button>
+      <button class="primary" id="copyShareUrlBtn">📋 Скопировать ссылку</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ONBOARDING (JOIN VIA LINK) -->
+<div class="modal-backdrop" id="onboardingModal">
+  <div class="modal">
+    <h3>👋 Подключение к концерту</h3>
+    <div class="callout" id="onbRoomBanner">Вы подключаетесь к комнате <b>STG101</b>. Укажите ваше имя и цех — сценарий автоматически отфильтруется под ваши задачи.</div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Ваше имя / позиция</label>
+        <input type="text" id="onbUserName" placeholder="Например: Алексей (Свет)" />
+      </div>
+      <div class="field">
+        <label>Ваш цех / роль</label>
+        <select id="onbRole">
+          <option value="SOUND">Звук (просмотр)</option>
+          <option value="LIGHT">Свет (просмотр)</option>
+          <option value="VIDEO">Видео / LED (просмотр)</option>
+          <option value="BACKSTAGE">Закулисье (просмотр)</option>
+          <option value="ALL" selected>Наблюдатель (все цеха)</option>
+          <option value="DIRECTOR">Режиссёр / Помреж (управление)</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field" id="onbPinField">
+        <label>PIN комнаты (если задан)</label>
+        <input type="text" id="onbRoomPin" placeholder="Например: 4821" />
+      </div>
+      <div class="field" id="onbKeyField">
+        <label>ACCESS_KEY Worker (если требуется для рации/ИИ)</label>
+        <input type="password" id="onbAccessKey" placeholder="Опционально" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="primary" id="onbConfirmBtn">Войти в эфир</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SCRIPT IMPORT / EDIT -->
+<div class="modal-backdrop" id="scriptModal">
+  <div class="modal">
+    <h3>Импорт и редактирование сценария</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <label class="btn primary" style="cursor:pointer;">
+        📂 .docx / .txt / .json
+        <input type="file" id="scriptFileInput" accept=".docx,.txt,.md,.json" hidden />
+      </label>
+      <button id="aiAutoTagBtn">✨ ИИ-авторазметка</button>
+      <button id="exportJsonBtn">💾 Экспорт JSON</button>
+      <button id="loadDemoBtn">Демо-сценарий</button>
+    </div>
+    <div class="field">
+      <label>Вставьте текст из Google Docs / Word</label>
+      <textarea id="scriptPasteArea" rows="12"></textarea>
+      <div class="hint">
+        Теги: <b># Название</b> · <b>[МУЗЫКА: 180]</b> · <b>[ИГРА]</b> · <b>[EXIT: "фраза"]</b> · <b>[СВЕТ: ...]</b> · <b>[ЗВУК: ...]</b> · <b>[ВИДЕО: ...]</b> · <b>[ЗАКУЛИСЬЕ: ...]</b> · <b>[РЕЖИССЁР: ...]</b>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('scriptModal')">Отмена</button>
+      <button class="primary" id="applyScriptBtn">Применить сценарий</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LINE / CUE EDITOR -->
+<div class="modal-backdrop" id="lineEditorModal">
+  <div class="modal">
+    <h3 id="lineEditorTitle">Редактирование строки</h3>
+    <div class="field">
+      <label>Персонаж / спикер</label>
+      <input type="text" id="editLineSpeaker" />
+    </div>
+    <div class="field">
+      <label>Текст строки</label>
+      <textarea id="editLineText" rows="3"></textarea>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Тип блока</label>
+        <select id="editLineBlockType">
+          <option value="DIALOGUE">DIALOGUE — Реплики</option>
+          <option value="MUSIC">MUSIC — Номер / фонограмма (таймер)</option>
+          <option value="GAME">GAME — Интерактив (ждёт якорь)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Длительность для MUSIC (сек)</label>
+        <input type="number" id="editLineDuration" min="0" max="1800" value="0" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Якорная фраза выхода [EXIT]</label>
+      <input type="text" id="editLineExit" placeholder="Например: спасибо друзья, встречайте" />
+    </div>
+    <div class="field">
+      <label>Метки цехам</label>
+      <div id="editCuesList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <select id="newCueDept" style="width:135px;">
+          <option value="LIGHT">Свет</option>
+          <option value="SOUND">Звук</option>
+          <option value="VIDEO">Видео / LED</option>
+          <option value="BACKSTAGE">Закулисье</option>
+          <option value="DIRECTOR">Режиссёр</option>
+        </select>
+        <input type="text" id="newCueText" placeholder="Что включить / подготовить..." style="flex:1;min-width:150px;" />
+        <button id="addCueBtn" class="primary">+ Добавить</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('lineEditorModal')">Отмена</button>
+      <button class="primary" id="saveLineEditBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CLOUD / AI SETTINGS -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ Облако (0 ₽) и ИИ-параметры</h3>
+    <div class="hint" style="margin-bottom:12px;">
+      В режиме <b>1 устройство (Solo)</b> эти поля заполнять необязательно. Для синхронизации нескольких телефонов и рации укажите Supabase Free и Cloudflare Worker. <b>GEMINI_API_KEY хранится только в Worker!</b>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Supabase URL</label>
+        <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxx.supabase.co" />
+      </div>
+      <div class="field">
+        <label>Supabase Anon Public Key</label>
+        <input type="password" id="cfgSupabaseAnon" placeholder="eyJhbGci..." />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Cloudflare Worker URL</label>
+        <input type="text" id="cfgWorkerUrl" placeholder="https://stagesync-worker.xxx.workers.dev" />
+      </div>
+      <div class="field">
+        <label>Ключ доступа Worker (ACCESS_KEY)</label>
+        <input type="password" id="cfgAccessKey" placeholder="Рекомендуется" />
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label>Заморозка после клика (сек)</label>
+        <input type="number" id="cfgCooldownSec" min="2" max="30" value="8" />
+      </div>
+      <div class="field">
+        <label>AUTO-RECOVER (сек)</label>
+        <input type="number" id="cfgRecoverSec" min="20" max="120" value="45" />
+      </div>
+      <div class="field">
+        <label>Порог авто (0.50–0.90)</label>
+        <input type="number" id="cfgAutoThreshold" min="0.50" max="0.95" step="0.01" value="0.72" />
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-dim);">
+        <input type="checkbox" id="cfgTgAlerts" checked style="width:auto;" />
+        Дублировать GO-метки и срочную рацию в Telegram
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button id="testWorkerBtn">Проверить Worker / ИИ</button>
+    </div>
+    <div id="healthResult" class="hint" style="margin-top:8px;"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('settingsModal')">Отмена</button>
+      <button class="primary" id="saveSettingsBtn">Сохранить и переподключиться</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEPT_LABELS = {
+    ALL: 'Все цеха',
+    SOUND: 'Звук',
+    LIGHT: 'Свет',
+    VIDEO: 'Видео / LED',
+    BACKSTAGE: 'Закулисье',
+    DIRECTOR: 'Режиссёр',
+  };
+
+  const PROFILE_LABELS = {
+    HALL_MIC: '🎙 Зал',
+    MIXER_LINE: '🎛 Пульт',
+    HEADSET: '🎧 Гарнитура',
+  };
+
+  const STOP_WORDS = new Set([
+    'и','в','во','не','что','он','на','я','с','со','как','а','то','все','она','так','его','но','да',
+    'ты','к','у','же','вы','за','бы','по','только','ее','мне','было','вот','от','меня','еще','нет',
+    'о','из','ему','теперь','когда','даже','ну','вдруг','ли','если','уже','или','ни','быть','был',
+    'него','до','вас','нибудь','опять','уж','вам','ведь','там','потом','себя','ничего','ей','может',
+    'они','тут','где','есть','надо','ней','для','мы','тебя','их','чем','была','сам','чтоб','без',
+    'будто','чего','раз','тоже','себе','под','будет','ж','тогда','кто','этот','того','потому','этого',
+    'какой','совсем','ним','здесь','этом','один','почти','мой','тем','чтобы','нее','сейчас','были',
+    'куда','зачем','всех','никогда','можно','при','наконец','два','об','другой','хоть','после','над',
+    'больше','тот','через','эти','нас','про','всего','них','какая','много','разве','три','эту','моя',
+    'впрочем','хорошо','свою','этой','перед','иногда','лучше','чуть','том','нельзя','такой','им',
+    'более','всегда','конечно','всю','между','ребята','привет','ого','ой','ах','эх','давайте'
+  ]);
+
+  const DEMO_SCRIPT = [
+    {
+      id: 0, isHeader: true, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: '', text: 'Открытие · Выход ведущих',
+      cues: [
+        { id: 'c0-1', dept: 'LIGHT', text: 'Мягкий синий залив сцены, контровой 60%' },
+        { id: 'c0-2', dept: 'VIDEO', text: 'Заставка «Северное сияние» на LED-экраны' },
+        { id: 'c0-3', dept: 'SOUND', text: 'Фон выхода -12 дБ, открыть радиомикрофоны 1–2' },
+      ]
+    },
+    {
+      id: 1, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: 'Ведущий 1',
+      text: 'Добрый вечер, друзья! Мы рады приветствовать вас в большом зале на праздничном концерте этого сезона.',
+      cues: [{ id: 'c1-1', dept: 'LIGHT', text: 'Тёплый фронт на авансцену' }]
+    },
+    {
+      id: 2, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: 'Ведущий 2',
+      text: 'Сегодня в программе вас ждут яркие танцевальные номера, живой вокал и сюрпризы прямо со сцены. Проверим, как громко вы умеете аплодировать!',
+      cues: [{ id: 'c2-1', dept: 'BACKSTAGE', text: 'Коллектив «Ритм» — готовность за правой кулисой' }]
+    },
+    {
+      id: 3, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: 'Ведущий 1',
+      text: 'Отлично! Открываем наш вечер динамичной хореографической композицией. Встречайте артистов!',
+      cues: [
+        { id: 'c3-1', dept: 'SOUND', text: 'Подготовить трек 01 на старт' },
+        { id: 'c3-2', dept: 'VIDEO', text: 'Переключить на геометрический футаж номера 01' },
+      ]
+    },
+    {
+      id: 4, isHeader: true, blockType: 'MUSIC', durationSec: 150, exitPhrase: 'спасибо за выступление',
+      speaker: '', text: 'Номер 1 · Хореографическая композиция (2:30)',
+      cues: [
+        { id: 'c4-1', dept: 'SOUND', text: 'Запуск трека 01, заглушить радиомикрофоны 1–2' },
+        { id: 'c4-2', dept: 'LIGHT', text: 'Сценический пресет «Динамика #1»' },
+        { id: 'c4-3', dept: 'DIRECTOR', text: 'Режим MUSIC: ждём окончания таймера и выхода' },
+      ]
+    },
+    {
+      id: 5, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: 'Ведущий 2',
+      text: 'Какой заряд энергии! Спасибо за выступление нашим танцорам, а теперь давайте немного поиграем вместе со всем залом.',
+      cues: [
+        { id: 'c5-1', dept: 'SOUND', text: 'Открыть радиомикрофон 2, лёгкая подложка' },
+        { id: 'c5-2', dept: 'LIGHT', text: 'Добавить свет в зрительный зал на 35%' },
+      ]
+    },
+    {
+      id: 6, isHeader: true, blockType: 'GAME', durationSec: 180, exitPhrase: 'отличная команда переходим к финалу',
+      speaker: '', text: 'Интерактив с залом · Музыкальная эстафета',
+      cues: [
+        { id: 'c6-1', dept: 'VIDEO', text: 'Запустить экранную графику интерактива' },
+        { id: 'c6-2', dept: 'BACKSTAGE', text: 'Вынести реквизит на точку слева' },
+      ]
+    },
+    {
+      id: 7, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: 'Ведущий 1',
+      text: 'Вот это драйв! Отличная команда, переходим к финалу нашего концерта и приглашаем на сцену всех участников.',
+      cues: [
+        { id: 'c7-1', dept: 'LIGHT', text: 'Зал приглушить до 10%, сцена максимум белый+золото' },
+        { id: 'c7-2', dept: 'SOUND', text: 'Подготовить финальную фанфару' },
+        { id: 'c7-3', dept: 'VIDEO', text: 'Финальный фон с искрами на все экраны' },
+      ]
+    },
+    {
+      id: 8, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
+      speaker: 'Оба ведущих',
+      text: 'Спасибо, что провели этот вечер вместе с нами! До новых встреч на главной сцене!',
+      cues: [
+        { id: 'c8-1', dept: 'SOUND', text: 'Финальный трек на полную громкость, затем плавный fade-out' },
+        { id: 'c8-2', dept: 'LIGHT', text: 'Полный свет в зал после поклона' },
+      ]
+    }
+  ];
+
+  const LS_CFG_KEY = 'stagesync_pro_v2_cfg';
+  const LS_EVENTS_KEY = 'stagesync_pro_v2_events';
+  const LS_OFFLINE_Q_KEY = 'stagesync_pro_v2_offline_q';
+  const CLIENT_ID = sessionStorage.getItem('stagesync_cid') || (() => {
+    const id = 'dev-' + Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem('stagesync_cid', id);
+    return id;
+  })();
+
+  const DEFAULT_CFG = {
+    appMode: 'TEAM',
+    supabaseUrl: '',
+    supabaseAnon: '',
+    workerUrl: '',
+    accessKey: '',
+    userName: 'Оператор',
+    role: 'DIRECTOR',
+    allowControlOverride: false,
+    onboardedRooms: {},
+    roomPins: {},
+    audioProfile: 'HALL_MIC',
+    micDeviceId: '',
+    audioChannel: 'SUM',
+    inputGainDb: 0,
+    recognitionEngine: 'HYBRID',
+    compressorEnabled: true,
+    strictHallMode: false,
+    forwardOnlyAi: true,
+    vadThreshold: 45,
+    cooldownSec: 8,
+    recoverSec: 45,
+    autoThreshold: 0.72,
+    tgAlerts: true,
+    silentMode: false,
+  };
+
+  function safeLsSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (e) {
+      if (e && e.name === 'QuotaExceededError') {
+        try {
+          const map = loadLocalEvents();
+          const codes = Object.keys(map).sort((a, b) => (map[a].updatedAt || 0) - (map[b].updatedAt || 0));
+          if (codes.length > 1) {
+            delete map[codes[0]];
+            localStorage.setItem(LS_EVENTS_KEY, JSON.stringify(map));
+            localStorage.setItem(key, val);
+            return;
+          }
+        } catch {}
+        toast('Память браузера переполнена — старые локальные кеши очищены.');
+      }
+    }
+  }
+
+  function loadCfg() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LS_CFG_KEY) || '{}');
+      return {
+        ...DEFAULT_CFG,
+        ...parsed,
+        onboardedRooms: parsed.onboardedRooms || {},
+        roomPins: parsed.roomPins || {},
+      };
+    } catch { return { ...DEFAULT_CFG }; }
+  }
+  function saveCfg() { safeLsSet(LS_CFG_KEY, JSON.stringify(cfg)); }
+
+  function loadLocalEvents() {
+    try { return JSON.parse(localStorage.getItem(LS_EVENTS_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveLocalEvents(map) { safeLsSet(LS_EVENTS_KEY, JSON.stringify(map)); }
+
+  function loadOfflineQueue() {
+    try { return JSON.parse(localStorage.getItem(LS_OFFLINE_Q_KEY) || '[]'); } catch { return []; }
+  }
+  function saveOfflineQueue(q) { safeLsSet(LS_OFFLINE_Q_KEY, JSON.stringify(q.slice(-40))); }
+
+  function encodeB64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function decodeB64Utf8(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function normalizeText(str) {
+    return String(str || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function tokenize(str) {
+    return normalizeText(str).split(' ').filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function randomRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = 'STG';
+    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function randomPin() {
+    return String(1000 + Math.floor(Math.random() * 9000));
+  }
+
+  let cfg = loadCfg();
+  const params = new URLSearchParams(window.location.search);
+  const hadRoomParam = params.has('room');
+  let joinedViaShareLink = false;
+  let sharedPinFromHash = '';
+
+  if (window.location.hash && window.location.hash.startsWith('#cfg=')) {
+    try {
+      const jsonStr = decodeB64Utf8(window.location.hash.slice(5));
+      const shared = JSON.parse(jsonStr);
+      if (shared.supabaseUrl) cfg.supabaseUrl = shared.supabaseUrl;
+      if (shared.supabaseAnon) cfg.supabaseAnon = shared.supabaseAnon;
+      if (shared.workerUrl) cfg.workerUrl = shared.workerUrl;
+      if (shared.accessKey) cfg.accessKey = shared.accessKey;
+      if (shared.pin) sharedPinFromHash = String(shared.pin);
+      cfg.appMode = 'TEAM';
+      joinedViaShareLink = true;
+      saveCfg();
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {}
+  }
+
+  if (params.get('mode') === 'solo') { cfg.appMode = 'SOLO'; saveCfg(); }
+
+  let roomCode = (params.get('room') || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (sharedPinFromHash) {
+    cfg.roomPins[roomCode] = sharedPinFromHash;
+    saveCfg();
+  }
+  if ((joinedViaShareLink || hadRoomParam) && !cfg.onboardedRooms[roomCode]) {
+    cfg.role = 'ALL';
+    cfg.allowControlOverride = false;
+    saveCfg();
+  }
+
+  let state = {
+    code: roomCode,
+    roomPin: cfg.roomPins[roomCode] || '',
+    title: 'Демо: Гала-концерт «Северное сияние»',
+    currentLineId: 0,
+    controlMode: 'AI_AUTO',
+    stateVersion: 1,
+    aiCooldownUntil: 0,
+    blockStartedAt: Date.now(),
+    activeSuggestion: null,
+    listenerId: '',
+    listenerName: '',
+    listenerLeaseUntil: 0,
+    skippedLines: [],
+    script: JSON.parse(JSON.stringify(DEMO_SCRIPT)),
+    firedCues: [],
+    ackedCues: [],
+    standbyReady: [],
+    messages: [],
+  };
+
+  let deptFilter = (cfg.role && cfg.role !== 'DIRECTOR' && cfg.role !== 'ALL') ? cfg.role : 'ALL';
+  let sideTab = 'WALKIE';
+  let mobileView = 'SCRIPT';
+  let autoScroll = true;
+  let urgentNext = false;
+  let wakeLock = null;
+  let audioCtx = null;
+  let networkOnline = navigator.onLine;
+  let offlineQueue = loadOfflineQueue();
+  let jumpHistory = [];
+  const locallyAlertedCues = new Set();
+
+  let showRunning = false;
+  let showStartedAt = 0;
+  let showElapsedCarry = 0;
+
+  let supabaseClient = null;
+  let supabaseClientSig = '';
+  let supaChannel = null;
+  let bcChannel = null;
+  let isCloudOnline = false;
+
+  let isListening = false;
+  let micStream = null;
+  let processedStream = null;
+  let activeAudioNodes = [];
+  let clipAnalyserNode = null;
+  let vadAnalyserNode = null;
+  let gainNode = null;
+  let vadIntervalId = null;
+  let vuRafId = null;
+  let currentVuPct = 0;
+  let leaseTimerId = null;
+  let recognition = null;
+  let srFailCount = 0;
+  let srLastStartTs = 0;
+  let finalTranscriptBuffer = [];
+  let liveInterim = '';
+  let lastMatchedTs = Date.now();
+  let lastTier2Ts = 0;
+  let lastRecoverTs = 0;
+  let pendingBigJump = null;
+  let clipTimeout = null;
+  let isCalibrating = false;
+  let calibSamples = [];
+  let lastKnownChannelCount = 2;
+
+  let directRec = null;
+  let directStopping = false;
+  let directSpeechStart = 0;
+  let directSilenceStart = 0;
+  let directBusy = false;
+  let workletNode = null;
+  let workletReady = false;
+  let workletRecording = false;
+  let workletSpeechStart = 0;
+  let workletSilenceStart = 0;
+
+  let pttRecorder = null;
+  let pttChunks = [];
+  let pttStartTs = 0;
+  let pttMime = '';
+  let pttTimerId = null;
+  let voiceQueue = [];
+  let voicePlaying = false;
+  let isPlayingWalkie = false;
+  let talkingTimer = null;
+
+  const walkiePlayer = new Audio();
+  walkiePlayer.playsInline = true;
+
+  let editingLineId = null;
+  let editCuesDraft = [];
+  let wordDocFreq = new Map();
+
+  const el = (id) => document.getElementById(id);
+
+  function canControlShow() {
+    if (cfg.appMode === 'SOLO') return true;
+    if (cfg.role === 'DIRECTOR') return true;
+    return Boolean(cfg.allowControlOverride);
+  }
+
+  function rebuildWordWeights() {
+    wordDocFreq = new Map();
+    const total = Math.max(1, state.script.length);
+    state.script.forEach((l) => {
+      const uniq = new Set(tokenize(l.text));
+      uniq.forEach((w) => wordDocFreq.set(w, (wordDocFreq.get(w) || 0) + 1));
+    });
+    wordDocFreq._total = total;
+  }
+
+  function wordWeight(w) {
+    const df = wordDocFreq.get(w) || 1;
+    const total = wordDocFreq._total || 10;
+    return Math.min(2.4, 0.8 + Math.log((total + 1) / (df + 0.5)) * 0.65);
+  }
+
+  function toast(msg, ms = 3500) {
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.textContent = msg;
+    el('toastWrap').appendChild(div);
+    setTimeout(() => div.remove(), ms);
+  }
+
+  function closeModal(id) { el(id).classList.remove('open'); }
+  window.closeModal = closeModal;
+  function openModal(id) { el(id).classList.add('open'); }
+
+  async function ensureAudioCtxRunning() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+      await audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(type = 'standby') {
+    if (cfg.silentMode) {
+      if (navigator.vibrate) navigator.vibrate(type === 'urgent' ? [220, 90, 220, 90, 280] : [110, 60, 110]);
+      return;
+    }
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(() => {});
+      const seq = type === 'urgent' ? [880, 660, 880] : type === 'go' ? [660, 880] : [520];
+      seq.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type === 'urgent' ? 'square' : 'sine';
+        osc.frequency.value = freq;
+        g.gain.value = 0.08;
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        const start = audioCtx.currentTime + i * 0.13;
+        osc.start(start);
+        osc.stop(start + 0.1);
+      });
+      if (navigator.vibrate) navigator.vibrate(type === 'urgent' ? [220, 80, 220] : 85);
+    } catch {}
+  }
+
+  function flashScreen(kind = 'cue') {
+    const cls = kind === 'urgent' ? 'flash-urgent' : 'flash-cue';
+    document.body.classList.remove('flash-urgent', 'flash-cue');
+    void document.body.offsetWidth;
+    document.body.classList.add(cls);
+  }
+
+  async function requestWakeLockSafe() {
+    if (!('wakeLock' in navigator)) return null;
+    try {
+      const wl = await navigator.wakeLock.request('screen');
+      wl.addEventListener('release', () => { wakeLock = null; });
+      return wl;
+    } catch { return null; }
+  }
+
+  async function unlockAudioAndWake() {
+    try {
+      await ensureAudioCtxRunning();
+      walkiePlayer.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      await walkiePlayer.play().catch(() => {});
+      walkiePlayer.pause();
+      playTone('standby');
+      if (!wakeLock) wakeLock = await requestWakeLockSafe();
+      el('unlockAudioBtn').className = 'success';
+      el('unlockAudioBtn').textContent = wakeLock ? '🟢 Эфир + Экран' : '🟢 Эфир ВКЛ';
+      toast('Звук, iOS-плеер и защита от засыпания экрана включены.');
+    } catch (e) {
+      toast('Ошибка активации аудио: ' + e.message);
+    }
+  }
+
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible') {
+      if (!wakeLock && el('unlockAudioBtn').className === 'success') {
+        wakeLock = await requestWakeLockSafe();
+      }
+      if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
+        audioCtx.resume().catch(() => {});
+      }
+      if (cfg.appMode === 'TEAM' && isCloudOnline) pullLatestRoomFromCloud();
+    }
+  });
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then((bat) => {
+      const upd = () => {
+        const pct = Math.round(bat.level * 100);
+        const badge = el('batteryBadge');
+        if (pct <= 20 && !bat.charging) {
+          badge.style.display = 'inline-flex';
+          badge.style.color = '#ff8a82';
+          badge.textContent = `🪫 ${pct}% — питание!`;
+        } else {
+          badge.style.display = 'none';
+        }
+      };
+      upd();
+      bat.addEventListener('levelchange', upd);
+      bat.addEventListener('chargingchange', upd);
+    }).catch(() => {});
+  }
+
+  // Живой замок от кармана
+  let pocketHoldTimer = null;
+  function updatePocketOverlayContent() {
+    const curIdx = getLineIndexById(state.currentLineId);
+    const cur = state.script[curIdx];
+    el('pocketNowText').textContent = cur ? `Сейчас #${cur.id}: ${cur.text.slice(0, 110)}` : 'Сценарий синхронизируется.';
+    const area = el('pocketCuesArea');
+    area.innerHTML = '';
+    if (cur && cur.cues) {
+      cur.cues.filter((c) => deptFilter === 'ALL' || c.dept === deptFilter).forEach((c) => {
+        const d = document.createElement('div');
+        d.className = 'pocket-cue-box go';
+        d.textContent = `🟢 GO [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`;
+        area.appendChild(d);
+      });
+    }
+    const nextLine = getNextActiveLine(curIdx);
+    if (nextLine && nextLine.cues) {
+      nextLine.cues.filter((c) => deptFilter === 'ALL' || c.dept === deptFilter).slice(0, 2).forEach((c) => {
+        const d = document.createElement('div');
+        d.className = 'pocket-cue-box standby';
+        d.textContent = `⏳ STANDBY [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`;
+        area.appendChild(d);
+      });
+    }
+  }
+
+  el('pocketLockBtn').onclick = () => {
+    updatePocketOverlayContent();
+    el('pocketOverlay').classList.add('open');
+  };
+  const unlockBtn = el('pocketUnlockBtn');
+  unlockBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockBtn.textContent = 'Держите…';
+    pocketHoldTimer = setTimeout(() => {
+      el('pocketOverlay').classList.remove('open');
+      unlockBtn.textContent = 'Удерживайте 1 сек для разблокировки';
+    }, 900);
+  });
+  const cancelPocketHold = () => {
+    if (pocketHoldTimer) { clearTimeout(pocketHoldTimer); pocketHoldTimer = null; }
+    unlockBtn.textContent = 'Удерживайте 1 сек для разблокировки';
+  };
+  unlockBtn.addEventListener('pointerup', cancelPocketHold);
+  unlockBtn.addEventListener('pointerleave', cancelPocketHold);
+  unlockBtn.addEventListener('pointercancel', cancelPocketHold);
+
+  function applyAppModeUI() {
+    const isSolo = cfg.appMode === 'SOLO';
+    document.body.classList.toggle('solo-mode', isSolo);
+    el('btnModeSolo').classList.toggle('active', isSolo);
+    el('btnModeTeam').classList.toggle('active', !isSolo);
+    el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    updatePermUI();
+    if (isSolo) updateConnectionUI('local', '1 устр. (Solo)');
+    else if (isCloudOnline) updateConnectionUI('online', 'Онлайн');
+    else updateConnectionUI(networkOnline ? 'local' : 'offline', networkOnline ? 'Локально' : 'Офлайн');
+  }
+
+  function updatePermUI() {
+    const ctrl = canControlShow();
+    el('overridePermBtn').className = ctrl ? 'success' : 'warn';
+    el('overridePermBtn').textContent = ctrl ? '🛡 Упр.' : '🔒 Чтен.';
+    el('prevLineBtn').disabled = !ctrl;
+    el('nextLineBtn').disabled = !ctrl;
+    el('modeToggleBtn').disabled = !ctrl;
+    el('stopAiBtn').disabled = !ctrl;
+    el('undoJumpBtn').disabled = !ctrl || !jumpHistory.length;
+    el('resetCuesBtn').disabled = !ctrl;
+    el('myRoleSelect').value = cfg.role;
+  }
+
+  function setDeptFilter(dept) {
+    deptFilter = dept || 'ALL';
+    document.querySelectorAll('.dept-tab').forEach((t) => t.classList.toggle('active', t.dataset.dept === deptFilter));
+  }
+
+  function persistLocalSnapshot() {
+    const map = loadLocalEvents();
+    const safeMessages = state.messages.slice(-100).map((m) => ({
+      ...m,
+      audio_url: m.audio_url && m.audio_url.startsWith('data:') ? '' : (m.audio_url || ''),
+    }));
+    map[state.code] = {
+      code: state.code,
+      roomPin: state.roomPin,
+      title: state.title,
+      currentLineId: state.currentLineId,
+      controlMode: state.controlMode,
+      stateVersion: state.stateVersion,
+      aiCooldownUntil: state.aiCooldownUntil,
+      blockStartedAt: state.blockStartedAt,
+      activeSuggestion: state.activeSuggestion,
+      listenerId: state.listenerId,
+      listenerName: state.listenerName,
+      listenerLeaseUntil: state.listenerLeaseUntil,
+      skippedLines: state.skippedLines,
+      script: state.script,
+      firedCues: state.firedCues,
+      ackedCues: state.ackedCues,
+      standbyReady: state.standbyReady,
+      messages: safeMessages,
+      updatedAt: Date.now(),
+    };
+    saveLocalEvents(map);
+  }
+
+  function applyRemoteRoomState(row, source = 'cloud') {
+    if (!row) return;
+    const incomingVer = Number(row.state_version ?? row.stateVersion ?? 0);
+    if (incomingVer && incomingVer < state.stateVersion && source !== 'init') return;
+
+    const incomingListener = row.listener_id ?? row.listenerId ?? '';
+    const incomingLease = Number(row.listener_lease_until ?? row.listenerLeaseUntil ?? 0);
+    if (isListening && cfg.appMode === 'TEAM' && incomingListener && incomingListener !== CLIENT_ID && incomingLease > Date.now()) {
+      stopListening(false);
+      toast(`Микрофон перехвачен устройством «${row.listener_name || 'Коллега'}» — ваш слушатель остановлен.`, 5000);
+    }
+
+    state.title = row.title ?? state.title;
+    if (row.room_pin !== undefined) state.roomPin = String(row.room_pin || '');
+    else if (row.roomPin !== undefined) state.roomPin = String(row.roomPin || '');
+    state.currentLineId = Number(row.current_line_id ?? row.currentLineId ?? state.currentLineId);
+    state.controlMode = row.control_mode ?? row.controlMode ?? state.controlMode;
+    state.stateVersion = incomingVer || state.stateVersion;
+    state.aiCooldownUntil = Number(row.ai_cooldown_until ?? row.aiCooldownUntil ?? 0);
+    state.blockStartedAt = Number(row.block_started_at ?? row.blockStartedAt ?? state.blockStartedAt);
+    state.activeSuggestion = row.active_suggestion ?? row.activeSuggestion ?? null;
+    state.listenerId = incomingListener;
+    state.listenerName = row.listener_name ?? row.listenerName ?? '';
+    state.listenerLeaseUntil = incomingLease;
+    if (Array.isArray(row.skipped_lines)) state.skippedLines = row.skipped_lines;
+    else if (Array.isArray(row.skippedLines)) state.skippedLines = row.skippedLines;
+    if (Array.isArray(row.script_json)) { state.script = row.script_json; rebuildWordWeights(); }
+    else if (Array.isArray(row.script)) { state.script = row.script; rebuildWordWeights(); }
+    if (Array.isArray(row.fired_cues)) state.firedCues = row.fired_cues;
+    else if (Array.isArray(row.firedCues)) state.firedCues = row.firedCues;
+    if (Array.isArray(row.acked_cues)) state.ackedCues = row.acked_cues;
+    else if (Array.isArray(row.ackedCues)) state.ackedCues = row.ackedCues;
+    if (Array.isArray(row.standby_ready)) state.standbyReady = row.standby_ready;
+    else if (Array.isArray(row.standbyReady)) state.standbyReady = row.standbyReady;
+
+    persistLocalSnapshot();
+    renderAll();
+    if (source !== 'init') checkAndTriggerCues(false);
+  }
+
+  async function pushRoomState(patch = {}) {
+    const payload = {
+      code: state.code,
+      room_pin: state.roomPin || '',
+      title: state.title,
+      current_line_id: state.currentLineId,
+      control_mode: state.controlMode,
+      state_version: state.stateVersion,
+      ai_cooldown_until: state.aiCooldownUntil,
+      block_started_at: state.blockStartedAt,
+      active_suggestion: state.activeSuggestion,
+      listener_id: state.listenerId,
+      listener_name: state.listenerName,
+      listener_lease_until: state.listenerLeaseUntil,
+      skipped_lines: state.skippedLines,
+      script_json: state.script,
+      fired_cues: state.firedCues,
+      acked_cues: state.ackedCues,
+      standby_ready: state.standbyReady,
+      updated_by: cfg.userName || cfg.role,
+      ...patch,
+    };
+
+    persistLocalSnapshot();
+    if (bcChannel) bcChannel.postMessage({ type: 'room_state', payload });
+    if (cfg.appMode === 'SOLO') return;
+
+    if (supaChannel && isCloudOnline) {
+      supaChannel.send({ type: 'broadcast', event: 'room_state', payload }).catch(() => {});
+    }
+    if (supabaseClient && isCloudOnline && networkOnline) {
+      try {
+        const { error } = await supabaseClient.from('rooms').upsert(payload, { onConflict: 'code' });
+        if (error) console.warn('Supabase upsert error:', error.message);
+      } catch (e) { console.warn('Supabase upsert failed:', e); }
+    }
+  }
+
+  async function renewListenerLeaseOnly() {
+    state.listenerId = CLIENT_ID;
+    state.listenerName = cfg.userName || cfg.role;
+    state.listenerLeaseUntil = Date.now() + 20000;
+    const leasePatch = {
+      listener_id: state.listenerId,
+      listener_name: state.listenerName,
+      listener_lease_until: state.listenerLeaseUntil,
+    };
+    persistLocalSnapshot();
+    if (bcChannel) bcChannel.postMessage({ type: 'lease', payload: leasePatch });
+    if (cfg.appMode === 'SOLO') return;
+
+    if (supaChannel && isCloudOnline) {
+      supaChannel.send({ type: 'broadcast', event: 'lease', payload: leasePatch }).catch(() => {});
+    }
+    if (supabaseClient && isCloudOnline && networkOnline) {
+      try {
+        const { error } = await supabaseClient.from('rooms').update(leasePatch).eq('code', state.code);
+        if (error) console.warn('Lease update error:', error.message);
+      } catch {}
+    }
+  }
+
+  async function pullLatestRoomFromCloud() {
+    if (!supabaseClient || cfg.appMode === 'SOLO') return;
+    try {
+      const { data, error } = await supabaseClient.from('rooms').select('*').eq('code', state.code).maybeSingle();
+      if (error) return;
+      if (data) {
+        const cloudVer = Number(data.state_version || 0);
+        if (cloudVer > state.stateVersion) {
+          applyRemoteRoomState(data, 'cloud');
+          toast('Состояние комнаты обновлено после восстановления связи.');
+        } else if (state.stateVersion > cloudVer && canControlShow()) {
+          await pushRoomState();
+          toast(`Синхронизация: локальные изменения (v${state.stateVersion}) отправлены в облако.`);
+        }
+      }
+      await flushOfflineQueue();
+    } catch {}
+  }
+
+  async function flushOfflineQueue() {
+    if (!offlineQueue.length || !supabaseClient || !isCloudOnline || !networkOnline) return;
+    const pending = [...offlineQueue];
+    offlineQueue = [];
+    saveOfflineQueue(offlineQueue);
+    for (const msg of pending) {
+      try {
+        const { error } = await supabaseClient.from('messages').insert({
+          id: msg.id,
+          room_code: msg.room_code,
+          sender_name: msg.sender_name,
+          sender_role: msg.sender_role,
+          target_role: msg.target_role,
+          priority: msg.priority,
+          kind: msg.kind,
+          text_content: msg.text_content,
+          audio_path: msg.audio_path || null,
+          audio_url: msg.audio_url || null,
+          audio_mime: msg.audio_mime || null,
+          duration_ms: msg.duration_ms || 0,
+        });
+        if (error) throw error;
+      } catch { offlineQueue.push(msg); }
+    }
+    saveOfflineQueue(offlineQueue);
+  }
+
+  function updateConnectionUI(status, text) {
+    el('connDot').className = 'dot ' + status;
+    el('connLabel').textContent = `${text} · ${state.code}`;
+  }
+
+  window.addEventListener('online', () => {
+    networkOnline = true;
+    renderBanners();
+    if (cfg.appMode === 'TEAM') connectSync();
+  });
+  window.addEventListener('offline', () => {
+    networkOnline = false;
+    isCloudOnline = false;
+    if (cfg.appMode === 'TEAM') updateConnectionUI('offline', 'Офлайн');
+    renderBanners();
+    toast('Связь пропала — работаем автономно, изменения дошлются при появлении сети.', 4500);
+  });
+
+  function getOrCreateSupabaseClient() {
+    const url = cfg.supabaseUrl.trim();
+    const anon = cfg.supabaseAnon.trim();
+    const pin = cfg.roomPins[state.code] || state.roomPin || '';
+    const sig = `${url}|${anon}|${pin}`;
+    if (supabaseClient && supabaseClientSig === sig) return supabaseClient;
+
+    if (supabaseClient) {
+      try { supabaseClient.removeAllChannels(); } catch {}
+      try { supabaseClient.realtime.disconnect(); } catch {}
+    }
+    supabaseClientSig = sig;
+    supabaseClient = window.supabase.createClient(url, anon, {
+      global: { headers: { 'x-room-pin': pin } },
+    });
+    return supabaseClient;
+  }
+
+  async function connectSync() {
+    if (bcChannel) bcChannel.close();
+    if ('BroadcastChannel' in window) {
+      bcChannel = new BroadcastChannel('stagesync-pro-v2-' + state.code);
+      bcChannel.onmessage = (ev) => {
+        const { type, payload } = ev.data || {};
+        if (type === 'room_state') applyRemoteRoomState(payload, 'local');
+        if (type === 'lease' && payload) {
+          state.listenerId = payload.listener_id || '';
+          state.listenerName = payload.listener_name || '';
+          state.listenerLeaseUntil = Number(payload.listener_lease_until || 0);
+          renderLeaseBadge();
+        }
+        if (type === 'message') receiveIncomingMessage(payload, true);
+        if (type === 'talking') showTalkingIndicator(payload);
+      };
+    }
+
+    const localMap = loadLocalEvents();
+    if (localMap[state.code]) {
+      applyRemoteRoomState(localMap[state.code], 'init');
+      state.messages = localMap[state.code].messages || [];
+    } else {
+      state.roomPin = cfg.roomPins[state.code] || '';
+      rebuildWordWeights();
+    }
+
+    if (supaChannel && supabaseClient) {
+      await supabaseClient.removeChannel(supaChannel).catch(() => {});
+      supaChannel = null;
+    }
+
+    if (cfg.appMode === 'SOLO') {
+      isCloudOnline = false;
+      applyAppModeUI();
+      renderAll();
+      return;
+    }
+
+    if (cfg.supabaseUrl && cfg.supabaseAnon && !window.supabase) {
+      await new Promise((r) => setTimeout(r, 700));
+    }
+
+    if (cfg.supabaseUrl && cfg.supabaseAnon && window.supabase && networkOnline) {
+      try {
+        const client = getOrCreateSupabaseClient();
+        const { data: existing, error } = await client
+          .from('rooms')
+          .select('*')
+          .eq('code', state.code)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (existing) {
+          const cloudVer = Number(existing.state_version || 0);
+          if (cloudVer >= state.stateVersion || !canControlShow()) {
+            applyRemoteRoomState(existing, 'init');
+          } else {
+            // Локальная офлайн-версия помрежа новее облака — отправляем вверх
+            isCloudOnline = true;
+            await pushRoomState();
+          }
+        } else {
+          // Если комната с таким кодом есть, но PIN не подошёл — select вернул null, а insert вернёт 409/23505
+          const initPayload = {
+            code: state.code,
+            room_pin: state.roomPin || '',
+            title: state.title,
+            current_line_id: state.currentLineId,
+            control_mode: state.controlMode,
+            state_version: state.stateVersion,
+            ai_cooldown_until: state.aiCooldownUntil,
+            block_started_at: state.blockStartedAt,
+            active_suggestion: state.activeSuggestion,
+            listener_id: state.listenerId,
+            listener_name: state.listenerName,
+            listener_lease_until: state.listenerLeaseUntil,
+            skipped_lines: state.skippedLines,
+            script_json: state.script,
+            fired_cues: state.firedCues,
+            acked_cues: state.ackedCues,
+            standby_ready: state.standbyReady,
+            updated_by: cfg.userName || cfg.role,
+          };
+          const { error: insErr } = await client.from('rooms').insert(initPayload);
+          if (insErr) {
+            if (insErr.code === '23505') {
+              toast('Неверный PIN комнаты! Укажите правильный PIN в «📁 События».', 5500);
+              throw new Error('Неверный PIN комнаты');
+            }
+            throw insErr;
+          }
+        }
+
+        const { data: msgs } = await client
+          .from('messages')
+          .select('*')
+          .eq('room_code', state.code)
+          .order('created_at', { ascending: true })
+          .limit(80);
+        if (Array.isArray(msgs)) state.messages = msgs.map(normalizeMsgRow);
+
+        supaChannel = client
+          .channel('room:' + state.code, { config: { broadcast: { self: false } } })
+          .on('broadcast', { event: 'room_state' }, ({ payload }) => applyRemoteRoomState(payload, 'cloud'))
+          .on('broadcast', { event: 'lease' }, ({ payload }) => {
+            if (!payload) return;
+            if (isListening && payload.listener_id && payload.listener_id !== CLIENT_ID && Number(payload.listener_lease_until) > Date.now()) {
+              stopListening(false);
+              toast(`Микрофон перехвачен устройством «${payload.listener_name || 'Коллега'}».`, 4500);
+            }
+            state.listenerId = payload.listener_id || '';
+            state.listenerName = payload.listener_name || '';
+            state.listenerLeaseUntil = Number(payload.listener_lease_until || 0);
+            renderLeaseBadge();
+          })
+          .on('broadcast', { event: 'talking' }, ({ payload }) => showTalkingIndicator(payload))
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${state.code}` },
+            (payload) => applyRemoteRoomState(payload.new, 'cloud')
+          )
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_code=eq.${state.code}` },
+            (payload) => receiveIncomingMessage(normalizeMsgRow(payload.new), true)
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              isCloudOnline = true;
+              updateConnectionUI('online', 'Онлайн');
+              flushOfflineQueue();
+              renderBanners();
+            } else if (status === 'CLOSED' || status === 'TIMED_OUT' || status === 'CHANNEL_ERROR') {
+              isCloudOnline = false;
+              updateConnectionUI('offline', 'Переподкл…');
+              renderBanners();
+            }
+          });
+
+        applyAppModeUI();
+        renderAll();
+        return;
+      } catch (e) {
+        console.warn('Cloud fallback:', e);
+        toast('Облако недоступно — локальный режим: ' + e.message, 4200);
+      }
+    }
+
+    isCloudOnline = false;
+    applyAppModeUI();
+    renderAll();
+  }
+
+  function normalizeMsgRow(r) {
+    return {
+      id: r.id || crypto.randomUUID(),
+      room_code: r.room_code || state.code,
+      sender_name: r.sender_name || 'Участник',
+      sender_role: r.sender_role || 'ALL',
+      target_role: r.target_role || 'ALL',
+      priority: r.priority || 'NORMAL',
+      kind: r.kind || 'TEXT',
+      text_content: r.text_content || '',
+      audio_url: r.audio_url || '',
+      audio_mime: r.audio_mime || '',
+      duration_ms: r.duration_ms || 0,
+      created_at: r.created_at || new Date().toISOString(),
+    };
+  }
+
+  function isAnotherListenerActive() {
+    return cfg.appMode === 'TEAM' && state.listenerId && state.listenerId !== CLIENT_ID && state.listenerLeaseUntil > Date.now();
+  }
+
+  function claimListenerLease() {
+    state.listenerId = CLIENT_ID;
+    state.listenerName = cfg.userName || cfg.role;
+    state.listenerLeaseUntil = Date.now() + 20000;
+    state.stateVersion += 1;
+    pushRoomState();
+    if (leaseTimerId) clearInterval(leaseTimerId);
+    leaseTimerId = setInterval(() => {
+      if (!isListening) return;
+      renewListenerLeaseOnly();
+      renderLeaseBadge();
+    }, 7000);
+    renderLeaseBadge();
+  }
+
+  function releaseListenerLease() {
+    if (leaseTimerId) { clearInterval(leaseTimerId); leaseTimerId = null; }
+    if (state.listenerId === CLIENT_ID) {
+      state.listenerId = '';
+      state.listenerName = '';
+      state.listenerLeaseUntil = 0;
+      state.stateVersion += 1;
+      pushRoomState();
+    }
+    renderLeaseBadge();
+  }
+
+  function renderLeaseBadge() {
+    const b = el('listenerLeaseBadge');
+    if (state.listenerId && state.listenerLeaseUntil > Date.now()) {
+      const isMe = state.listenerId === CLIENT_ID;
+      b.textContent = isMe ? '🎙 Слушатель: Вы (Master)' : `🎙 Слушает: ${state.listenerName}`;
+      b.style.color = isMe ? '#7ef098' : '#ffd58a';
+    } else {
+      b.textContent = 'Слушатель: нет';
+      b.style.color = 'var(--text-dim)';
+    }
+  }
+
+  function getLineIndexById(id) {
+    const idx = state.script.findIndex((l) => l.id === id);
+    return idx >= 0 ? idx : 0;
+  }
+  function getCurrentLine() {
+    return state.script[getLineIndexById(state.currentLineId)] || null;
+  }
+  function getNextActiveLine(curIdx) {
+    let idx = curIdx + 1;
+    while (idx < state.script.length && state.skippedLines.includes(state.script[idx].id)) idx++;
+    return state.script[idx] || null;
+  }
+
+  function jumpToLine(lineId, isManual = true, recordUndo = true) {
+    if (isManual && !canControlShow()) {
+      toast('Режим просмотра: нажмите 🛡 сверху справа, чтобы включить управление строками.', 3200);
+      return;
+    }
+    const idx = state.script.findIndex((l) => l.id === lineId);
+    if (idx < 0) return;
+
+    if (recordUndo && state.currentLineId !== lineId) {
+      jumpHistory.push(state.currentLineId);
+      if (jumpHistory.length > 15) jumpHistory.shift();
+    }
+
+    const changed = state.currentLineId !== lineId;
+    state.currentLineId = lineId;
+    state.stateVersion += 1;
+    state.activeSuggestion = null;
+    pendingBigJump = null;
+    lastMatchedTs = Date.now();
+    if (changed) state.blockStartedAt = Date.now();
+
+    if (isManual) {
+      finalTranscriptBuffer = [];
+      liveInterim = '';
+      state.aiCooldownUntil = Date.now() + (Number(cfg.cooldownSec) || 8) * 1000;
+      if (state.controlMode === 'PAUSED') state.controlMode = 'MANUAL_LOCK';
+    }
+
+    renderAll();
+    pushRoomState();
+    checkAndTriggerCues(true);
+  }
+
+  function undoLastJump() {
+    if (!canControlShow() || !jumpHistory.length) return;
+    const prevId = jumpHistory.pop();
+    jumpToLine(prevId, true, false);
+    toast(`Откат на строку #${prevId}`);
+  }
+
+  function stepLine(delta) {
+    if (!canControlShow()) return;
+    let idx = getLineIndexById(state.currentLineId) + delta;
+    while (idx >= 0 && idx < state.script.length && state.skippedLines.includes(state.script[idx].id)) {
+      idx += delta;
+    }
+    idx = Math.max(0, Math.min(state.script.length - 1, idx));
+    const target = state.script[idx];
+    if (target) jumpToLine(target.id, true);
+  }
+
+  function toggleSkipLine(lineId) {
+    if (!canControlShow()) { toast('Только режим управления может снимать/пропускать строки.'); return; }
+    const idx = getLineIndexById(lineId);
+    const line = state.script[idx];
+    if (!line) return;
+
+    const targets = [line.id];
+    if (line.isHeader) {
+      for (let i = idx + 1; i < state.script.length; i++) {
+        if (state.script[i].isHeader) break;
+        targets.push(state.script[i].id);
+      }
+    }
+    const willSkip = !state.skippedLines.includes(lineId);
+    if (willSkip) {
+      targets.forEach((id) => { if (!state.skippedLines.includes(id)) state.skippedLines.push(id); });
+      toast(line.isHeader ? `Блок «${line.text.slice(0, 30)}» снят (ИИ его пропустит).` : `Строка #${lineId} пропущена.`);
+    } else {
+      state.skippedLines = state.skippedLines.filter((id) => !targets.includes(id));
+      toast(line.isHeader ? 'Блок возвращён в программу.' : `Строка #${lineId} возвращена.`);
+    }
+    state.stateVersion += 1;
+    renderAll();
+    pushRoomState();
+  }
+
+  function setControlMode(mode) {
+    if (!canControlShow()) return;
+    state.controlMode = mode;
+    state.stateVersion += 1;
+    if (mode !== 'AI_AUTO') { state.activeSuggestion = null; finalTranscriptBuffer = []; liveInterim = ''; }
+    if (mode === 'PAUSED') toast('ИИ остановлен — жёсткая пауза.');
+    else if (mode === 'MANUAL_LOCK') toast('Ручной режим (MANUAL_LOCK) — ИИ только подсказывает.');
+    else { state.aiCooldownUntil = 0; lastMatchedTs = Date.now(); toast('Режим AI_AUTO активирован.'); }
+    renderAll();
+    pushRoomState();
+  }
+
+  function checkAndTriggerCues(isOriginator = true) {
+    const curIdx = getLineIndexById(state.currentLineId);
+    const curLine = state.script[curIdx];
+    const nextLine = getNextActiveLine(curIdx);
+    const lookahead = [];
+    if (curLine && !state.skippedLines.includes(curLine.id)) lookahead.push({ line: curLine, type: 'GO' });
+    if (nextLine) lookahead.push({ line: nextLine, type: 'STANDBY' });
+
+    let firedChanged = false;
+    const tgBatches = new Map();
+
+    lookahead.forEach(({ line, type }) => {
+      if (!Array.isArray(line.cues)) return;
+      line.cues.forEach((cue) => {
+        const fireKey = `${type}:${cue.id}`;
+        const matchesMyRole = cfg.appMode === 'SOLO' || cfg.role === 'DIRECTOR' || cfg.role === 'ALL' || cfg.role === cue.dept || deptFilter === cue.dept;
+
+        if (!locallyAlertedCues.has(fireKey) && matchesMyRole) {
+          locallyAlertedCues.add(fireKey);
+          if (type === 'GO') {
+            playTone('go');
+            flashScreen('cue');
+            toast(`ВЫПОЛНИТЬ [${DEPT_LABELS[cue.dept] || cue.dept}]: ${cue.text}`, 5000);
+          } else {
+            playTone('standby');
+          }
+        }
+
+        if (isOriginator && !state.firedCues.includes(fireKey)) {
+          state.firedCues.push(fireKey);
+          firedChanged = true;
+          if (type === 'GO' && cfg.appMode === 'TEAM' && cfg.tgAlerts && cfg.workerUrl) {
+            if (!tgBatches.has(cue.dept)) tgBatches.set(cue.dept, []);
+            tgBatches.get(cue.dept).push(`• #${line.id}: ${cue.text}`);
+          }
+        }
+      });
+    });
+
+    if (tgBatches.size > 0) {
+      tgBatches.forEach((lines, dept) => {
+        sendTelegramNotify({
+          target_role: dept,
+          priority: 'URGENT',
+          title: `${state.title} · GO (${DEPT_LABELS[dept] || dept})`,
+          text: lines.join('\n'),
+        });
+      });
+    }
+
+    if (firedChanged) pushRoomState();
+    renderBanners();
+    updatePocketOverlayContent();
+  }
+
+  async function toggleCueFlag(kind, cueId) {
+    const arr = kind === 'STANDBY' ? state.standbyReady : state.ackedCues;
+    const isCurrentlyActive = arr.includes(cueId);
+    const nextActive = !isCurrentlyActive;
+
+    if (nextActive) arr.push(cueId);
+    else if (kind === 'STANDBY') state.standbyReady = state.standbyReady.filter((x) => x !== cueId);
+    else state.ackedCues = state.ackedCues.filter((x) => x !== cueId);
+
+    state.stateVersion += 1;
+    renderAll();
+
+    if (cfg.appMode === 'TEAM' && supabaseClient && isCloudOnline && networkOnline) {
+      try {
+        const { data, error } = await supabaseClient.rpc('toggle_room_cue_flag', {
+          p_code: state.code,
+          p_kind: kind,
+          p_key: cueId,
+          p_active: nextActive,
+        });
+        if (!error && data) {
+          state.stateVersion = Math.max(state.stateVersion, Number(data.state_version || state.stateVersion));
+          if (Array.isArray(data.acked_cues)) state.ackedCues = data.acked_cues;
+          if (Array.isArray(data.standby_ready)) state.standbyReady = data.standby_ready;
+          persistLocalSnapshot();
+          renderAll();
+          if (supaChannel) {
+            supaChannel.send({
+              type: 'broadcast',
+              event: 'room_state',
+              payload: {
+                state_version: state.stateVersion,
+                acked_cues: state.ackedCues,
+                standby_ready: state.standbyReady,
+              },
+            }).catch(() => {});
+          }
+          return;
+        }
+      } catch {}
+    }
+    pushRoomState();
+  }
+
+  // ==================== AUDIO ENGINE (MULTI-CH USB + SPECTRAL VAD + PREROLL WORKLET) ====================
+
+  const PREROLL_WORKLET_CODE = `
+class StageSyncPreRollProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.ringLen = Math.floor(sampleRate * 0.42);
+    this.ring = new Float32Array(this.ringLen);
+    this.ringPos = 0;
+    this.recording = false;
+    this.chunks = [];
+    this.recSamples = 0;
+    this.maxSamples = Math.floor(sampleRate * 6.0);
+    this.port.onmessage = (ev) => {
+      const cmd = ev.data && ev.data.cmd;
+      if (cmd === 'start' && !this.recording) {
+        this.recording = true;
+        this.chunks = [];
+        const pre = new Float32Array(this.ringLen);
+        const tail = this.ringLen - this.ringPos;
+        pre.set(this.ring.subarray(this.ringPos), 0);
+        pre.set(this.ring.subarray(0, this.ringPos), tail);
+        this.chunks.push(pre);
+        this.recSamples = pre.length;
+      } else if (cmd === 'stop' && this.recording) {
+        this.flush();
+      }
+    };
+  }
+  flush() {
+    this.recording = false;
+    const total = this.recSamples;
+    const out = new Float32Array(total);
+    let off = 0;
+    for (const c of this.chunks) { out.set(c, off); off += c.length; }
+    this.chunks = [];
+    this.recSamples = 0;
+    this.port.postMessage({ type: 'pcm', samples: out, sampleRate }, [out.buffer]);
+  }
+  process(inputs) {
+    const inp = inputs[0] && inputs[0][0];
+    if (!inp) return true;
+    for (let i = 0; i < inp.length; i++) {
+      this.ring[this.ringPos] = inp[i];
+      this.ringPos = (this.ringPos + 1) % this.ringLen;
+    }
+    if (this.recording) {
+      const copy = new Float32Array(inp);
+      this.chunks.push(copy);
+      this.recSamples += copy.length;
+      if (this.recSamples >= this.maxSamples) this.flush();
+    }
+    return true;
+  }
+}
+registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
+`;
+
+  function encodeWav16k(samples, srcRate) {
+    const targetRate = 16000;
+    const ratio = srcRate / targetRate;
+    const outLen = Math.max(1, Math.floor(samples.length / ratio));
+    const buf = new ArrayBuffer(44 + outLen * 2);
+    const view = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + outLen * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, targetRate, true);
+    view.setUint32(28, targetRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, outLen * 2, true);
+    for (let i = 0; i < outLen; i++) {
+      const s = Math.max(-1, Math.min(1, samples[Math.floor(i * ratio)] || 0));
+      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  function updateChannelSelectOptions(chCount) {
+    lastKnownChannelCount = Math.max(2, chCount || 2);
+    const sel = el('rackChannel');
+    const prev = cfg.audioChannel || 'SUM';
+    sel.innerHTML = '';
+
+    const addOpt = (val, text) => {
+      const o = document.createElement('option');
+      o.value = val;
+      o.textContent = text;
+      sel.appendChild(o);
+    };
+
+    addOpt('SUM', 'Стерео / Сумма (все каналы)');
+    for (let i = 0; i < lastKnownChannelCount; i++) {
+      const tag = i === 0 ? ' (L)' : i === 1 ? ' (R)' : '';
+      addOpt(`CH:${i}`, `Канал ${i + 1}${tag}`);
+    }
+    for (let i = 0; i + 1 < lastKnownChannelCount; i += 2) {
+      addOpt(`PAIR:${i}`, `Стереопара ${i + 1}+${i + 2}`);
+    }
+
+    // Миграция старых значений L/R
+    const normalized = prev === 'L' ? 'CH:0' : prev === 'R' ? 'CH:1' : prev;
+    sel.value = Array.from(sel.options).some((o) => o.value === normalized) ? normalized : 'SUM';
+  }
+
+  async function toggleListening(forceTakeover = false) {
+    if (isListening) { stopListening(true); return; }
+
+    if (!forceTakeover && isAnotherListenerActive()) {
+      const ok = confirm(
+        `Сцену уже слушает «${state.listenerName}».\n\nЧтобы не было конфликта двух микрофонов, одновременно слушать может только 1 устройство.\n\nЗабрать микрофон себе?`
+      );
+      if (!ok) return;
+    }
+
+    try {
+      const isMixer = cfg.audioProfile === 'MIXER_LINE';
+      const baseAudio = {
+        deviceId: cfg.micDeviceId ? { exact: cfg.micDeviceId } : undefined,
+        echoCancellation: !isMixer,
+        noiseSuppression: cfg.audioProfile === 'HALL_MIC',
+        autoGainControl: false,
+      };
+
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { ...baseAudio, channelCount: isMixer ? { ideal: 16 } : { ideal: 1 } },
+        });
+      } catch {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: baseAudio });
+      }
+
+      await ensureAudioCtxRunning();
+      activeAudioNodes = [];
+
+      const track = micStream.getAudioTracks()[0];
+      const trackCh = (track && track.getSettings && track.getSettings().channelCount) || 2;
+      const source = audioCtx.createMediaStreamSource(micStream);
+      activeAudioNodes.push(source);
+
+      const chCount = Math.max(2, Math.min(32, trackCh, source.channelCount || 2));
+      updateChannelSelectOptions(chCount);
+
+      let currentNode = source;
+      const chSel = cfg.audioChannel === 'L' ? 'CH:0' : cfg.audioChannel === 'R' ? 'CH:1' : (cfg.audioChannel || 'SUM');
+      if (chSel.startsWith('CH:') || chSel.startsWith('PAIR:')) {
+        const splitter = audioCtx.createChannelSplitter(chCount);
+        const merger = audioCtx.createChannelMerger(1);
+        source.connect(splitter);
+        activeAudioNodes.push(splitter, merger);
+        if (chSel.startsWith('CH:')) {
+          const idx = Math.min(chCount - 1, Math.max(0, parseInt(chSel.slice(3), 10) || 0));
+          splitter.connect(merger, idx, 0);
+        } else {
+          const idx = Math.min(chCount - 2, Math.max(0, parseInt(chSel.slice(5), 10) || 0));
+          splitter.connect(merger, idx, 0);
+          splitter.connect(merger, idx + 1, 0);
+        }
+        currentNode = merger;
+      }
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = Math.pow(10, (Number(cfg.inputGainDb) || 0) / 20);
+      currentNode.connect(gainNode);
+      activeAudioNodes.push(gainNode);
+
+      // Ветка 1: честный CLIP! ДО фильтров и компрессора
+      clipAnalyserNode = audioCtx.createAnalyser();
+      clipAnalyserNode.fftSize = 512;
+      gainNode.connect(clipAnalyserNode);
+      activeAudioNodes.push(clipAnalyserNode);
+
+      // Ветка 2: полосовой фильтр -> VAD (ДО компрессора)
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = isMixer ? 90 : cfg.audioProfile === 'HEADSET' ? 110 : 170;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = isMixer ? 5200 : cfg.audioProfile === 'HEADSET' ? 4500 : 3800;
+
+      gainNode.connect(hp);
+      hp.connect(lp);
+      activeAudioNodes.push(hp, lp);
+
+      vadAnalyserNode = audioCtx.createAnalyser();
+      vadAnalyserNode.fftSize = 1024;
+      lp.connect(vadAnalyserNode);
+      activeAudioNodes.push(vadAnalyserNode);
+
+      // Ветка 3: опциональный компрессор -> запись
+      let outNode = lp;
+      if (cfg.compressorEnabled) {
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -24;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.18;
+        outNode.connect(comp);
+        activeAudioNodes.push(comp);
+        outNode = comp;
+      }
+
+      const dest = audioCtx.createMediaStreamDestination();
+      outNode.connect(dest);
+      activeAudioNodes.push(dest);
+      processedStream = dest.stream;
+
+      // Инициализация AudioWorklet pre-roll для Direct Whisper
+      workletReady = false;
+      if (cfg.recognitionEngine === 'DIRECT_WHISPER' && audioCtx.audioWorklet) {
+        try {
+          const wBlob = new Blob([PREROLL_WORKLET_CODE], { type: 'application/javascript' });
+          const wUrl = URL.createObjectURL(wBlob);
+          await audioCtx.audioWorklet.addModule(wUrl);
+          URL.revokeObjectURL(wUrl);
+          workletNode = new AudioWorkletNode(audioCtx, 'stagesync-preroll-processor');
+          workletNode.port.onmessage = async (ev) => {
+            if (!isListening || !ev.data || ev.data.type !== 'pcm') return;
+            const wavBlob = encodeWav16k(ev.data.samples, ev.data.sampleRate);
+            if (wavBlob.size < 6000) return;
+            directBusy = true;
+            try {
+              const audioBase64 = await blobToBase64(wavBlob);
+              const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru' }, 10000);
+              if (res && res.text && res.text.trim().length >= 3) {
+                const phrase = res.text.trim();
+                el('heardPill').textContent = `🎛 «${phrase.slice(-58)}»`;
+                pushFinalTranscript(phrase);
+                evaluateLocalMatch(phrase, true);
+              }
+            } catch (err) {
+              console.warn('Pre-roll Whisper err:', err);
+            } finally {
+              directBusy = false;
+            }
+          };
+          outNode.connect(workletNode);
+          activeAudioNodes.push(workletNode);
+          workletReady = true;
+        } catch (wErr) {
+          console.warn('AudioWorklet fallback to MediaRecorder:', wErr);
+        }
+      }
+
+      isListening = true;
+      srFailCount = 0;
+      lastMatchedTs = Date.now();
+      if (cfg.appMode === 'TEAM') claimListenerLease();
+
+      el('listenBtn').className = 'success';
+      el('listenBtn').textContent = '🟢 Слушаю';
+      const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+      el('heardPill').textContent = `${profileName} (${chSel}) · активен`;
+
+      startVadEngine();
+
+      if (cfg.recognitionEngine === 'DIRECT_WHISPER' && cfg.workerUrl) {
+        toast(workletReady
+          ? 'Прямой тракт карты → Whisper VAD (400мс Pre-Roll WAV) активен.'
+          : 'Прямой тракт карты → Whisper VAD активен.', 4200);
+      } else {
+        startSpeechRecognition();
+        if (isMixer) {
+          toast('Профиль Пульт/Карта активен (DSP отключён). Для Chrome Web Speech выберите карту системной по умолчанию либо переключите движок на Whisper VAD.', 5500);
+        } else {
+          toast('Микрофон активен (dBFS + спектральный фильтр).');
+        }
+      }
+    } catch (e) {
+      toast('Ошибка аудиовхода: ' + e.message, 4800);
+    }
+  }
+
+  function stopListening(releaseLease = true) {
+    isListening = false;
+    if (vadIntervalId) { clearInterval(vadIntervalId); vadIntervalId = null; }
+    if (vuRafId) { cancelAnimationFrame(vuRafId); vuRafId = null; }
+    if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
+    if (directRec && directRec.state === 'recording') { try { directRec.stop(); } catch {} }
+    directRec = null;
+    directStopping = false;
+    workletRecording = false;
+    if (workletNode) { try { workletNode.disconnect(); } catch {} workletNode = null; }
+    workletReady = false;
+    activeAudioNodes.forEach((n) => { try { n.disconnect(); } catch {} });
+    activeAudioNodes = [];
+    clipAnalyserNode = null;
+    vadAnalyserNode = null;
+    gainNode = null;
+    if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+    if (processedStream) { processedStream.getTracks().forEach((t) => t.stop()); processedStream = null; }
+    if (releaseLease && cfg.appMode === 'TEAM') releaseListenerLease();
+    currentVuPct = 0;
+    el('listenBtn').className = 'primary';
+    el('listenBtn').textContent = '🎙 Слушать';
+    el('vuFill').style.width = '0%';
+    el('vadStatus').textContent = 'VAD: —';
+    el('heardPill').textContent = 'Микрофон выключен';
+    el('clipBadge').style.display = 'none';
+  }
+
+  function startNoiseCalibration() {
+    if (!isListening || !vadAnalyserNode) {
+      toast('Сначала нажмите «🎙 Слушать», чтобы замерить шум с выбранного входа.');
+      return;
+    }
+    isCalibrating = true;
+    calibSamples = [];
+    toast('Калибрую фоновый шум 3 секунды — пусть сцена помолчит…', 3000);
+    setTimeout(() => {
+      isCalibrating = false;
+      if (!calibSamples.length) return;
+      const sorted = [...calibSamples].sort((a, b) => a - b);
+      const p85 = sorted[Math.floor(sorted.length * 0.85)] || sorted[sorted.length - 1];
+      const recommended = Math.max(15, Math.min(80, Math.round(p85 + 13)));
+      cfg.vadThreshold = recommended;
+      saveCfg();
+      el('vuThresh').style.left = recommended + '%';
+      el('rackVad').value = recommended;
+      el('rackVadVal').textContent = recommended + '%';
+      toast(`Готово! Шум P85: ${Math.round(p85)}% → порог VAD установлен на ${recommended}% (+8 дБ).`, 4200);
+    }, 3000);
+  }
+
+  function computeSpeechMetrics(clipAn, vadAn, clipBuf, timeBuf, freqBuf, sampleRate) {
+    let peak = 0;
+    if (clipAn) {
+      clipAn.getFloatTimeDomainData(clipBuf);
+      for (let i = 0; i < clipBuf.length; i++) {
+        const a = Math.abs(clipBuf[i]);
+        if (a > peak) peak = a;
+      }
+    }
+
+    vadAn.getFloatTimeDomainData(timeBuf);
+    vadAn.getFloatFrequencyData(freqBuf);
+
+    let sum = 0;
+    for (let i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
+    const rms = Math.sqrt(sum / timeBuf.length);
+    const dbfs = 20 * Math.log10(rms + 1e-6);
+    const levelPct = Math.max(0, Math.min(100, Math.round(((dbfs + 60) / 60) * 100)));
+
+    const binHz = sampleRate / vadAn.fftSize;
+    let lowE = 0, voiceE = 0, highE = 0, geoSum = 0, ariSum = 0, vCount = 0;
+    for (let i = 1; i < freqBuf.length; i++) {
+      const hz = i * binHz;
+      const p = Math.pow(10, freqBuf[i] / 10);
+      if (hz < 180) lowE += p;
+      else if (hz <= 3400) {
+        voiceE += p;
+        geoSum += Math.log(p + 1e-12);
+        ariSum += p;
+        vCount++;
+      } else if (hz <= 7500) {
+        highE += p;
+      }
+    }
+    const voiceRatio = voiceE / (lowE + voiceE + highE + 1e-12);
+    const flatness = vCount ? Math.exp(geoSum / vCount) / ((ariSum / vCount) + 1e-12) : 1;
+    return { peak, levelPct, dbfs, voiceRatio, flatness };
+  }
+
+  function startVadEngine() {
+    const clipBuf = new Float32Array(clipAnalyserNode ? clipAnalyserNode.fftSize : 512);
+    const timeBuf = new Float32Array(vadAnalyserNode.fftSize);
+    const freqBuf = new Float32Array(vadAnalyserNode.frequencyBinCount);
+
+    // Фоново-устойчивый цикл VAD и AUTO-RECOVER (80 мс)
+    vadIntervalId = setInterval(() => {
+      if (!isListening || !vadAnalyserNode) return;
+      const m = computeSpeechMetrics(clipAnalyserNode, vadAnalyserNode, clipBuf, timeBuf, freqBuf, audioCtx.sampleRate);
+      currentVuPct = m.levelPct;
+      if (isCalibrating) calibSamples.push(m.levelPct);
+
+      if (m.peak >= 0.96) {
+        el('clipBadge').style.display = 'inline-flex';
+        clearTimeout(clipTimeout);
+        clipTimeout = setTimeout(() => { el('clipBadge').style.display = 'none'; }, 1200);
+      }
+
+      const thresh = Number(cfg.vadThreshold) || 45;
+      const isMixer = cfg.audioProfile === 'MIXER_LINE';
+      const looksLikeSpeech = isMixer
+        ? (m.voiceRatio >= 0.35 && m.flatness <= 0.44)
+        : (m.voiceRatio >= 0.44 && m.flatness <= 0.34);
+
+      const isLoud = m.levelPct >= thresh;
+      const isVoice = isLoud && looksLikeSpeech && !isPlayingWalkie;
+
+      el('vadStatus').textContent = isPlayingWalkie
+        ? 'VAD: рация'
+        : isVoice ? 'VAD: РЕЧЬ' : (isLoud ? 'VAD: шум/муз.' : 'VAD: фон');
+
+      const now = Date.now();
+      if (cfg.recognitionEngine === 'DIRECT_WHISPER' && cfg.workerUrl && !directBusy && !isPlayingWalkie) {
+        if (workletReady && workletNode) handleWorkletWhisperVad(isVoice, now);
+        else if (processedStream) handleDirectWhisperVad(isVoice, now);
+      }
+
+      const curLine = getCurrentLine();
+      const recoverMs = (Number(cfg.recoverSec) || 45) * 1000;
+      if (
+        curLine &&
+        curLine.blockType === 'DIALOGUE' &&
+        state.controlMode === 'AI_AUTO' &&
+        now >= state.aiCooldownUntil &&
+        cfg.workerUrl &&
+        now - lastMatchedTs > recoverMs &&
+        now - lastRecoverTs > 22000
+      ) {
+        lastRecoverTs = now;
+        runTier2AiCheck(true);
+      }
+    }, 80);
+
+    // Отрисовка VU-метра в rAF
+    const drawVu = () => {
+      if (!isListening) return;
+      el('vuFill').style.width = currentVuPct + '%';
+      el('vuThresh').style.left = (Number(cfg.vadThreshold) || 45) + '%';
+      vuRafId = requestAnimationFrame(drawVu);
+    };
+    vuRafId = requestAnimationFrame(drawVu);
+  }
+
+  function handleWorkletWhisperVad(isVoice, now) {
+    if (isVoice) {
+      workletSilenceStart = 0;
+      if (!workletRecording) {
+        workletRecording = true;
+        workletSpeechStart = now;
+        workletNode.port.postMessage({ cmd: 'start' });
+      } else if (now - workletSpeechStart > 5500) {
+        workletRecording = false;
+        workletNode.port.postMessage({ cmd: 'stop' });
+      }
+    } else if (workletRecording) {
+      if (!workletSilenceStart) workletSilenceStart = now;
+      else if (now - workletSilenceStart > 700) {
+        workletRecording = false;
+        workletNode.port.postMessage({ cmd: 'stop' });
+      }
+    }
+  }
+
+  function handleDirectWhisperVad(isVoice, now) {
+    if (directBusy || directStopping) return;
+    if (isVoice) {
+      directSilenceStart = 0;
+      if (!directRec || directRec.state !== 'recording') {
+        try {
+          const mime = pickSupportedAudioMime();
+          const chunks = [];
+          const speechStart = now;
+          const rec = mime
+            ? new MediaRecorder(processedStream, { mimeType: mime, audioBitsPerSecond: 24000 })
+            : new MediaRecorder(processedStream);
+
+          rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          rec.onstop = async () => {
+            directStopping = false;
+            if (directRec === rec) directRec = null;
+            const dur = Date.now() - speechStart;
+            if (!isListening || dur < 900 || !chunks.length) return;
+            const cleanMime = (rec.mimeType || mime || 'audio/webm').split(';')[0];
+            const blob = new Blob(chunks, { type: cleanMime });
+            directBusy = true;
+            try {
+              const audioBase64 = await blobToBase64(blob);
+              const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru' }, 10000);
+              if (res && res.text && res.text.trim().length >= 3) {
+                const phrase = res.text.trim();
+                el('heardPill').textContent = `🎛 «${phrase.slice(-58)}»`;
+                pushFinalTranscript(phrase);
+                evaluateLocalMatch(phrase, true);
+              }
+            } catch (err) { console.warn('Direct Whisper err:', err); }
+            finally { directBusy = false; }
+          };
+          directRec = rec;
+          directSpeechStart = speechStart;
+          rec.start();
+        } catch {}
+      } else if (now - directSpeechStart > 5500) {
+        directStopping = true;
+        directRec.stop();
+      }
+    } else if (directRec && directRec.state === 'recording') {
+      if (!directSilenceStart) directSilenceStart = now;
+      else if (now - directSilenceStart > 700) {
+        directStopping = true;
+        directRec.stop();
+      }
+    }
+  }
+
+  function pushFinalTranscript(phrase) {
+    const now = Date.now();
+    finalTranscriptBuffer.push({ text: phrase, ts: now });
+    finalTranscriptBuffer = finalTranscriptBuffer.filter((item) => now - item.ts < 45000);
+    liveInterim = '';
+  }
+
+  function startSpeechRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      el('heardPill').textContent = 'Web Speech API недоступен — выберите Direct Whisper';
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = 'ru-RU';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      if (isPlayingWalkie) return;
+      srFailCount = 0;
+      let latest = '', isFinal = false;
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const chunk = event.results[i][0].transcript.trim();
+        if (chunk) {
+          latest += (latest ? ' ' : '') + chunk;
+          if (event.results[i].isFinal) isFinal = true;
+        }
+      }
+      if (!latest) return;
+      el('heardPill').textContent = `«${latest.slice(-58)}»`;
+      if (isFinal) pushFinalTranscript(latest);
+      else liveInterim = latest;
+      evaluateLocalMatch(latest, isFinal);
+    };
+
+    recognition.onerror = (ev) => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        stopListening(true);
+        toast('Доступ к микрофону запрещён.', 4000);
+      } else if (ev.error === 'audio-capture' || ev.error === 'aborted') {
+        srFailCount += 1;
+      }
+    };
+
+    recognition.onend = () => {
+      if (isListening && cfg.recognitionEngine !== 'DIRECT_WHISPER') {
+        if (Date.now() - srLastStartTs < 1500) srFailCount += 1;
+        else srFailCount = Math.max(0, srFailCount - 1);
+
+        if (srFailCount >= 5) {
+          el('heardPill').textContent = 'Web Speech конфликт — переключите на Direct Whisper';
+          toast('Мобильный браузер блокирует Web Speech при активном аудио. В «🎛 Пульт» выберите движок Direct Whisper.', 6000);
+          return;
+        }
+        const delay = Math.min(2500, 300 * Math.pow(2, srFailCount));
+        setTimeout(() => {
+          if (isListening && recognition) {
+            srLastStartTs = Date.now();
+            try { recognition.start(); } catch {}
+          }
+        }, delay);
+      }
+    };
+
+    srLastStartTs = Date.now();
+    try { recognition.start(); } catch {}
+  }
+
+  function getRollingTranscript(windowMs = 16000) {
+    const now = Date.now();
+    const finals = finalTranscriptBuffer.filter((x) => now - x.ts <= windowMs).map((x) => x.text);
+    if (liveInterim) finals.push(liveInterim);
+    return finals.join(' ').trim();
+  }
+
+  function scoreOverlapWeighted(heardTokens, lineTokens) {
+    if (!heardTokens.length || !lineTokens.length) return 0;
+    const hSet = new Set(heardTokens);
+    let weightedHits = 0, totalLineWeight = 0;
+
+    for (const tok of lineTokens) {
+      const w = wordWeight(tok);
+      totalLineWeight += w;
+      if (hSet.has(tok)) weightedHits += w;
+      else if (tok.length >= 5) {
+        const stem = tok.slice(0, 4);
+        for (const h of hSet) {
+          if (h.length >= 5 && (h.startsWith(stem) || tok.startsWith(h.slice(0, 4)))) {
+            weightedHits += w * 0.72;
+            break;
+          }
+        }
+      }
+    }
+
+    // Бонус за биграммы порядка слов
+    let bigramBonus = 0;
+    if (lineTokens.length >= 2 && heardTokens.length >= 2) {
+      const heardStr = ' ' + heardTokens.join(' ') + ' ';
+      let bgHits = 0;
+      for (let i = 0; i < lineTokens.length - 1; i++) {
+        if (heardStr.includes(` ${lineTokens[i]} ${lineTokens[i + 1]} `)) bgHits++;
+      }
+      bigramBonus = Math.min(0.12, (bgHits / (lineTokens.length - 1)) * 0.15);
+    }
+
+    const recall = weightedHits / Math.max(0.01, totalLineWeight);
+    const precision = Math.min(1, weightedHits / Math.max(heardTokens.length, 3));
+    return Math.min(1, recall * 0.76 + precision * 0.16 + bigramBonus);
+  }
+
+  function evaluateLocalMatch(latestPhrase, isFinal) {
+    const now = Date.now();
+    if (state.controlMode === 'PAUSED' || now < state.aiCooldownUntil) return;
+    if (cfg.appMode === 'TEAM' && state.listenerId && state.listenerId !== CLIENT_ID) return;
+
+    const curIdx = getLineIndexById(state.currentLineId);
+    const curLine = state.script[curIdx];
+    if (!curLine) return;
+
+    const rolling = getRollingTranscript(15000);
+    const heardTokens = tokenize(rolling || latestPhrase);
+    if (heardTokens.length < 1) return;
+
+    if (curLine.blockType === 'MUSIC' || curLine.blockType === 'GAME') {
+      const elapsedSec = (now - state.blockStartedAt) / 1000;
+      const minMusicReady = curLine.blockType !== 'MUSIC' || !curLine.durationSec || elapsedSec >= curLine.durationSec * 0.7;
+      const nextCand = getNextActiveLine(curIdx);
+
+      if (curLine.exitPhrase && nextCand) {
+        const exitScore = scoreOverlapWeighted(tokenize(latestPhrase), tokenize(curLine.exitPhrase));
+        if (exitScore >= 0.65 && minMusicReady && state.controlMode === 'AI_AUTO') {
+          jumpToLine(nextCand.id, false);
+          pushSystemMsg(`Якорь выхода совпал → строка #${nextCand.id}`);
+          return;
+        }
+      }
+
+      if (curLine.blockType === 'MUSIC' && !minMusicReady) return;
+      if (nextCand) {
+        const s = scoreOverlapWeighted(heardTokens, tokenize(nextCand.text));
+        if (s >= 0.78 && state.controlMode === 'AI_AUTO') {
+          applyAiDecision(nextCand.id, s, 'Выход из номера по первой реплике');
+        }
+      }
+      return;
+    }
+
+    const start = cfg.forwardOnlyAi ? curIdx : Math.max(0, curIdx - 2);
+    const end = Math.min(state.script.length - 1, curIdx + 12);
+    const curToks = tokenize(curLine.text);
+    const curScore = curToks.length ? scoreOverlapWeighted(heardTokens, curToks) : 0;
+    let best = { id: curLine.id, idx: curIdx, score: curScore };
+
+    for (let i = start; i <= end; i++) {
+      const cand = state.script[i];
+      if (!cand || state.skippedLines.includes(cand.id)) continue;
+      const lineToks = tokenize(cand.text);
+      const allowSingle = lineToks.length === 1 && lineToks[0].length >= 6 && wordWeight(lineToks[0]) >= 1.55;
+      if (lineToks.length < 2 && !allowSingle) continue;
+      let sc = scoreOverlapWeighted(heardTokens, lineToks);
+      if (i === curIdx + 1) sc += 0.04;
+      if (i < curIdx) sc -= 0.1;
+      if (sc > best.score) best = { id: cand.id, idx: i, score: sc };
+    }
+
+    if (best.score >= 0.48) lastMatchedTs = now;
+    const autoThresh = (Number(cfg.autoThreshold) || 0.72) + (cfg.strictHallMode ? 0.07 : 0);
+
+    if (best.id !== state.currentLineId) {
+      const hasMargin = best.score >= curScore + 0.12 || best.idx === curIdx + 1;
+      if (best.score >= autoThresh && hasMargin) {
+        if (state.controlMode === 'AI_AUTO') {
+          const jumpDist = best.idx - curIdx;
+          const needTwoKeys = jumpDist >= 4 || (cfg.strictHallMode && jumpDist >= 2);
+          if (needTwoKeys) {
+            if (isFinal && pendingBigJump && pendingBigJump.lineId === best.id && now - pendingBigJump.ts >= 1500 && now - pendingBigJump.ts <= 12000) {
+              applyAiDecision(best.id, best.score, 'Подтверждён переход (2 ключа)');
+            } else if (!pendingBigJump || pendingBigJump.lineId !== best.id || now - pendingBigJump.ts > 12000) {
+              pendingBigJump = { lineId: best.id, count: 1, ts: now };
+              state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'Жду 2-го подтверждения или клик', ts: now };
+              renderBanners();
+            }
+          } else {
+            applyAiDecision(best.id, best.score, 'Совпадение реплики');
+          }
+        } else {
+          state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'MANUAL_LOCK', ts: now };
+          renderBanners();
+        }
+      } else if (best.score >= 0.45 && isFinal) {
+        state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'Шум / импровизация', ts: now };
+        renderBanners();
+      }
+    }
+
+    if (best.score < 0.45 && isFinal && cfg.workerUrl && now - lastMatchedTs > 15000 && now - lastTier2Ts > 12000) {
+      lastTier2Ts = now;
+      runTier2AiCheck(false);
+    }
+  }
+
+  function applyAiDecision(lineId, confidence, reason) {
+    if (state.controlMode !== 'AI_AUTO' || Date.now() < state.aiCooldownUntil || lineId === state.currentLineId) return;
+    jumpToLine(lineId, false);
+    toast(`ИИ → #${lineId} (${Math.round(confidence * 100)}%): ${reason}`, 2200);
+  }
+
+  async function workerPost(path, bodyObj, timeoutMs = 12000) {
+    const base = (cfg.workerUrl || '').replace(/\/+$/, '');
+    if (!base) throw new Error('Не задан URL Cloudflare Worker');
+    const headers = { 'Content-Type': 'application/json' };
+    if (cfg.accessKey) headers['X-StageSync-Key'] = cfg.accessKey;
+    const resp = await fetch(base + path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(bodyObj),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.status === 401) {
+      toast('Worker 401: неверный или пустой ACCESS_KEY в ⚙️ Облако.', 5000);
+    } else if (resp.status === 429) {
+      toast('Лимит ИИ (429): временная пауза, работает локальный трекер.', 4000);
+    }
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    return data;
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onloadend = () => resolve(String(r.result || '').split(',')[1] || '');
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function captureShortAudioSnippet(ms = 3500) {
+    return new Promise((resolve) => {
+      const srcStream = processedStream || micStream;
+      if (!srcStream) return resolve(null);
+      const mime = pickSupportedAudioMime();
+      try {
+        const rec = mime ? new MediaRecorder(srcStream, { mimeType: mime }) : new MediaRecorder(srcStream);
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          const cleanMime = (rec.mimeType || mime || 'audio/webm').split(';')[0];
+          const blob = new Blob(chunks, { type: cleanMime });
+          resolve({ blob, mime: cleanMime });
+        };
+        rec.start();
+        setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, ms);
+      } catch { resolve(null); }
+    });
+  }
+
+  async function runTier2AiCheck(isRecover = false) {
+    if (!cfg.workerUrl) { toast('Укажите URL Worker в ⚙️ Облако для ИИ-анализа.'); return; }
+    const reqVersion = state.stateVersion;
+    const curIdx = getLineIndexById(state.currentLineId);
+    const curLine = state.script[curIdx];
+    const start = isRecover ? curIdx : (cfg.forwardOnlyAi ? curIdx : Math.max(0, curIdx - 2));
+    const end = isRecover ? Math.min(state.script.length - 1, curIdx + 35) : Math.min(state.script.length - 1, curIdx + 15);
+    const candidates = state.script
+      .slice(start, end + 1)
+      .filter((l) => !state.skippedLines.includes(l.id))
+      .map((l) => ({ id: l.id, blockType: l.blockType, speaker: l.speaker, text: l.text, exitPhrase: l.exitPhrase }));
+
+    el('heardPill').textContent = isRecover ? 'AUTO-RECOVER: сверяю ИИ…' : 'ИИ-арбитр проверяет…';
+    let transcript = getRollingTranscript(isRecover ? 45000 : 18000);
+    let audioBase64 = '', audioMime = '';
+
+    if ((!transcript || transcript.length < 15) && (processedStream || micStream)) {
+      const snip = await captureShortAudioSnippet(3500);
+      if (snip && snip.blob.size > 1000) {
+        audioBase64 = await blobToBase64(snip.blob);
+        audioMime = snip.mime;
+        try {
+          const stt = await workerPost('/api/transcribe', { audioBase64, language: 'ru' }, 10000);
+          if (stt.text) transcript = stt.text;
+        } catch {}
+      }
+    }
+
+    try {
+      const result = await workerPost('/api/analyze', {
+        transcript,
+        current_line_id: state.currentLineId,
+        block_type: curLine ? curLine.blockType : 'DIALOGUE',
+        candidates,
+        audioBase64: !transcript && audioBase64 ? audioBase64 : undefined,
+        audioMime: !transcript && audioMime ? audioMime : undefined,
+      }, 14000);
+
+      if (reqVersion !== state.stateVersion || Date.now() < state.aiCooldownUntil) return;
+
+      const isLockedBlock = curLine && (curLine.blockType === 'MUSIC' || curLine.blockType === 'GAME');
+      if (result.confidence >= 0.75 && state.controlMode === 'AI_AUTO' && !isLockedBlock) {
+        lastMatchedTs = Date.now();
+        applyAiDecision(result.line_id, result.confidence, result.reason || 'Gemini ИИ');
+        if (isRecover) pushSystemMsg(`AUTO-RECOVER → #${result.line_id} (${Math.round(result.confidence * 100)}%)`);
+      } else if (result.confidence >= 0.45) {
+        state.activeSuggestion = { lineId: result.line_id, confidence: result.confidence, reason: `${result.reason || result.scene_state} (ИИ)`, ts: Date.now() };
+        renderBanners();
+      } else {
+        el('heardPill').textContent = `Шум / музыка (${Math.round(result.confidence * 100)}%) — держу`;
+      }
+    } catch (e) {
+      el('heardPill').textContent = 'Worker ИИ: ' + e.message.slice(0, 40);
+    }
+  }
+
+  // ==================== РАЦИЯ (MEDIARECORDER + AUDIOCONTEXT / IOS SAFARI FIX) ====================
+
+  function pickSupportedAudioMime() {
+    if (typeof MediaRecorder === 'undefined') return '';
+    for (const c of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']) {
+      if (MediaRecorder.isTypeSupported(c)) return c;
+    }
+    return '';
+  }
+
+  function broadcastTalking(active) {
+    const payload = { active, name: cfg.userName || cfg.role, cid: CLIENT_ID };
+    if (bcChannel) bcChannel.postMessage({ type: 'talking', payload });
+    if (supaChannel && isCloudOnline) supaChannel.send({ type: 'broadcast', event: 'talking', payload }).catch(() => {});
+  }
+
+  function showTalkingIndicator(p) {
+    if (!p || p.cid === CLIENT_ID) return;
+    const b = el('talkingNowBadge');
+    clearTimeout(talkingTimer);
+    if (p.active) {
+      b.style.display = 'inline-flex';
+      b.textContent = `🔴 Говорит: ${p.name}`;
+      talkingTimer = setTimeout(() => { b.style.display = 'none'; }, 22000);
+    } else {
+      b.style.display = 'none';
+    }
+  }
+
+  function enqueueVoicePlayback(msg) {
+    if (!msg || !msg.audio_url || cfg.silentMode) return;
+    if (msg.priority === 'URGENT') voiceQueue.unshift(msg);
+    else voiceQueue.push(msg);
+    drainVoiceQueue();
+  }
+
+  async function drainVoiceQueue() {
+    if (voicePlaying || !voiceQueue.length) return;
+    const next = voiceQueue.shift();
+    voicePlaying = true;
+    isPlayingWalkie = true;
+    const done = () => {
+      voicePlaying = false;
+      isPlayingWalkie = false;
+      drainVoiceQueue();
+    };
+    try {
+      if (audioCtx && next.audio_url) {
+        await ensureAudioCtxRunning();
+        const resp = await fetch(next.audio_url);
+        const ab = await resp.arrayBuffer();
+        const buf = await audioCtx.decodeAudioData(ab);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(audioCtx.destination);
+        src.onended = done;
+        src.start(0);
+        return;
+      }
+      walkiePlayer.src = next.audio_url;
+      walkiePlayer.onended = done;
+      walkiePlayer.onerror = done;
+      await walkiePlayer.play();
+    } catch {
+      if (next.text_content) toast(`📻 ${next.sender_name}: ${next.text_content}`, 4500);
+      done();
+    }
+  }
+
+  async function startPttRecording() {
+    if (pttRecorder && pttRecorder.state === 'recording') return;
+    try {
+      const stream = (micStream && cfg.audioProfile !== 'MIXER_LINE')
+        ? micStream
+        : await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ownStream = stream !== micStream;
+      pttMime = pickSupportedAudioMime();
+      pttChunks = [];
+      pttStartTs = Date.now();
+      pttRecorder = pttMime ? new MediaRecorder(stream, { mimeType: pttMime }) : new MediaRecorder(stream);
+
+      pttRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) pttChunks.push(ev.data); };
+      pttRecorder.onstop = async () => {
+        clearInterval(pttTimerId);
+        pttTimerId = null;
+        broadcastTalking(false);
+        const dur = Date.now() - pttStartTs;
+        el('pttBtn').classList.remove('recording');
+        el('pttBtn').textContent = '🎙 Зажми · Говорить';
+        if (ownStream) stream.getTracks().forEach((t) => t.stop());
+        if (dur < 350 || !pttChunks.length) return;
+        const cleanMime = (pttRecorder.mimeType || pttMime || 'audio/webm').split(';')[0];
+        const blob = new Blob(pttChunks, { type: cleanMime });
+        await sendVoiceMessage(blob, dur);
+      };
+      pttRecorder.start();
+      broadcastTalking(true);
+      el('pttBtn').classList.add('recording');
+      el('pttBtn').textContent = '🔴 0:00 · отпустите';
+      pttTimerId = setInterval(() => {
+        const sec = Math.floor((Date.now() - pttStartTs) / 1000);
+        el('pttBtn').textContent = `🔴 0:${String(sec).padStart(2, '0')} · отпустите`;
+        if (sec >= 20) stopPttRecording();
+      }, 250);
+    } catch (e) { toast('Ошибка рации: ' + e.message); }
+  }
+
+  function stopPttRecording() {
+    if (pttRecorder && pttRecorder.state === 'recording') pttRecorder.stop();
+  }
+
+  async function sendVoiceMessage(blob, durationMs) {
+    const targetRole = el('pttTargetSelect').value;
+    const priority = urgentNext ? 'URGENT' : 'NORMAL';
+    urgentNext = false;
+    el('urgentToggleBtn').className = '';
+
+    let audioUrl = '', audioPath = '', transcript = '';
+    const cleanMime = (blob.type || 'audio/webm').split(';')[0];
+
+    if (supabaseClient && isCloudOnline && networkOnline) {
+      try {
+        const ext = cleanMime.includes('mp4') ? 'm4a' : cleanMime.includes('ogg') ? 'ogg' : 'webm';
+        audioPath = `${state.code}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error } = await supabaseClient.storage.from('walkie-audio').upload(audioPath, blob, { contentType: cleanMime });
+        if (error) {
+          toast('Ошибка загрузки аудио в Storage: ' + error.message);
+          audioPath = '';
+        } else {
+          audioUrl = supabaseClient.storage.from('walkie-audio').getPublicUrl(audioPath).data.publicUrl;
+        }
+      } catch (e) {
+        toast('Сбой загрузки аудио: ' + e.message);
+      }
+    } else if (blob.size < 450 * 1024) {
+      audioUrl = `data:${cleanMime};base64,${await blobToBase64(blob)}`;
+    }
+
+    if (cfg.workerUrl && networkOnline) {
+      try {
+        const stt = await workerPost('/api/transcribe', { audioBase64: await blobToBase64(blob), language: 'ru' }, 10000);
+        transcript = stt.text || '';
+      } catch {}
+    }
+
+    await dispatchMessage({
+      id: crypto.randomUUID(),
+      room_code: state.code,
+      sender_name: cfg.userName || cfg.role,
+      sender_role: cfg.role,
+      target_role: targetRole,
+      priority,
+      kind: 'VOICE',
+      text_content: transcript || 'Голосовое сообщение',
+      audio_path: audioPath || null,
+      audio_url: audioUrl,
+      audio_mime: cleanMime,
+      duration_ms: durationMs,
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  async function sendTextMessage() {
+    const inp = el('quickMsgInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    const priority = urgentNext ? 'URGENT' : 'NORMAL';
+    urgentNext = false;
+    el('urgentToggleBtn').className = '';
+
+    await dispatchMessage({
+      id: crypto.randomUUID(),
+      room_code: state.code,
+      sender_name: cfg.userName || cfg.role,
+      sender_role: cfg.role,
+      target_role: el('pttTargetSelect').value,
+      priority,
+      kind: 'TEXT',
+      text_content: text,
+      audio_url: '',
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  function pushSystemMsg(text) {
+    dispatchMessage({
+      id: crypto.randomUUID(),
+      room_code: state.code,
+      sender_name: 'Система / ИИ',
+      sender_role: 'DIRECTOR',
+      target_role: 'ALL',
+      priority: 'NORMAL',
+      kind: 'SYSTEM',
+      text_content: text,
+      created_at: new Date().toISOString(),
+    }, false);
+  }
+
+  async function dispatchMessage(msg, forwardTelegram = true) {
+    receiveIncomingMessage(msg, false);
+    if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
+    if (cfg.appMode === 'SOLO') return;
+
+    if (supabaseClient && isCloudOnline && networkOnline) {
+      try {
+        const { error } = await supabaseClient.from('messages').insert({
+          id: msg.id,
+          room_code: state.code,
+          sender_name: msg.sender_name,
+          sender_role: msg.sender_role,
+          target_role: msg.target_role,
+          priority: msg.priority,
+          kind: msg.kind,
+          text_content: msg.text_content,
+          audio_path: msg.audio_path || null,
+          audio_url: msg.audio_url || null,
+          audio_mime: msg.audio_mime || null,
+          duration_ms: msg.duration_ms || 0,
+        });
+        if (error) throw error;
+      } catch {
+        if (msg.kind === 'TEXT') { offlineQueue.push(msg); saveOfflineQueue(offlineQueue); }
+      }
+    } else if (msg.kind === 'TEXT') {
+      offlineQueue.push(msg);
+      saveOfflineQueue(offlineQueue);
+    }
+
+    if (forwardTelegram && cfg.tgAlerts && cfg.workerUrl && networkOnline && (msg.priority === 'URGENT' || msg.kind === 'VOICE')) {
+      sendTelegramNotify({
+        target_role: msg.target_role,
+        priority: msg.priority,
+        title: `${msg.sender_name} → ${DEPT_LABELS[msg.target_role] || msg.target_role}`,
+        text: msg.text_content,
+        audio_url: msg.audio_url && msg.audio_url.startsWith('https://') ? msg.audio_url : '',
+      });
+    }
+  }
+
+  async function sendTelegramNotify(payload) {
+    try { await workerPost('/api/notify', payload, 8000); } catch {}
+  }
+
+  function receiveIncomingMessage(msg, isRemote = true) {
+    if (state.messages.some((m) => m.id === msg.id)) return;
+    state.messages.push(msg);
+    if (state.messages.length > 100) state.messages = state.messages.slice(-100);
+    persistLocalSnapshot();
+
+    if (isRemote && msg.kind !== 'SYSTEM') {
+      const relevant = msg.target_role === 'ALL' || msg.target_role === cfg.role || cfg.role === 'DIRECTOR';
+      if (relevant) {
+        if (msg.priority === 'URGENT') { playTone('urgent'); flashScreen('urgent'); }
+        else playTone('standby');
+        if (msg.kind === 'VOICE' && msg.audio_url) enqueueVoicePlayback(msg);
+        toast(`${msg.priority === 'URGENT' ? '🚨 ' : '📻 '}${msg.sender_name}: ${msg.text_content}`, 4200);
+      }
+    }
+    renderSideFeed();
+  }
+
+  function parseRawScriptText(raw) {
+    const lines = String(raw || '').split(/\r?\n/);
+    const result = [];
+    let pendingCues = [];
+    let idCounter = 0;
+
+    const tagMap = {
+      'СВЕТ': 'LIGHT', 'LIGHT': 'LIGHT',
+      'ЗВУК': 'SOUND', 'SOUND': 'SOUND',
+      'ВИДЕО': 'VIDEO', 'ЭКРАН': 'VIDEO', 'LED': 'VIDEO', 'VIDEO': 'VIDEO',
+      'ЗАКУЛИСЬЕ': 'BACKSTAGE', 'СЦЕНА': 'BACKSTAGE', 'BACKSTAGE': 'BACKSTAGE',
+      'РЕЖИССЁР': 'DIRECTOR', 'РЕЖИССЕР': 'DIRECTOR', 'DIRECTOR': 'DIRECTOR',
+    };
+
+    for (let rawLine of lines) {
+      let line = rawLine.trim();
+      if (!line) continue;
+      let blockType = 'DIALOGUE', durationSec = 0, exitPhrase = '';
+      const cuesHere = [];
+
+      line = line.replace(/\[([^:\]]+)(?::\s*([^\]]+))?\]/g, (_, kRaw, vRaw) => {
+        const key = kRaw.trim().toUpperCase();
+        const val = (vRaw || '').trim();
+        if (key === 'МУЗЫКА' || key === 'MUSIC') {
+          blockType = 'MUSIC';
+          const num = parseInt(val, 10);
+          if (num > 0) durationSec = num;
+        } else if (key === 'ИГРА' || key === 'GAME') {
+          blockType = 'GAME';
+        } else if (key === 'EXIT' || key === 'ВЫХОД') {
+          exitPhrase = val.replace(/^["«]|["»]$/g, '');
+        } else if (tagMap[key]) {
+          cuesHere.push({ id: `c${idCounter}-${cuesHere.length}-${Math.random().toString(36).slice(2,5)}`, dept: tagMap[key], text: val || key });
+        }
+        return '';
+      }).trim();
+
+      if (!line) {
+        if (cuesHere.length) pendingCues.push(...cuesHere);
+        if (blockType !== 'DIALOGUE' && result.length) {
+          result[result.length - 1].blockType = blockType;
+          if (durationSec) result[result.length - 1].durationSec = durationSec;
+          if (exitPhrase) result[result.length - 1].exitPhrase = exitPhrase;
+        }
+        continue;
+      }
+
+      const isHeader = line.startsWith('#') || /^номер\s+\d+/i.test(line) || /^блок\s+\d+/i.test(line);
+      if (isHeader) line = line.replace(/^#+\s*/, '').trim();
+
+      let speaker = '';
+      const spMatch = line.match(/^(?:\*\*)?([А-ЯA-ZЁ][а-яa-zёА-ЯA-ZЁ0-9\s-]{1,28})(?::\*\*|\*\*:|:)\s+(.+)$/);
+      if (!isHeader && spMatch) {
+        speaker = spMatch[1].trim();
+        line = spMatch[2].trim();
+      }
+
+      const combinedCues = [...pendingCues, ...cuesHere];
+      pendingCues = [];
+      result.push({
+        id: idCounter++, isHeader, blockType, durationSec, exitPhrase, speaker,
+        text: line.replace(/\*\*/g, ''), cues: combinedCues,
+      });
+    }
+
+    if (pendingCues.length && result.length) result[result.length - 1].cues.push(...pendingCues);
+    return result;
+  }
+
+  function renderAll() {
+    el('modeBadge').className = `mode-badge mode-${state.controlMode}`;
+    el('modeBadge').textContent = `● ${state.controlMode}`;
+    el('versionBadge').textContent = `v${state.stateVersion}`;
+    renderLeaseBadge();
+    updatePermUI();
+
+    const modeBtn = el('modeToggleBtn');
+    if (state.controlMode === 'AI_AUTO') { modeBtn.className = 'success'; modeBtn.textContent = 'Авто ИИ'; }
+    else if (state.controlMode === 'MANUAL_LOCK') { modeBtn.className = 'warn'; modeBtn.textContent = 'Вручную'; }
+    else { modeBtn.className = 'danger'; modeBtn.textContent = 'Пауза'; }
+
+    renderBanners();
+    renderBlocksDrawer();
+    renderScript();
+    renderSideFeed();
+    updatePocketOverlayContent();
+  }
+
+  function renderBlocksDrawer() {
+    const drawer = el('blocksDrawer');
+    const headers = state.script.filter((l) => l.isHeader);
+    drawer.innerHTML = '';
+    if (!headers.length) {
+      drawer.innerHTML = '<span class="hint">В сценарии нет заголовков (# Название блока).</span>';
+      return;
+    }
+    headers.forEach((h) => {
+      const btn = document.createElement('button');
+      btn.className = 'block-pill' + (state.skippedLines.includes(h.id) ? ' skipped' : '');
+      btn.textContent = `#${h.id} ${h.text.slice(0, 34)}`;
+      btn.onclick = () => jumpToLine(h.id, true);
+      drawer.appendChild(btn);
+    });
+  }
+
+  function formatBlockTimerStr(curLine) {
+    const elapsed = Math.floor((Date.now() - state.blockStartedAt) / 1000);
+    const dur = curLine.durationSec || 0;
+    const remain = Math.max(0, dur - elapsed);
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    return `${fmt(elapsed)}${dur ? ` / ${fmt(dur)} (ост. ${fmt(remain)})` : ''}`;
+  }
+
+  function renderBanners() {
+    const area = el('bannersArea');
+    area.innerHTML = '';
+    const curIdx = getLineIndexById(state.currentLineId);
+    const curLine = state.script[curIdx];
+
+    if (cfg.appMode === 'TEAM' && cfg.supabaseUrl && (!networkOnline || !isCloudOnline)) {
+      const div = document.createElement('div');
+      div.className = 'banner warn-net';
+      div.innerHTML = `<span>⚠️ Нет связи с облаком — автономная работа${offlineQueue.length ? ` (в очереди: ${offlineQueue.length})` : ''}</span><button id="retryNetBtn">Переподключить</button>`;
+      area.appendChild(div);
+      div.querySelector('#retryNetBtn').onclick = () => connectSync();
+    }
+
+    if (state.activeSuggestion && state.activeSuggestion.lineId !== state.currentLineId) {
+      const sLine = state.script.find((l) => l.id === state.activeSuggestion.lineId);
+      if (sLine) {
+        const div = document.createElement('div');
+        div.className = 'banner suggest';
+        div.innerHTML = `
+          <span>🟡 Возможно сейчас <b>#${sLine.id}</b>: «${escapeHtml(sLine.text.slice(0, 68))}…» (${Math.round(state.activeSuggestion.confidence * 100)}%) · ${escapeHtml(state.activeSuggestion.reason || '')}</span>
+          <span style="display:flex;gap:6px;"><button class="warn" id="acceptSugBtn">Перейти</button><button id="dismissSugBtn">✕</button></span>
+        `;
+        area.appendChild(div);
+        div.querySelector('#acceptSugBtn').onclick = () => jumpToLine(sLine.id, true);
+        div.querySelector('#dismissSugBtn').onclick = () => { state.activeSuggestion = null; renderBanners(); };
+      }
+    }
+
+    if (curLine && (curLine.blockType === 'MUSIC' || curLine.blockType === 'GAME')) {
+      const div = document.createElement('div');
+      div.className = 'banner block-timer';
+      div.innerHTML = `
+        <span>${curLine.blockType === 'MUSIC' ? '🎵 MUSIC' : '🎮 GAME'} · Шум игнорируется · <b id="blockTimerVal">${formatBlockTimerStr(curLine)}</b>${curLine.exitPhrase ? ` · Якорь: «${escapeHtml(curLine.exitPhrase)}»` : ''}</span>
+        <button class="primary" id="nextBlockQuickBtn">След. блок →</button>
+      `;
+      area.appendChild(div);
+      div.querySelector('#nextBlockQuickBtn').onclick = () => stepLine(1);
+    }
+
+    if (curLine && curLine.cues) {
+      curLine.cues
+        .filter((c) => deptFilter === 'ALL' || c.dept === deptFilter)
+        .filter((c) => !state.ackedCues.includes(c.id))
+        .forEach((c) => {
+          const div = document.createElement('div');
+          div.className = 'banner cue-go';
+          div.innerHTML = `<span>🟢 ВЫПОЛНИТЬ · [${DEPT_LABELS[c.dept] || c.dept}] ${escapeHtml(c.text)}</span><button class="success" data-ack="${c.id}">✓ Выполнено</button>`;
+          div.querySelector('[data-ack]').onclick = () => toggleCueFlag('ACK', c.id);
+          area.appendChild(div);
+        });
+    }
+
+    const nextLine = getNextActiveLine(curIdx);
+    if (nextLine && nextLine.cues && nextLine.cues.length) {
+      // Сводка готовности цехов для Режиссёра / Наблюдателя
+      if (cfg.role === 'DIRECTOR' || cfg.role === 'ALL' || cfg.appMode === 'SOLO') {
+        const readyItems = nextLine.cues.map((c) => {
+          const ok = state.standbyReady.includes(c.id);
+          return `${DEPT_LABELS[c.dept] || c.dept} ${ok ? '✓' : '⏳'}`;
+        });
+        const okCount = nextLine.cues.filter((c) => state.standbyReady.includes(c.id)).length;
+        const sumDiv = document.createElement('div');
+        sumDiv.className = 'ready-summary';
+        sumDiv.textContent = `STANDBY готовность (${okCount}/${nextLine.cues.length}): ${readyItems.join(' · ')}`;
+        area.appendChild(sumDiv);
+      }
+
+      nextLine.cues
+        .filter((c) => deptFilter === 'ALL' || c.dept === deptFilter)
+        .slice(0, 3)
+        .forEach((c) => {
+          const ready = state.standbyReady.includes(c.id);
+          const div = document.createElement('div');
+          div.className = 'banner cue-standby' + (ready ? ' ready-done' : '');
+          div.innerHTML = `<span>⏳ ДАЛЕЕ (${DEPT_LABELS[c.dept] || c.dept}): ${escapeHtml(c.text)}</span><button class="${ready ? 'success' : ''}" data-ready="${c.id}">${ready ? '✓ Готов' : 'Готов?'}</button>`;
+          div.querySelector('[data-ready]').onclick = () => toggleCueFlag('STANDBY', c.id);
+          area.appendChild(div);
+        });
+    }
+  }
+
+  function renderScript() {
+    const container = el('scriptContainer');
+    const curIdx = getLineIndexById(state.currentLineId);
+    container.innerHTML = '';
+
+    state.script.forEach((line, idx) => {
+      const skipped = state.skippedLines.includes(line.id);
+      const card = document.createElement('div');
+      const classes = ['line-card'];
+      if (line.isHeader) classes.push('section-header');
+      if (line.blockType === 'MUSIC') classes.push('section-MUSIC');
+      if (line.blockType === 'GAME') classes.push('section-GAME');
+      if (skipped) classes.push('skipped');
+      if (idx < curIdx) classes.push('past');
+      if (idx === curIdx) {
+        classes.push('active');
+        if (state.controlMode !== 'AI_AUTO') classes.push('mode-lock');
+      }
+      if (idx === curIdx + 1 && !skipped) classes.push('next-preview');
+      card.className = classes.join(' ');
+
+      const filteredCues = (line.cues || []).filter((c) => deptFilter === 'ALL' || c.dept === deptFilter);
+      const cuesHtml = filteredCues.map((c) => {
+        const acked = state.ackedCues.includes(c.id);
+        return `<span class="cue-chip cue-${c.dept} ${acked ? 'acked' : ''}" data-ack-id="${c.id}">${DEPT_LABELS[c.dept]}: ${escapeHtml(c.text)}</span>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="line-meta">
+          <div class="line-left-meta">
+            <span class="line-num">#${line.id}</span>
+            ${line.speaker ? `<span class="speaker-tag">${escapeHtml(line.speaker)}</span>` : ''}
+            ${line.blockType && line.blockType !== 'DIALOGUE' ? `<span class="type-badge type-${line.blockType}">${line.blockType}${line.durationSec ? ' · ' + line.durationSec + 'с' : ''}</span>` : ''}
+            ${skipped ? `<span class="type-badge type-SKIP">СНЯТО</span>` : ''}
+          </div>
+          <div class="line-actions">
+            <button class="mini-btn" data-skip-id="${line.id}" title="${skipped ? 'Вернуть в программу' : 'Пропустить / снять блок'}">${skipped ? '↺' : '⊘'}</button>
+            <button class="mini-btn" data-edit-id="${line.id}" title="Редактировать строку и метки">✎</button>
+          </div>
+        </div>
+        <div class="line-text">${escapeHtml(line.text)}</div>
+        ${line.exitPhrase ? `<div class="exit-hint">Якорь выхода: «${escapeHtml(line.exitPhrase)}»</div>` : ''}
+        ${cuesHtml ? `<div class="cues-row">${cuesHtml}</div>` : ''}
+      `;
+
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-edit-id]')) { e.stopPropagation(); openLineEditor(line.id); return; }
+        if (e.target.closest('[data-skip-id]')) { e.stopPropagation(); toggleSkipLine(line.id); return; }
+        if (e.target.closest('[data-ack-id]')) { e.stopPropagation(); toggleCueFlag('ACK', e.target.closest('[data-ack-id]').dataset.ackId); return; }
+        jumpToLine(line.id, true);
+      });
+
+      container.appendChild(card);
+    });
+
+    if (autoScroll) {
+      const activeEl = container.querySelector('.line-card.active');
+      if (activeEl) activeEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  function renderSideFeed() {
+    const feed = el('sideFeed');
+    feed.innerHTML = '';
+
+    if (sideTab === 'WALKIE') {
+      if (!state.messages.length) {
+        feed.innerHTML = `<div class="hint" style="text-align:center;padding:24px 10px;">Канал рации пуст. Удерживайте <b>«Зажми · Говорить»</b> (или <b>R</b>). Входящие сообщения проигрываются строго по очереди, не перебивая друг друга.</div>`;
+        return;
+      }
+      state.messages.slice(-50).reverse().forEach((m) => {
+        const div = document.createElement('div');
+        div.className = 'msg-card' + (m.priority === 'URGENT' ? ' urgent' : '') + (m.kind === 'SYSTEM' ? ' system' : '');
+        const t = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        div.innerHTML = `
+          <div class="msg-head">
+            <span><b>${escapeHtml(m.sender_name)}</b> → ${DEPT_LABELS[m.target_role] || m.target_role}</span>
+            <span>${t}</span>
+          </div>
+          <div>${m.priority === 'URGENT' ? '🚨 ' : ''}${escapeHtml(m.text_content)}</div>
+          ${m.audio_url ? `<audio controls preload="none" src="${escapeHtml(m.audio_url)}"></audio>` : ''}
+        `;
+        feed.appendChild(div);
+      });
+    } else {
+      const curIdx = getLineIndexById(state.currentLineId);
+      const list = [];
+      state.script.forEach((l, idx) => {
+        if (state.skippedLines.includes(l.id)) return;
+        (l.cues || []).forEach((c) => {
+          if (deptFilter === 'ALL' || c.dept === deptFilter) list.push({ line: l, cue: c, idx });
+        });
+      });
+      if (!list.length) {
+        feed.innerHTML = `<div class="hint" style="text-align:center;padding:24px 10px;">Для выбранного цеха меток нет.</div>`;
+        return;
+      }
+      list.forEach(({ line, cue, idx }) => {
+        const acked = state.ackedCues.includes(cue.id);
+        const div = document.createElement('div');
+        div.className = 'msg-card';
+        div.style.opacity = idx < curIdx ? '0.5' : '1';
+        div.style.cursor = 'pointer';
+        div.innerHTML = `
+          <div class="msg-head"><span class="cue-chip cue-${cue.dept}">${DEPT_LABELS[cue.dept]}</span><span>#${line.id} ${idx === curIdx ? '· СЕЙЧАС' : ''}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span style="${acked ? 'text-decoration:line-through;opacity:0.7;' : ''}">${escapeHtml(cue.text)}</span>
+            <button style="padding:3px 8px;font-size:11px;" data-a="${cue.id}">${acked ? 'Снять' : '✓'}</button>
+          </div>
+        `;
+        div.onclick = (e) => {
+          if (e.target.closest('[data-a]')) { e.stopPropagation(); toggleCueFlag('ACK', cue.id); }
+          else jumpToLine(line.id, true);
+        };
+        feed.appendChild(div);
+      });
+    }
+  }
+
+  async function populateAudioDevices() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const sel = el('rackDevice');
+      sel.innerHTML = '<option value="">Системное по умолчанию</option>';
+      devices.filter((d) => d.kind === 'audioinput').forEach((d) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `Вход #${sel.options.length}`;
+        if (d.deviceId === cfg.micDeviceId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    } catch {}
+  }
+
+  function openAudioRackModal() {
+    el('rackProfile').value = cfg.audioProfile || 'HALL_MIC';
+    updateChannelSelectOptions(lastKnownChannelCount);
+    el('rackGain').value = cfg.inputGainDb || 0;
+    el('rackGainVal').textContent = `${cfg.inputGainDb > 0 ? '+' : ''}${cfg.inputGainDb} дБ`;
+    el('rackVad').value = cfg.vadThreshold || 45;
+    el('rackVadVal').textContent = `${cfg.vadThreshold}%`;
+    el('rackEngine').value = cfg.recognitionEngine || 'HYBRID';
+    el('rackStrictMode').checked = Boolean(cfg.strictHallMode);
+    el('rackCompressor').checked = cfg.compressorEnabled !== false;
+    populateAudioDevices();
+    openModal('audioRackModal');
+  }
+
+  function openLineEditor(lineId) {
+    if (!canControlShow()) { toast('Редактирование доступно только в режиме управления (🛡).'); return; }
+    const line = state.script.find((l) => l.id === lineId);
+    if (!line) return;
+    editingLineId = lineId;
+    editCuesDraft = JSON.parse(JSON.stringify(line.cues || []));
+    el('lineEditorTitle').textContent = `Строка #${lineId}`;
+    el('editLineSpeaker').value = line.speaker || '';
+    el('editLineText').value = line.text || '';
+    el('editLineBlockType').value = line.blockType || 'DIALOGUE';
+    el('editLineDuration').value = line.durationSec || 0;
+    el('editLineExit').value = line.exitPhrase || '';
+    renderEditCuesDraft();
+    openModal('lineEditorModal');
+  }
+
+  function renderEditCuesDraft() {
+    const wrap = el('editCuesList');
+    wrap.innerHTML = '';
+    editCuesDraft.forEach((c, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:rgba(255,255,255,0.05);border-radius:8px;font-size:12.5px;';
+      row.innerHTML = `<span><b class="cue-chip cue-${c.dept}">${DEPT_LABELS[c.dept]}</b> ${escapeHtml(c.text)}</span><button class="danger" style="padding:2px 7px;font-size:11px;">✕</button>`;
+      row.querySelector('button').onclick = () => { editCuesDraft.splice(idx, 1); renderEditCuesDraft(); };
+      wrap.appendChild(row);
+    });
+  }
+
+  function openEventsModal() {
+    el('inputUserName').value = cfg.userName || '';
+    el('inputRoomCode').value = state.code;
+    el('inputRoomPin').value = state.roomPin || cfg.roomPins[state.code] || '';
+    el('inputEventTitle').value = state.title;
+    const listWrap = el('savedEventsList');
+    listWrap.innerHTML = '';
+    Object.values(loadLocalEvents())
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .forEach((ev) => {
+        const b = document.createElement('button');
+        b.style.justifyContent = 'space-between';
+        b.innerHTML = `<span><b>${escapeHtml(ev.code)}</b> · ${escapeHtml(ev.title || 'Мероприятие')}</span><span style="color:var(--text-muted);font-size:11px;">${(ev.script || []).length} стр.</span>`;
+        b.onclick = async () => {
+          roomCode = ev.code; state.code = ev.code;
+          history.replaceState(null, '', `?room=${encodeURIComponent(state.code)}`);
+          closeModal('eventsModal');
+          await connectSync();
+        };
+        listWrap.appendChild(b);
+      });
+    openModal('eventsModal');
+  }
+
+  function openSettingsModal() {
+    el('cfgSupabaseUrl').value = cfg.supabaseUrl || '';
+    el('cfgSupabaseAnon').value = cfg.supabaseAnon || '';
+    el('cfgWorkerUrl').value = cfg.workerUrl || '';
+    el('cfgAccessKey').value = cfg.accessKey || '';
+    el('cfgCooldownSec').value = cfg.cooldownSec || 8;
+    el('cfgRecoverSec').value = cfg.recoverSec || 45;
+    el('cfgAutoThreshold').value = cfg.autoThreshold || 0.72;
+    el('cfgTgAlerts').checked = cfg.tgAlerts !== false;
+    el('healthResult').textContent = '';
+    openModal('settingsModal');
+  }
+
+  function buildShareUrl() {
+    let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}`;
+    if (cfg.supabaseUrl && cfg.supabaseAnon) {
+      const pub = {
+        supabaseUrl: cfg.supabaseUrl,
+        supabaseAnon: cfg.supabaseAnon,
+        workerUrl: cfg.workerUrl,
+        pin: state.roomPin || cfg.roomPins[state.code] || '',
+      };
+      if (el('shareIncludeAccessKey').checked && cfg.accessKey) {
+        pub.accessKey = cfg.accessKey;
+      }
+      url += `#cfg=${encodeB64Utf8(JSON.stringify(pub))}`;
+    }
+    return url;
+  }
+
+  function openShareModal() {
+    el('shareRoomDisplay').value = state.code;
+    el('sharePinDisplay').value = state.roomPin || cfg.roomPins[state.code] || '(без PIN)';
+    el('shareIncludeAccessKey').checked = false;
+    el('shareUrlBox').value = buildShareUrl();
+    openModal('shareModal');
+  }
+  el('shareIncludeAccessKey').onchange = () => { el('shareUrlBox').value = buildShareUrl(); };
+  el('copyShareUrlBtn').onclick = async () => {
+    const url = el('shareUrlBox').value;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Ссылка для команды скопирована!', 3500);
+      closeModal('shareModal');
+    } catch { prompt('Скопируйте ссылку:', url); }
+  };
+
+  function maybeShowOnboarding() {
+    if (cfg.appMode !== 'TEAM' || (!joinedViaShareLink && !hadRoomParam)) return;
+    if (cfg.onboardedRooms[state.code]) return;
+    el('onbRoomBanner').innerHTML = `Вы подключаетесь к комнате <b>${escapeHtml(state.code)}</b>. Укажите ваше имя и цех — сценарий автоматически отфильтруется под ваши задачи.`;
+    el('onbUserName').value = cfg.userName === 'Оператор' ? '' : (cfg.userName || '');
+    el('onbRole').value = cfg.role || 'ALL';
+    el('onbRoomPin').value = sharedPinFromHash || cfg.roomPins[state.code] || '';
+    el('onbPinField').style.display = sharedPinFromHash ? 'none' : 'block';
+    el('onbKeyField').style.display = cfg.accessKey ? 'none' : 'block';
+    openModal('onboardingModal');
+  }
+
+  el('onbConfirmBtn').onclick = async () => {
+    const name = el('onbUserName').value.trim() || 'Участник';
+    const role = el('onbRole').value || 'ALL';
+    const pin = el('onbRoomPin').value.trim();
+    const key = el('onbAccessKey').value.trim();
+    cfg.userName = name;
+    cfg.role = role;
+    cfg.allowControlOverride = role === 'DIRECTOR';
+    if (pin) { cfg.roomPins[state.code] = pin; state.roomPin = pin; }
+    if (key) cfg.accessKey = key;
+    cfg.onboardedRooms[state.code] = true;
+    saveCfg();
+    setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
+    closeModal('onboardingModal');
+    await connectSync();
+    toast(`Вы в эфире как «${name}» (${DEPT_LABELS[role] || role}).`);
+  };
+
+  // Мобильные вкладки и меню
+  function setMobileView(view) {
+    mobileView = view;
+    if (view === 'SCRIPT') {
+      document.body.classList.remove('mobile-view-side');
+      el('mobTabScript').className = 'active-pill';
+      el('mobTabCues').className = '';
+      el('mobTabWalkie').className = '';
+    } else {
+      document.body.classList.add('mobile-view-side');
+      sideTab = view === 'CUES' ? 'CUES' : 'WALKIE';
+      el('tabWalkieBtn').className = sideTab === 'WALKIE' ? 'active-pill' : '';
+      el('tabCuesBtn').className = sideTab === 'CUES' ? 'active-pill' : '';
+      el('mobTabScript').className = '';
+      el('mobTabCues').className = view === 'CUES' ? 'active-pill' : '';
+      el('mobTabWalkie').className = view === 'WALKIE' ? 'active-pill' : '';
+      renderSideFeed();
+    }
+  }
+  el('mobTabScript').onclick = () => setMobileView('SCRIPT');
+  el('mobTabCues').onclick = () => setMobileView('CUES');
+  el('mobTabWalkie').onclick = () => setMobileView('WALKIE');
+
+  el('mobileMenuBtn').onclick = () => el('mobileMenuDrawer').classList.toggle('open');
+  el('mobAudioRackBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openAudioRackModal(); };
+  el('mobCalibrateBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); startNoiseCalibration(); };
+  el('mobCheckAiBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); runTier2AiCheck(false); };
+  el('mobEventsBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openEventsModal(); };
+  el('mobScriptBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); el('scriptBtn').click(); };
+  el('mobSettingsBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openSettingsModal(); };
+  el('mobShareBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openShareModal(); };
+
+  // Часы шоу
+  el('showClocksBtn').onclick = () => {
+    if (!canControlShow()) return;
+    if (!showRunning) {
+      showRunning = true;
+      showStartedAt = Date.now();
+      toast('Таймер шоу запущен.');
+    } else {
+      showElapsedCarry += Date.now() - showStartedAt;
+      showRunning = false;
+      toast('Таймер шоу на паузе (двойной клик для сброса).');
+    }
+  };
+  el('showClocksBtn').ondblclick = () => {
+    if (!canControlShow()) return;
+    showRunning = false; showStartedAt = 0; showElapsedCarry = 0;
+    el('showElapsed').textContent = '+00:00';
+    toast('Таймер шоу сброшен.');
+  };
+
+  el('btnModeSolo').onclick = () => { cfg.appMode = 'SOLO'; saveCfg(); applyAppModeUI(); connectSync(); toast('Режим «1 устройство (Solo)» — всё локально.'); };
+  el('btnModeTeam').onclick = () => { cfg.appMode = 'TEAM'; saveCfg(); applyAppModeUI(); connectSync(); toast('Режим «Команда» — синхронизация, рация и роли активны.'); };
+
+  el('unlockAudioBtn').onclick = unlockAudioAndWake;
+  el('listenBtn').onclick = () => toggleListening(false);
+  el('audioRackBtn').onclick = openAudioRackModal;
+  el('calibrateNoiseBtn').onclick = startNoiseCalibration;
+  el('rackCalibrateBtn').onclick = () => { closeModal('audioRackModal'); startNoiseCalibration(); };
+  el('checkAiNowBtn').onclick = () => runTier2AiCheck(false);
+  el('eventsBtn').onclick = openEventsModal;
+  el('settingsBtn').onclick = openSettingsModal;
+
+  el('rackGain').oninput = (e) => {
+    const v = Number(e.target.value);
+    el('rackGainVal').textContent = `${v > 0 ? '+' : ''}${v} дБ`;
+    if (gainNode) gainNode.gain.value = Math.pow(10, v / 20);
+  };
+  el('rackVad').oninput = (e) => {
+    const v = Number(e.target.value);
+    el('rackVadVal').textContent = `${v}%`;
+    el('vuThresh').style.left = `${v}%`;
+  };
+  el('rackRefreshDevsBtn').onclick = populateAudioDevices;
+  el('saveAudioRackBtn').onclick = async () => {
+    cfg.audioProfile = el('rackProfile').value;
+    cfg.micDeviceId = el('rackDevice').value;
+    cfg.audioChannel = el('rackChannel').value;
+    cfg.inputGainDb = Number(el('rackGain').value) || 0;
+    cfg.vadThreshold = Number(el('rackVad').value) || 45;
+    cfg.recognitionEngine = el('rackEngine').value;
+    cfg.strictHallMode = el('rackStrictMode').checked;
+    cfg.compressorEnabled = el('rackCompressor').checked;
+    saveCfg();
+    el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    closeModal('audioRackModal');
+    if (isListening) {
+      stopListening(false);
+      await toggleListening(true);
+    } else {
+      toast('Настройки звукового тракта сохранены.');
+    }
+  };
+
+  el('scriptBtn').onclick = () => {
+    el('scriptPasteArea').value = state.script.map((l) => {
+      const prefix = l.isHeader ? '# ' : (l.speaker ? `**${l.speaker}:** ` : '');
+      const bTag = l.blockType && l.blockType !== 'DIALOGUE' ? ` [${l.blockType}${l.durationSec ? ': ' + l.durationSec : ''}]` : '';
+      const eTag = l.exitPhrase ? ` [EXIT: "${l.exitPhrase}"]` : '';
+      const cTags = (l.cues || []).map((c) => `[${DEPT_LABELS[c.dept] === 'Видео / LED' ? 'ВИДЕО' : DEPT_LABELS[c.dept].toUpperCase()}: ${c.text}]`).join(' ');
+      return (cTags ? cTags + '\n' : '') + prefix + l.text + bTag + eTag;
+    }).join('\n\n');
+    openModal('scriptModal');
+  };
+
+  el('silentToggleBtn').onclick = () => {
+    cfg.silentMode = !cfg.silentMode;
+    saveCfg();
+    el('silentToggleBtn').textContent = cfg.silentMode ? '🔕' : '🎧';
+    el('silentToggleBtn').className = cfg.silentMode ? 'warn' : '';
+  };
+  el('silentToggleBtn').textContent = cfg.silentMode ? '🔕' : '🎧';
+  el('silentToggleBtn').className = cfg.silentMode ? 'warn' : '';
+
+  el('myRoleSelect').value = cfg.role;
+  el('myRoleSelect').onchange = (e) => {
+    cfg.role = e.target.value;
+    if (cfg.role !== 'DIRECTOR') cfg.allowControlOverride = false;
+    saveCfg();
+    setDeptFilter(cfg.role !== 'DIRECTOR' && cfg.role !== 'ALL' ? cfg.role : 'ALL');
+    updatePermUI();
+    renderAll();
+    toast(`Роль: ${DEPT_LABELS[cfg.role] || cfg.role}`);
+  };
+  el('overridePermBtn').onclick = () => {
+    if (cfg.role === 'DIRECTOR') { toast('У роли Режиссёр управление включено всегда.'); return; }
+    cfg.allowControlOverride = !cfg.allowControlOverride;
+    saveCfg();
+    updatePermUI();
+    toast(cfg.allowControlOverride ? 'Управление строками РАЗРЕШЕНО с этого телефона.' : 'Включён безопасный режим просмотра.');
+  };
+
+  el('deptFilterTabs').onclick = (e) => {
+    const tab = e.target.closest('.dept-tab');
+    if (!tab) return;
+    setDeptFilter(tab.dataset.dept);
+    renderAll();
+  };
+
+  el('blocksToggleBtn').onclick = () => {
+    el('blocksDrawer').classList.toggle('open');
+    el('blocksToggleBtn').classList.toggle('active-pill');
+  };
+
+  el('forwardOnlyBtn').onclick = () => {
+    cfg.forwardOnlyAi = !cfg.forwardOnlyAi;
+    saveCfg();
+    el('forwardOnlyBtn').className = cfg.forwardOnlyAi ? 'active-pill' : '';
+    el('forwardOnlyBtn').textContent = cfg.forwardOnlyAi ? 'ИИ: вперёд' : 'ИИ: везде';
+  };
+  el('forwardOnlyBtn').className = cfg.forwardOnlyAi ? 'active-pill' : '';
+  el('forwardOnlyBtn').textContent = cfg.forwardOnlyAi ? 'ИИ: вперёд' : 'ИИ: везде';
+
+  el('followScrollBtn').onclick = () => {
+    autoScroll = !autoScroll;
+    el('followScrollBtn').className = autoScroll ? 'active-pill' : '';
+  };
+
+  el('resetCuesBtn').onclick = () => {
+    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    if (!confirm('Сбросить статусы меток (GO/STANDBY) и вернуть все снятые блоки для ВСЕЙ команды?')) return;
+    locallyAlertedCues.clear();
+    state.firedCues = [];
+    state.ackedCues = [];
+    state.standbyReady = [];
+    state.skippedLines = [];
+    state.stateVersion += 1;
+    renderAll();
+    pushRoomState();
+    toast('Метки и снятые блоки сброшены.');
+  };
+
+  el('tabWalkieBtn').onclick = () => { sideTab = 'WALKIE'; el('tabWalkieBtn').className = 'active-pill'; el('tabCuesBtn').className = ''; renderSideFeed(); };
+  el('tabCuesBtn').onclick = () => { sideTab = 'CUES'; el('tabCuesBtn').className = 'active-pill'; el('tabWalkieBtn').className = ''; renderSideFeed(); };
+
+  el('prevLineBtn').onclick = () => stepLine(-1);
+  el('nextLineBtn').onclick = () => stepLine(1);
+  el('undoJumpBtn').onclick = undoLastJump;
+  el('modeToggleBtn').onclick = () => setControlMode(state.controlMode === 'AI_AUTO' ? 'MANUAL_LOCK' : 'AI_AUTO');
+  el('stopAiBtn').onclick = () => setControlMode(state.controlMode === 'PAUSED' ? 'MANUAL_LOCK' : 'PAUSED');
+
+  const pttBtn = el('pttBtn');
+  pttBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+  pttBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { pttBtn.setPointerCapture(e.pointerId); } catch {}
+    startPttRecording();
+  });
+  window.addEventListener('pointerup', () => stopPttRecording());
+  pttBtn.addEventListener('pointercancel', () => stopPttRecording());
+  window.addEventListener('blur', () => stopPttRecording());
+
+  el('urgentToggleBtn').onclick = () => { urgentNext = !urgentNext; el('urgentToggleBtn').className = urgentNext ? 'danger-solid' : ''; };
+  el('sendTextBtn').onclick = sendTextMessage;
+  el('quickMsgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTextMessage(); });
+
+  el('shareTeamBtn').onclick = openShareModal;
+  el('roomPillBtn').onclick = openShareModal;
+
+  el('joinRoomBtn').onclick = async () => {
+    cfg.userName = el('inputUserName').value.trim() || 'Оператор';
+    const newCode = (el('inputRoomCode').value.trim() || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const pin = el('inputRoomPin').value.trim();
+    if (pin) cfg.roomPins[newCode] = pin;
+    else delete cfg.roomPins[newCode];
+    saveCfg();
+    state.code = newCode; roomCode = newCode; state.roomPin = pin;
+    state.title = el('inputEventTitle').value.trim() || state.title;
+    history.replaceState(null, '', `?room=${encodeURIComponent(state.code)}`);
+    closeModal('eventsModal');
+    await connectSync();
+  };
+  el('newRoomBtn').onclick = async () => {
+    const code = randomRoomCode();
+    const pin = randomPin();
+    cfg.roomPins[code] = pin;
+    cfg.role = 'DIRECTOR';
+    saveCfg();
+    state.code = code; roomCode = code; state.roomPin = pin;
+    state.title = el('inputEventTitle').value.trim() || `Мероприятие ${code}`;
+    state.currentLineId = 0; state.stateVersion = 1;
+    state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = []; state.messages = [];
+    jumpHistory = []; locallyAlertedCues.clear();
+    history.replaceState(null, '', `?room=${encodeURIComponent(code)}`);
+    closeModal('eventsModal');
+    await connectSync();
+    await pushRoomState();
+    toast(`Создана комната ${code} (PIN: ${pin})`, 5000);
+  };
+
+  el('scriptFileInput').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      if (file.name.endsWith('.json')) {
+        if (!canControlShow()) { toast('Импорт JSON доступен только в режиме управления (🛡).'); return; }
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed.script)) {
+          state.title = parsed.title || state.title;
+          state.script = parsed.script;
+          state.currentLineId = 0; state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
+          state.stateVersion += 1;
+          rebuildWordWeights(); renderAll(); pushRoomState();
+          closeModal('scriptModal'); toast('JSON импортирован.'); return;
+        }
+      } else if (file.name.endsWith('.docx')) {
+        if (!window.mammoth) throw new Error('mammoth.js не загружен — вставьте текст через Ctrl+V.');
+        const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        el('scriptPasteArea').value = res.value || '';
+        toast('.docx прочитан! Нажмите «Применить».');
+      } else {
+        el('scriptPasteArea').value = await file.text();
+        toast('Файл загружен.');
+      }
+    } catch (err) { toast('Ошибка: ' + err.message, 4500); }
+    finally { e.target.value = ''; }
+  };
+
+  el('applyScriptBtn').onclick = () => {
+    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    const parsed = parseRawScriptText(el('scriptPasteArea').value);
+    if (!parsed.length) { toast('Сценарий пуст.'); return; }
+    state.script = parsed; state.currentLineId = parsed[0].id;
+    state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
+    jumpHistory = []; locallyAlertedCues.clear();
+    state.stateVersion += 1; state.blockStartedAt = Date.now();
+    rebuildWordWeights(); renderAll(); pushRoomState();
+    closeModal('scriptModal'); toast(`Загружено строк: ${parsed.length}.`);
+  };
+
+  el('loadDemoBtn').onclick = () => {
+    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    state.script = JSON.parse(JSON.stringify(DEMO_SCRIPT));
+    state.currentLineId = 0; state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
+    state.stateVersion += 1; rebuildWordWeights(); renderAll(); pushRoomState();
+    closeModal('scriptModal'); toast('Загружен демо-сценарий.');
+  };
+
+  el('exportJsonBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({ title: state.title, code: state.code, script: state.script }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stagesync-${state.code}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  el('aiAutoTagBtn').onclick = async () => {
+    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    const lines = parseRawScriptText(el('scriptPasteArea').value);
+    if (!lines.length || !cfg.workerUrl) { toast('Нужен текст сценария и URL Worker.'); return; }
+    try {
+      toast('ИИ расставляет метки…');
+      const res = await workerPost('/api/autotag', { lines }, 20000);
+      (res.blocks || []).forEach((b) => {
+        const l = lines.find((x) => x.id === b.line_id);
+        if (l) { l.blockType = b.block_type || l.blockType; if (b.duration_sec) l.durationSec = b.duration_sec; if (b.exit_phrase) l.exitPhrase = b.exit_phrase; }
+      });
+      (res.cues || []).forEach((c) => {
+        const l = lines.find((x) => x.id === c.line_id);
+        if (l && c.dept && c.text) l.cues.push({ id: `ai-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, dept: c.dept, text: c.text });
+      });
+      state.script = lines; state.stateVersion += 1;
+      rebuildWordWeights(); renderAll(); pushRoomState();
+      closeModal('scriptModal'); toast(`Добавлено меток: ${(res.cues || []).length}`);
+    } catch (e) { toast('Ошибка: ' + e.message, 4500); }
+  };
+
+  el('addCueBtn').onclick = () => {
+    const text = el('newCueText').value.trim();
+    if (!text) return;
+    editCuesDraft.push({ id: `c-${Date.now()}-${Math.random().toString(36).slice(2,5)}`, dept: el('newCueDept').value, text });
+    el('newCueText').value = '';
+    renderEditCuesDraft();
+  };
+  el('saveLineEditBtn').onclick = () => {
+    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    const line = state.script.find((l) => l.id === editingLineId);
+    if (!line) return;
+    line.speaker = el('editLineSpeaker').value.trim();
+    line.text = el('editLineText').value.trim();
+    line.blockType = el('editLineBlockType').value;
+    line.durationSec = Number(el('editLineDuration').value) || 0;
+    line.exitPhrase = el('editLineExit').value.trim();
+    line.cues = editCuesDraft;
+    state.stateVersion += 1;
+    rebuildWordWeights(); renderAll(); pushRoomState();
+    closeModal('lineEditorModal');
+  };
+
+  el('testWorkerBtn').onclick = async () => {
+    const url = el('cfgWorkerUrl').value.trim().replace(/\/+$/, '');
+    if (!url) { el('healthResult').textContent = 'Введите URL Worker.'; return; }
+    try {
+      const d = await (await fetch(url + '/api/health', { signal: AbortSignal.timeout(8000) })).json();
+      el('healthResult').textContent =
+        `OK (v${d.version || '2'}) · Whisper: ${d.whisper_bound ? '✓ ' + d.whisper_model : '✗'} · Gemini: ${d.gemini_configured ? '✓ ' + d.gemini_model : '✗'} · Telegram: ${d.telegram_configured ? '✓' : '✗'} · ACCESS_KEY: ${d.access_key_required ? 'вкл' : 'не задан'}`;
+    } catch (e) { el('healthResult').textContent = 'Ошибка: ' + e.message; }
+  };
+  el('saveSettingsBtn').onclick = async () => {
+    cfg.supabaseUrl = el('cfgSupabaseUrl').value.trim();
+    cfg.supabaseAnon = el('cfgSupabaseAnon').value.trim();
+    cfg.workerUrl = el('cfgWorkerUrl').value.trim().replace(/\/+$/, '');
+    cfg.accessKey = el('cfgAccessKey').value.trim();
+    cfg.cooldownSec = Number(el('cfgCooldownSec').value) || 8;
+    cfg.recoverSec = Number(el('cfgRecoverSec').value) || 45;
+    cfg.autoThreshold = Number(el('cfgAutoThreshold').value) || 0.72;
+    cfg.tgAlerts = el('cfgTgAlerts').checked;
+    saveCfg();
+    closeModal('settingsModal');
+    await connectSync();
+    toast('Настройки сохранены.');
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (document.querySelector('.modal-backdrop.open')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undoLastJump(); }
+    else if (e.code === 'ArrowDown') { e.preventDefault(); stepLine(1); }
+    else if (e.code === 'ArrowUp') { e.preventDefault(); stepLine(-1); }
+    else if (e.altKey && e.code === 'KeyM') { e.preventDefault(); toggleListening(false); }
+    else if (e.code === 'Escape') { e.preventDefault(); setControlMode('PAUSED'); }
+    else if (e.code === 'KeyR' && !e.repeat && cfg.appMode === 'TEAM') { startPttRecording(); }
+  });
+  window.addEventListener('keyup', (e) => { if (e.code === 'KeyR') stopPttRecording(); });
+
+  setInterval(() => {
+    const now = new Date();
+    el('showClock').textContent = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const totalMs = showElapsedCarry + (showRunning ? Date.now() - showStartedAt : 0);
+    const totalSec = Math.floor(totalMs / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    el('showElapsed').textContent = `+${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+    const cur = getCurrentLine();
+    const timerEl = el('blockTimerVal');
+    if (timerEl && cur && (cur.blockType === 'MUSIC' || cur.blockType === 'GAME')) {
+      timerEl.textContent = formatBlockTimerStr(cur);
+    }
+    renderLeaseBadge();
+  }, 1000);
+
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const boot = () => {
+    setDeptFilter(deptFilter);
+    applyAppModeUI();
+    connectSync();
+    maybeShowOnboarding();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else setTimeout(boot, 0);
+})();
+</script>
+</body>
+</html>
