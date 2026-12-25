@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v6.0 — Live Concert Console</title>
+  <title>StageSync Pro v7.0 — Live Concert Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -16,20 +16,25 @@
   <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
     :root {
-      --bg: #090a0d;
-      --surface-0: #0e1015;
-      --surface-1: #13161d;
-      --surface-2: #191d27;
-      --surface-3: #222736;
+      --bg: #0b0c0e;
+      --surface-0: #0f1115;
+      --surface-1: #121417;
+      --surface-2: #191c21;
+      --surface-3: #22262e;
       --border: rgba(255, 255, 255, 0.07);
       --border-strong: rgba(255, 255, 255, 0.14);
-      --text: #eef1f6;
-      --text-dim: #a5b0c2;
-      --text-muted: #8490a5;
-      --blue: #3b82f6;
-      --green: #22c55e;
-      --amber: #f59e0b;
+      --text: #f3f4f6;
+      --text-dim: #9ca3af;
+      --text-muted: #6b7280;
+      --blue: #34d399;
+      --green: #34d399;
+      --amber: #fbbf24;
       --red: #ef4444;
+      --cue-now-bg: rgba(52, 211, 153, 0.10);
+      --cue-now-border: rgba(52, 211, 153, 0.42);
+      --cue-next-bg: rgba(251, 191, 36, 0.09);
+      --cue-next-border: rgba(251, 191, 36, 0.38);
+      --danger-bg: rgba(239, 68, 68, 0.12);
       --dept-sound: #38bdf8;
       --dept-light: #fbbf24;
       --dept-video: #a78bfa;
@@ -45,15 +50,24 @@
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --script-font-size: 15.5px;
-      --col-left-w: 250px;
-      --col-right-w: 340px;
+      --col-left-w: 240px;
+      --col-right-w: 330px;
       --script-max-w: 960px;
       --card-pad-y: 10px;
       --card-pad-x: 12px;
       --card-gap: 4px;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
     html, body {
       margin: 0; padding: 0;
       background: var(--bg);
@@ -182,24 +196,111 @@
       background: var(--green); box-shadow: 0 0 8px var(--green);
     }
 
-    /* ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] */
+    /* ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] — КОМПАКТНОЕ МЕНЮ v7.0 */
     .tools-drawer {
-      display: none; padding: 8px 14px; gap: 7px; flex-wrap: wrap; align-items: center;
-      background: var(--surface-1); border-bottom: 1px solid var(--border-strong); z-index: 35;
+      display: none;
+      position: fixed;
+      top: calc(52px + var(--safe-top));
+      right: 10px;
+      width: min(320px, calc(100vw - 20px));
+      max-height: calc(100dvh - 76px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      padding: 10px;
+      gap: 6px;
+      flex-direction: column;
+      align-items: stretch;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow);
+      z-index: 65;
     }
     .tools-drawer.open { display: flex; }
+    .tools-row-btn {
+      width: 100%; justify-content: flex-start; min-height: 44px;
+      padding: 0 12px; font-size: 13px; font-weight: 600;
+      background: transparent; border: 1px solid transparent; border-radius: var(--r-sm);
+      color: var(--text);
+    }
+    .tools-row-btn:hover { background: var(--surface-2); border-color: var(--border); }
+    .tools-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tools-grid-2 button { min-height: 40px; font-size: 12px; padding: 0 8px; }
+    .tools-font-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 10px; min-height: 44px; border-radius: var(--r-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-dim);
+    }
+    .tools-more {
+      border-top: 1px solid var(--border);
+      margin-top: 4px; padding-top: 6px;
+    }
+    .tools-more > summary {
+      list-style: none; cursor: pointer; padding: 8px 10px; border-radius: var(--r-sm);
+      font-size: 12px; font-weight: 600; color: var(--text-dim);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .tools-more > summary:hover { background: var(--surface-2); color: var(--text); }
+    .tools-more > summary::after { content: "▾"; font-size: 11px; }
+    .tools-more[open] > summary::after { content: "▴"; }
+    .tools-more-body {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 2px;
+    }
+    .tools-more-body button { min-height: 36px; font-size: 12px; padding: 0 9px; }
 
-    /* ПОЛОСА 2 — ЕДИНАЯ 44px ПОЛОСА ЭФИРНЫХ КОМАНД */
+    /* ПОЛОСА 2 — ЗАКРЕПЛЁННЫЙ CUE-HUD (ВКЛЮЧИТЬ СЕЙЧАС / ПРИГОТОВИТЬСЯ) */
     .live-cue-strip {
       display: flex; flex-direction: column;
-      background: var(--surface-1); border-bottom: 1px solid var(--border);
+      background: var(--bg); border-bottom: 1px solid var(--border);
     }
+    .cue-hud {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      padding: 8px 12px;
+    }
+    .cue-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; border-radius: var(--r-md);
+      background: var(--surface-1); border: 1px solid var(--border);
+      min-height: 52px; min-width: 0;
+    }
+    .cue-card.now {
+      background: var(--cue-now-bg);
+      border-color: var(--cue-now-border);
+      border-left: 4px solid var(--green);
+    }
+    .cue-card.next {
+      background: var(--cue-next-bg);
+      border-color: var(--cue-next-border);
+      border-left: 4px solid var(--amber);
+    }
+    .cue-card.empty {
+      background: var(--surface-1);
+      border-color: var(--border);
+      border-left: 4px solid var(--surface-3);
+    }
+    .cue-card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .cue-kicker {
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+    }
+    .cue-card.now .cue-kicker { color: var(--green); }
+    .cue-card.next .cue-kicker { color: var(--amber); }
+    .cue-card-list { display: flex; flex-direction: column; gap: 3px; }
+    .cue-card-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3;
+    }
+    .cue-card.next .cue-card-item { font-size: 13px; font-weight: 500; }
+    .cue-card-item .cue-item-txt { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cue-card-item button { min-height: 30px; padding: 2px 9px; font-size: 11.5px; flex-shrink: 0; }
     .banners {
-      display: flex; align-items: center; gap: 8px; padding: 4px 12px;
-      min-height: 44px; overflow-x: auto; scrollbar-width: none;
+      display: flex; align-items: center; gap: 8px; padding: 0 12px 6px;
+      overflow-x: auto; scrollbar-width: none;
     }
     .banners::-webkit-scrollbar { display: none; }
-    .banners:empty { display: none; }
+    .banners:empty { display: none; padding: 0; }
     .banner {
       margin: 0; padding: 5px 10px; border-radius: var(--r-sm);
       display: inline-flex; align-items: center; justify-content: space-between;
@@ -290,13 +391,19 @@
     button:hover, .btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
     button:active, .btn:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary, .btn.primary { background: var(--blue); border-color: rgba(255,255,255,0.16); color: #fff; }
-    button.primary:hover, .btn.primary:hover { background: #1e8fff; }
-    button.success { background: rgba(48,209,88,0.16); border-color: rgba(48,209,88,0.45); color: #7ef098; }
-    button.warn { background: rgba(255,159,10,0.16); border-color: rgba(255,159,10,0.45); color: #ffc566; }
-    button.danger { background: rgba(255,69,58,0.18); border-color: rgba(255,69,58,0.45); color: #ff8a82; }
-    button.danger-solid { background: var(--red); border-color: rgba(255,255,255,0.18); color: #fff; }
-    button.active-pill { background: rgba(10,132,255,0.22); border-color: rgba(10,132,255,0.6); color: #8bc8ff; }
+    button.primary, .btn.primary { background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
+    button.primary:hover, .btn.primary:hover { background: #2c313c; }
+    #nextLineBtn {
+      background: var(--green); border-color: var(--green); color: #052e16; font-weight: 800;
+    }
+    #nextLineBtn:hover { background: #4ade80; border-color: #4ade80; }
+    button.success { background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.42); color: #a7f3d0; }
+    button.warn { background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.38); color: #fde68a; }
+    button.danger { background: var(--danger-bg); border-color: rgba(239,68,68,0.38); color: #fca5a5; }
+    button.danger-solid { background: var(--danger-bg); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    button.danger-solid:hover { background: rgba(239,68,68,0.24); }
+    button.active-pill { background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.45); color: #d1fae5; }
+    .seg-btn.active { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
 
     .mode-badge {
       display: inline-flex; align-items: center; gap: 5px;
@@ -370,7 +477,11 @@
       color: var(--text-muted); flex-shrink: 0; margin-top: 1px;
     }
     .stage-item.active .stage-num { color: var(--green); }
-    .stage-name { flex: 1; line-height: 1.35; }
+    .stage-name {
+      flex: 1; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; word-break: break-word;
+    }
     .stage-badge {
       font-family: var(--mono); font-size: 10px; font-weight: 700;
       padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
@@ -409,9 +520,9 @@
     }
     .dept-tab:hover { background: var(--surface-3); color: var(--text); }
     .dept-tab.active {
-      background: rgba(59, 130, 246, 0.16);
-      border-color: rgba(59, 130, 246, 0.55);
-      color: #dbeafe;
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.44);
+      color: #d1fae5;
     }
 
     .script-header-tools { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
@@ -468,8 +579,9 @@
       transition: background 0.18s ease, border-color 0.18s ease;
     }
     .line-card:hover { background: rgba(255, 255, 255, 0.03); border-color: var(--border); }
-    .line-card.past .line-text { color: #7e889b; }
-    .line-card.past .line-num, .line-card.past .speaker-tag { color: #6c7689; }
+    .line-card.past { opacity: 0.48; }
+    .line-card.past .line-text { color: var(--text-dim); }
+    .line-card.past .line-num, .line-card.past .speaker-tag { color: var(--text-muted); }
     .line-card.skipped { border-style: dashed; border-color: rgba(239,68,68,0.35); opacity: 0.6; }
     .line-card.skipped .line-text { text-decoration: line-through; }
     .line-card.section-header {
@@ -489,9 +601,9 @@
       border-left-color: var(--amber);
     }
     .line-card.next-preview {
-      background: rgba(59, 130, 246, 0.05);
-      border-color: rgba(59, 130, 246, 0.25);
-      border-left-color: rgba(59, 130, 246, 0.55);
+      background: var(--cue-next-bg);
+      border-color: rgba(251, 191, 36, 0.22);
+      border-left-color: var(--amber);
     }
     .now-live-pill {
       visibility: hidden; display: inline-flex; align-items: center; gap: 4px;
@@ -542,8 +654,10 @@
     .line-card.active .cue-chip { border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.1); color: #dcfce7; }
     .cue-chip.acked { opacity: 0.5; text-decoration: line-through; }
 
-    .line-actions { display: flex; gap: 4px; opacity: 0.8; }
-    .line-card:hover .line-actions { opacity: 1; }
+    .line-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s ease; }
+    .line-card:hover .line-actions,
+    .line-card:focus-within .line-actions,
+    .line-card.active .line-actions { opacity: 1; }
     .mini-btn { font-size: 11.5px; padding: 3px 8px; border-radius: 6px; min-height: 28px; min-width: 28px; }
 
     .side-tabs { display: flex; gap: 5px; }
@@ -822,9 +936,23 @@
       .mobile-tab-bar { display: flex; }
 
       .banners {
-        flex-direction: column; align-items: stretch; padding: 4px 8px; gap: 4px;
-        max-height: 98px; overflow-y: auto; overflow-x: hidden;
+        flex-direction: column; align-items: stretch; padding: 0 8px 4px; gap: 4px;
+        max-height: 70px; overflow-y: auto; overflow-x: hidden;
       }
+      .cue-hud {
+        grid-template-columns: 1fr;
+        gap: 6px; padding: 6px 8px;
+      }
+      .cue-card { padding: 7px 10px; min-height: 44px; }
+      .cue-card-item { font-size: 13px; }
+      .cue-card-item .cue-item-txt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+      .tools-drawer {
+        top: auto; bottom: 0; left: 0; right: 0; width: 100%;
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
+        padding: 12px 12px calc(14px + var(--safe-bottom));
+        max-height: 82dvh;
+      }
+      .mic-sub-right { display: none; }
       .banner {
         width: 100%; white-space: normal; line-height: 1.28; font-size: 12px; padding: 5px 9px;
       }
@@ -924,52 +1052,83 @@
     </div>
   </header>
 
-  <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] -->
+  <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] — v7.0 -->
   <div class="tools-drawer" id="toolsDrawer">
     <div class="mobile-tools-status">
       <span class="progress-pill" id="mobileProgressPill">Q001 / 203</span>
       <span class="progress-pill" id="mobileEtaInline">Финал ~ —</span>
       <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
     </div>
-    <div class="seg-switch" title="Переключение: 1 телефон/ПК (Solo) или Команда на нескольких устройствах">
-      <button class="seg-btn" id="btnModeSolo">Solo</button>
-      <button class="seg-btn active" id="btnModeTeam">Team</button>
+    <button class="tools-row-btn" id="scriptBtn">📄 Сценарий (загрузить / править)</button>
+    <button class="tools-row-btn team-only" id="shareToolsBtn">🔗 Команда и QR-код</button>
+    <div class="tools-font-row">
+      <span>Размер текста</span>
+      <div class="font-scale-group" title="Размер шрифта сценария">
+        <button type="button" id="fontDecBtn">A−</button>
+        <span id="fontScaleVal">15.5px</span>
+        <button type="button" id="fontIncBtn">A+</button>
+      </div>
     </div>
-    <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
-    <span class="mode-badge badge-soft" id="versionBadge">v1</span>
-    <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge">Слушатель: —</span>
-    <button id="profileToolsBtn" class="team-only">👤 Ник и роль</button>
-    <button id="undoToolsBtn" title="Откатить последний перескок (Ctrl+Z)" disabled>↩ Откат</button>
-    <button id="unlockAudioBtn" title="Удерживать экран включённым во время шоу">☀️ Не гасить экран</button>
-    <button id="silentToggleBtn" title="Тихий режим без звуковых сигналов (рекомендуется для площадки)">🔕 Тихий режим</button>
-    <button id="audioRackBtn">🎛 Пульт</button>
-    <button id="soundcheckToolsBtn">🧪 Саундчек</button>
-    <button id="calibrateNoiseBtn">🎚 Шум (3с)</button>
-    <button id="checkAiNowBtn">✨ Сверить ИИ</button>
-    <button id="scriptBtn">📄 Сценарий</button>
-    <button id="eventsBtn">📁 События / PIN</button>
-    <button id="settingsBtn">⚙️ Облако</button>
-    <button id="shareToolsBtn" class="team-only">🔗 Команда / QR</button>
-    <button id="layoutToolsBtn">🎛 Вид и ширина</button>
-    <button id="exportReportBtn">📊 Отчёт шоу</button>
-    <button id="installPwaBtn">📲 Установить</button>
-    <div class="font-scale-group" title="Размер шрифта сценария">
-      <button type="button" id="fontDecBtn">A−</button>
-      <span id="fontScaleVal">15.5px</span>
-      <button type="button" id="fontIncBtn">A+</button>
+    <div class="tools-grid-2">
+      <button id="silentToggleBtn" title="Тихий режим без звуковых сигналов">🔕 Тихий</button>
+      <button id="unlockAudioBtn" title="Удерживать экран включённым во время шоу">☀️ Экран</button>
     </div>
-    <button id="forwardOnlyBtn" class="active-pill">ИИ: вперёд</button>
-    <button id="followScrollBtn" class="active-pill">Автоскролл</button>
-    <button id="addLineQuickBtn">+ Строка</button>
-    <button id="resetCuesBtn">Сброс меток</button>
+    <div class="tools-grid-2">
+      <button id="audioRackBtn">🎛 Пульт</button>
+      <button id="layoutToolsBtn">⊞ Колонки</button>
+    </div>
+    <div class="tools-grid-2">
+      <button id="eventsBtn">📁 События</button>
+      <button id="exportReportBtn">📊 Отчёт</button>
+    </div>
+    <button class="tools-row-btn" id="installPwaBtn">📲 Установить приложение</button>
+
+    <details class="tools-more">
+      <summary>Дополнительно</summary>
+      <div class="tools-more-body">
+        <div class="seg-switch" title="1 устройство (Solo) или Команда">
+          <button class="seg-btn" id="btnModeSolo">Solo</button>
+          <button class="seg-btn active" id="btnModeTeam">Team</button>
+        </div>
+        <button id="profileToolsBtn" class="team-only">👤 Ник и роль</button>
+        <button id="undoToolsBtn" title="Откатить последний перескок (Ctrl+Z)" disabled>↩ Откат</button>
+        <button id="soundcheckToolsBtn">🧪 Саундчек</button>
+        <button id="calibrateNoiseBtn">🎚 Шум (3с)</button>
+        <button id="checkAiNowBtn">✨ Сверить ИИ</button>
+        <button id="settingsBtn">⚙️ Облако</button>
+        <button id="forwardOnlyBtn" class="active-pill">ИИ: вперёд</button>
+        <button id="followScrollBtn" class="active-pill">Автоскролл</button>
+        <button id="addLineQuickBtn">+ Строка</button>
+        <button id="resetCuesBtn">Сброс меток</button>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;width:100%;margin-top:4px;opacity:0.75;">
+          <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
+          <span class="mode-badge badge-soft" id="versionBadge">v1</span>
+          <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge">Слушатель: —</span>
+        </div>
+      </div>
+    </details>
   </div>
 
-  <!-- ПОЛОСА 2 — ЕДИНАЯ 44px ПОЛОСА ЭФИРНЫХ КОМАНД -->
+  <!-- ПОЛОСА 2 — ЗАКРЕПЛЁННЫЙ CUE-HUD (ВКЛЮЧИТЬ СЕЙЧАС / ПРИГОТОВИТЬСЯ) -->
   <div class="live-cue-strip" id="liveCueStrip">
+    <div class="cue-hud" id="cueHud">
+      <div class="cue-card now empty" id="cueHudNow">
+        <div class="cue-card-body">
+          <div class="cue-kicker" id="cueHudNowKicker">● СЕЙЧАС</div>
+          <div class="cue-card-list" id="cueHudNowList"></div>
+        </div>
+      </div>
+      <div class="cue-card next empty" id="cueHudNext">
+        <div class="cue-card-body">
+          <div class="cue-kicker" id="cueHudNextKicker">ПРИГОТОВИТЬСЯ</div>
+          <div class="cue-card-list" id="cueHudNextList"></div>
+        </div>
+      </div>
+    </div>
     <div class="banners" id="bannersArea"></div>
     <div class="mic-live-subbar" id="micLiveSubbar">
       <div class="mic-sub-left">
-        <span class="heard-pill" id="heardPill">🎙 Слушаю…</span>
+        <span class="heard-pill" id="heardPill">🎙 Слушаю сцену…</span>
         <span class="match-radar-badge" id="matchRadarBadge"></span>
         <button class="warn radar-jump-btn" id="radarJumpBtn">Перейти</button>
       </div>
@@ -4389,6 +4548,12 @@
     { host: 'broker.hivemq.com', port: 8884, path: '/mqtt', useSSL: true, label: 'HiveMQ' },
     { host: 'test.mosquitto.org', port: 8081, path: '/mqtt', useSSL: true, label: 'Mosquitto' },
   ];
+  function getPahoApi() {
+    if (window.Paho && window.Paho.Client && window.Paho.Message) return window.Paho;
+    if (window.Paho && window.Paho.MQTT && window.Paho.MQTT.Client) return window.Paho.MQTT;
+    return null;
+  }
+  let surfacedMissedCues = [];
   let mqttClient = null;
   let mqttBrokerIdx = Math.max(0, Math.min(MQTT_BROKERS.length - 1, Number(params.get('b')) || 0));
   let mqttConnected = false;
@@ -5022,6 +5187,9 @@
       if (isStandby) state.standbyReady = state.standbyReady.filter((x) => x !== cueId);
       else state.ackedCues = state.ackedCues.filter((x) => x !== cueId);
     }
+    if (active && !isStandby) {
+      surfacedMissedCues = surfacedMissedCues.filter((c) => c.id !== cueId);
+    }
     document.querySelectorAll(`.cue-chip[data-ack-id="${cueId}"]`).forEach((chip) => {
       chip.classList.toggle('acked', active && !isStandby);
     });
@@ -5455,13 +5623,14 @@
     mqttInitialSynced = false;
     mqttPresenceMap.clear();
     if (mqttClient) {
+      const PahoApi = getPahoApi();
       try {
-        if (mqttClient.isConnected() && mqttTopicBase) {
-          const byeEvt = new window.Paho.MQTT.Message(JSON.stringify({ type: 'presence_bye', sender_cid: CLIENT_ID }));
+        if (mqttClient.isConnected() && mqttTopicBase && PahoApi) {
+          const byeEvt = new PahoApi.Message(JSON.stringify({ type: 'presence_bye', sender_cid: CLIENT_ID }));
           byeEvt.destinationName = `${mqttTopicBase}/evt`;
           byeEvt.retained = false;
           mqttClient.send(byeEvt);
-          const bye = new window.Paho.MQTT.Message('');
+          const bye = new PahoApi.Message('');
           bye.destinationName = `${mqttTopicBase}/p/${CLIENT_ID}`;
           bye.retained = true;
           mqttClient.send(bye);
@@ -5478,10 +5647,11 @@
   });
 
   function mqttPublish(topic, payloadObj, retained = false) {
-    if (!mqttClient || !mqttConnected || !window.Paho || !window.Paho.MQTT) return;
+    const PahoApi = getPahoApi();
+    if (!mqttClient || !mqttConnected || !PahoApi) return;
     try {
       const str = typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj);
-      const msg = new window.Paho.MQTT.Message(str);
+      const msg = new PahoApi.Message(str);
       msg.destinationName = topic;
       msg.qos = 0;
       msg.retained = Boolean(retained);
@@ -5509,15 +5679,16 @@
 
   async function waitForMqttLib(maxMs = 4500) {
     const start = Date.now();
-    while ((!window.Paho || !window.Paho.MQTT) && Date.now() - start < maxMs) {
+    while (!getPahoApi() && Date.now() - start < maxMs) {
       await new Promise((r) => setTimeout(r, 120));
     }
-    return Boolean(window.Paho && window.Paho.MQTT);
+    return Boolean(getPahoApi());
   }
 
   function startMqttRelaySync() {
     cleanupMqttSync();
-    if (cfg.appMode !== 'TEAM' || !window.Paho || !window.Paho.MQTT || !networkOnline) {
+    const PahoApi = getPahoApi();
+    if (cfg.appMode !== 'TEAM' || !PahoApi || !networkOnline) {
       applyAppModeUI();
       return;
     }
@@ -5543,7 +5714,7 @@
     };
 
     try {
-      const client = new window.Paho.MQTT.Client(broker.host, broker.port, broker.path, clientId);
+      const client = new PahoApi.Client(broker.host, broker.port, broker.path, clientId);
       mqttClient = client;
 
       client.onConnectionLost = () => {
@@ -5675,7 +5846,7 @@
         }
       };
 
-      const willMsg = new window.Paho.MQTT.Message('');
+      const willMsg = new PahoApi.Message('');
       willMsg.destinationName = `${mqttTopicBase}/p/${CLIENT_ID}`;
       willMsg.retained = true;
 
@@ -5916,6 +6087,7 @@
     if (mySeq !== connectSeq) return;
     isCloudOnline = false;
     if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && networkOnline) {
+      if (offlineQueue.length) { offlineQueue = []; saveOfflineQueue([]); }
       await waitForMqttLib(4500);
       if (mySeq !== connectSeq) return;
       startMqttRelaySync();
@@ -6012,11 +6184,15 @@
     }
 
     const changed = state.currentLineId !== lineId;
+    const prevIdx = getLineIndexById(state.currentLineId);
     state.currentLineId = lineId;
     state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     state.activeSuggestion = null;
     pendingBigJump = null;
     lastMatchedTs = Date.now();
+    if (isManual || (changed && (idx - prevIdx <= 1 || idx < prevIdx))) {
+      surfacedMissedCues = [];
+    }
     if (changed) {
       state.blockStartedAt = Date.now();
       blockWarnedId = '';
@@ -6793,6 +6969,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     recognition.continuous = true;
     recognition.interimResults = true;
 
+    recognition.onstart = () => {
+      srFailCount = 0;
+    };
+
     recognition.onresult = (event) => {
       if (isPlayingWalkie || isIntercomDictating) return;
       srFailCount = 0;
@@ -6833,7 +7013,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           toast('Мобильный браузер блокирует Web Speech при активном аудио. В «🎛 Пульт» выберите движок Direct Whisper.', 6000);
           return;
         }
-        const delay = Math.min(2500, 300 * Math.pow(2, srFailCount));
+        const delay = srFailCount === 0 ? 180 : Math.min(2500, 300 * Math.pow(2, srFailCount));
         setTimeout(() => {
           if (isListening && recognition) {
             srLastStartTs = Date.now();
@@ -6914,12 +7094,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function scoreWindowOverlap(heardTokens, winTokens) {
     const heardPhons = heardTokens.map(phoneticRu);
-    let weightedHits = 0, totalLineWeight = 0;
+    let weightedHits = 0, totalLineWeight = 0, rareHit = false;
     for (const tok of winTokens) {
       const w = wordWeight(tok);
       totalLineWeight += w;
       const strength = matchTokenStrength(tok, heardTokens, heardPhons);
-      if (strength > 0) weightedHits += w * strength;
+      if (strength > 0) {
+        weightedHits += w * strength;
+        if (w >= 1.55 && strength >= 0.8) rareHit = true;
+      }
     }
     let bigramBonus = 0;
     if (winTokens.length >= 2 && heardTokens.length >= 2) {
@@ -6931,8 +7114,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       bigramBonus = Math.min(0.14, (bgHits / (winTokens.length - 1)) * 0.16);
     }
     const recall = weightedHits / Math.max(0.01, totalLineWeight);
-    const precision = Math.min(1, weightedHits / Math.max(heardTokens.length, 3));
-    return Math.min(1, recall * 0.78 + precision * 0.14 + bigramBonus);
+    const rareBoost = rareHit ? 0.10 : 0;
+    return Math.min(1, recall * 0.84 + bigramBonus + rareBoost);
   }
 
   function getWhisperContextPrompt() {
@@ -6945,13 +7128,19 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function scoreOverlapWeighted(heardTokens, lineTokens) {
     if (!heardTokens.length || !lineTokens.length) return 0;
-    let best = scoreWindowOverlap(heardTokens, lineTokens);
-    const winSize = Math.max(3, Math.min(lineTokens.length, heardTokens.length + 2));
-    if (lineTokens.length > winSize) {
-      for (let off = 0; off <= lineTokens.length - winSize; off++) {
-        const sub = lineTokens.slice(off, off + winSize);
-        const sc = scoreWindowOverlap(heardTokens, sub);
-        if (sc > best) best = sc;
+    const slices = [heardTokens];
+    if (heardTokens.length > 12) slices.push(heardTokens.slice(-12));
+    if (heardTokens.length > 6) slices.push(heardTokens.slice(-6));
+    let best = 0;
+    for (const h of slices) {
+      const fullSc = scoreWindowOverlap(h, lineTokens);
+      if (fullSc > best) best = fullSc;
+      const winSize = Math.max(3, Math.min(lineTokens.length, h.length + 2));
+      if (lineTokens.length > winSize) {
+        for (let off = 0; off <= lineTokens.length - winSize; off++) {
+          const sc = scoreWindowOverlap(h, lineTokens.slice(off, off + winSize));
+          if (sc > best) best = sc;
+        }
       }
     }
     return best;
@@ -6996,11 +7185,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!curLine) return;
 
     const latestTokens = tokenize(latestPhrase);
-    const recent6sTokens = tokenize(getRollingTranscript(6000));
-    const rolling15sTokens = tokenize(getRollingTranscript(15000));
-    const horizons = [latestTokens, recent6sTokens, rolling15sTokens].filter((arr) => arr.length > 0);
+    const tail6Tokens = latestTokens.length > 6 ? latestTokens.slice(-6) : [];
+    const recent8sTokens = tokenize(getRollingTranscript(8000));
+    const rolling20sTokens = tokenize(getRollingTranscript(20000));
+    const horizons = [latestTokens, tail6Tokens, recent8sTokens, rolling20sTokens].filter((arr) => arr.length > 0);
     if (!horizons.length) return;
-    const primaryTokens = rolling15sTokens.length ? rolling15sTokens : latestTokens;
+    const primaryTokens = rolling20sTokens.length ? rolling20sTokens : latestTokens;
 
     if (curLine.blockType === 'MUSIC' || curLine.blockType === 'GAME') {
       const elapsedSec = (now - state.blockStartedAt) / 1000;
@@ -7063,66 +7253,54 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (lastVadIsMusic) return;
 
     const threshOffset = ((Number(cfg.autoThreshold) || 0.72) - 0.72);
-    const strictAdd = (cfg.strictHallMode ? 0.07 : 0) + threshOffset;
+    const strictAdd = (cfg.strictHallMode ? 0.06 : 0) + threshOffset * 0.6;
     const dist = best.idx - curIdx;
     let isQualified = false;
     if (dist === 1) {
-      isQualified = best.score >= Math.max(0.5, 0.56 + strictAdd) && (best.hits >= 2 || (best.hits === 1 && best.score >= 0.78));
-    } else if (dist >= 2 && dist <= 3) {
-      isQualified = best.score >= Math.max(0.58, 0.70 + strictAdd) && best.hits >= 3;
-    } else if (dist >= 4) {
-      isQualified = best.score >= Math.max(0.60, 0.72 + strictAdd) && best.hits >= 3;
+      isQualified = best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= 2 || (best.hits === 1 && best.score >= 0.72));
+    } else if (dist >= 2 && dist <= 6) {
+      isQualified = (best.score >= Math.max(0.48, 0.54 + strictAdd) && best.hits >= 2) ||
+                    (best.score >= Math.max(0.46, 0.50 + strictAdd) && best.hits >= 3);
+    } else if (dist >= 7) {
+      isQualified = isFinal && ((best.score >= Math.max(0.58, 0.66 + strictAdd) && best.hits >= 3) ||
+                    (best.score >= 0.74 && best.hits >= 2));
     } else if (dist < 0 && dist >= -3 && !cfg.forwardOnlyAi) {
-      isQualified = best.score >= Math.max(0.65, 0.78 + threshOffset) && best.hits >= 3;
+      isQualified = best.score >= Math.max(0.62, 0.74 + threshOffset * 0.6) && best.hits >= 3;
     }
 
     if (best.id !== state.currentLineId && isQualified) {
       if (state.controlMode === 'AI_AUTO') {
-        // В шумном зале требуем isFinal либо 2 стабильных interim на ту же строку (>=350мс)
-        if (!isFinal && cfg.audioProfile === 'HALL_MIC') {
-          if (interimHitState.lineId === best.id && now - interimHitState.ts >= 350) {
+        if (!isFinal && cfg.audioProfile === 'HALL_MIC' && dist > 1) {
+          if (interimHitState.lineId === best.id && now - interimHitState.ts >= 300) {
             interimHitState = { lineId: null, ts: 0 };
           } else {
             interimHitState = { lineId: best.id, ts: now };
             return;
           }
         }
-        const needTwoKeys = dist >= 5 || (cfg.strictHallMode && dist >= 3);
-        if (needTwoKeys) {
-          if (isFinal && pendingBigJump && pendingBigJump.lineId === best.id && now - pendingBigJump.ts >= 1500 && now - pendingBigJump.ts <= 12000) {
-            applyAiDecision(best.id, best.score, 'Подтверждён переход (2 ключа)');
-          } else if (!pendingBigJump || pendingBigJump.lineId !== best.id || now - pendingBigJump.ts > 12000) {
-            pendingBigJump = { lineId: best.id, count: 1, ts: now };
-            state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'Жду 2-го подтверждения или клик', ts: now };
-            if (el('matchRadarBadge')) {
-              el('matchRadarBadge').className = 'match-radar-badge stage-found';
-              el('matchRadarBadge').textContent = `🎯 Совпадение ${Math.round(best.score * 100)}% → #${best.id} (жду подтв.)`;
-            }
-            renderBanners();
-          }
-        } else {
-          // Проверяем перепрыгнутые промежуточные строки на наличие GO-меток (например ремарки #14, #20)
-          if (dist > 1) {
-            for (let k = curIdx + 1; k < best.idx; k++) {
-              const skippedMid = state.script[k];
-              if (skippedMid && Array.isArray(skippedMid.cues) && skippedMid.cues.length && !state.skippedLines.includes(skippedMid.id)) {
-                skippedMid.cues.forEach((c) => {
-                  const key = `GO:${c.id}`;
-                  if (!locallyAlertedCues.has(key)) {
-                    locallyAlertedCues.add(key);
-                    toast(`Пропущенная метка #${skippedMid.id} [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`, 5000);
-                  }
-                });
-              }
+        // Автоматически выводим пропущенные ремарочные GO-метки прямо в Cue-HUD «ВКЛЮЧИТЬ СЕЙЧАС»
+        if (dist > 1) {
+          for (let k = curIdx + 1; k < best.idx; k++) {
+            const skippedMid = state.script[k];
+            if (skippedMid && Array.isArray(skippedMid.cues) && skippedMid.cues.length && !state.skippedLines.includes(skippedMid.id)) {
+              skippedMid.cues.forEach((c) => {
+                if (!state.ackedCues.includes(c.id) && !surfacedMissedCues.some((x) => x.id === c.id)) {
+                  surfacedMissedCues.push({ ...c, fromLineId: skippedMid.id });
+                }
+                const key = `GO:${c.id}`;
+                if (!locallyAlertedCues.has(key)) {
+                  locallyAlertedCues.add(key);
+                }
+              });
             }
           }
-          const reason = dist < 0 ? 'Умный откат на реплику' : 'Совпадение реплики';
-          if (el('matchRadarBadge')) {
-            el('matchRadarBadge').className = 'match-radar-badge hit';
-            el('matchRadarBadge').textContent = `🎯 ${Math.round(best.score * 100)}% → #${best.id}`;
-          }
-          applyAiDecision(best.id, best.score, reason);
         }
+        const reason = dist < 0 ? 'Авто-откат' : (dist > 1 ? 'Автопереход после импровизации' : 'Совпадение реплики');
+        if (el('matchRadarBadge')) {
+          el('matchRadarBadge').className = 'match-radar-badge hit';
+          el('matchRadarBadge').textContent = `→ Q${String(best.id).padStart(3, '0')} (${Math.round(best.score * 100)}%)`;
+        }
+        applyAiDecision(best.id, best.score, reason);
       } else {
         state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'MANUAL_LOCK', ts: now };
         renderBanners();
@@ -7130,8 +7308,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       return;
     }
 
-    // Контур 2: глобальный поиск этапа (ТОЛЬКО на isFinal + throttle 900мс -> нулевые CPU-фризы!)
-    if (isFinal && now - lastGlobalScanTs >= 900 && best.score < 0.55 && (latestTokens.length >= 3 || recent6sTokens.length >= 3)) {
+    // Контур 2: глобальный поиск этапа (автопереход при крупной импровизации без вопросов к человеку!)
+    if (isFinal && now - lastGlobalScanTs >= 900 && best.score < 0.50 && (latestTokens.length >= 3 || recent8sTokens.length >= 3)) {
       lastGlobalScanTs = now;
       let bestGlobal = null;
       const gStart = cfg.forwardOnlyAi ? curIdx : 0;
@@ -7142,7 +7320,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const lineToks = cand._tokens || tokenize(cand.text);
         if (lineToks.length < 3) continue;
         const ev = bestMultiHorizon(lineToks);
-        if (ev.sc >= 0.74 && ev.hits >= 3) {
+        if (ev.sc >= 0.72 && ev.hits >= 3) {
           if (!bestGlobal || ev.sc > bestGlobal.score) {
             bestGlobal = { id: cand.id, idx: i, score: ev.sc, hits: ev.hits };
           }
@@ -7150,35 +7328,25 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
       if (bestGlobal) {
         const stInfo = getStageForIndex(bestGlobal.idx);
-        const stName = stInfo.headerLine ? stInfo.headerLine.text.slice(0, 34) : `#${bestGlobal.id}`;
-        const pct = Math.round(bestGlobal.score * 100);
-        radarSuggestedLineId = bestGlobal.id;
-        if (el('matchRadarBadge')) {
-          el('matchRadarBadge').className = 'match-radar-badge stage-found';
-          el('matchRadarBadge').textContent = `🧭 Обнаружен этап: ${stName} (#${bestGlobal.id} · ${pct}%)`;
-        }
-        if (el('radarJumpBtn')) el('radarJumpBtn').classList.add('visible');
-
-        const canAutoJumpGlobal = state.controlMode === 'AI_AUTO' && (
-          (isFinal && bestGlobal.score >= 0.86 && bestGlobal.hits >= 4) ||
-          (isFinal && pendingBigJump && pendingBigJump.lineId === bestGlobal.id && now - pendingBigJump.ts >= 1500 && now - pendingBigJump.ts <= 12000)
-        );
-        if (canAutoJumpGlobal) {
+        const stName = stInfo.headerLine ? String(stInfo.headerLine.text || '').split('\n')[0].slice(0, 34) : `#${bestGlobal.id}`;
+        if (state.controlMode === 'AI_AUTO') {
           applyAiDecision(bestGlobal.id, bestGlobal.score, `Этап «${stName}»`);
           return;
         }
-        if (!pendingBigJump || pendingBigJump.lineId !== bestGlobal.id || now - pendingBigJump.ts > 12000) {
-          pendingBigJump = { lineId: bestGlobal.id, count: 1, ts: now };
+        radarSuggestedLineId = bestGlobal.id;
+        if (el('matchRadarBadge')) {
+          el('matchRadarBadge').className = 'match-radar-badge stage-found';
+          el('matchRadarBadge').textContent = `Этап: ${stName} (#${bestGlobal.id})`;
         }
+        if (el('radarJumpBtn')) el('radarJumpBtn').classList.add('visible');
         state.activeSuggestion = { lineId: bestGlobal.id, confidence: bestGlobal.score, reason: `Этап: ${stName}`, ts: now };
         renderBanners();
         return;
       }
     }
 
-    if (best.score >= 0.45 && best.id !== state.currentLineId && isFinal) {
-      state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'Шум / импровизация', ts: now };
-      renderBanners();
+    if (latestTokens.length >= 2 && best.score < 0.48 && el('heardPill')) {
+      el('heardPill').textContent = `🎙 «${latestPhrase.slice(-46)}» · импровизация, жду ключевую фразу`;
     }
 
     if (best.score < 0.45 && isFinal && cfg.workerUrl && now - lastMatchedTs > 15000 && now - lastTier2Ts > 12000 && primaryTokens.length >= 2) {
@@ -8017,7 +8185,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const badge = l.blockType && l.blockType !== 'DIALOGUE'
         ? `<span class="stage-badge ${bt}">${bt}</span>`
         : (isDone ? '<span class="stage-badge">✓</span>' : '');
-      btn.innerHTML = `<span class="stage-num">${numLabel}</span><span class="stage-name">${escapeHtml(l.text)}</span>${badge}`;
+      const shortTitle = String(l.text || '').split('\n')[0].trim();
+      btn.innerHTML = `<span class="stage-num">${numLabel}</span><span class="stage-name" title="${escapeHtml(shortTitle)}">${escapeHtml(shortTitle)}</span>${badge}`;
       btn.onclick = () => {
         jumpToLine(l.id, true);
         setStagesRailOpen(false);
@@ -8222,46 +8391,105 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
+  function renderCueHud() {
+    const nowCard = el('cueHudNow');
+    const nowKicker = el('cueHudNowKicker');
+    const nowList = el('cueHudNowList');
+    const nextCard = el('cueHudNext');
+    const nextKicker = el('cueHudNextKicker');
+    const nextList = el('cueHudNextList');
+    if (!nowCard || !nextCard || !nowList || !nextList) return;
+
+    const curIdx = getLineIndexById(state.currentLineId);
+    const curLine = state.script[curIdx];
+    const matchDept = (c) => deptFilter === 'ALL' || c.dept === deptFilter;
+
+    // 1. ВКЛЮЧИТЬ СЕЙЧАС (текущая строка + пропущенные ремарочные GO-метки)
+    const nowCues = [];
+    surfacedMissedCues.filter((c) => matchDept(c) && !state.ackedCues.includes(c.id)).forEach((c) => {
+      nowCues.push({ ...c, missed: true });
+    });
+    if (curLine && Array.isArray(curLine.cues)) {
+      curLine.cues.filter((c) => matchDept(c) && !state.ackedCues.includes(c.id)).forEach((c) => {
+        if (!nowCues.some((x) => x.id === c.id)) nowCues.push({ ...c, fromLineId: curLine.id, missed: false });
+      });
+    }
+
+    nowList.innerHTML = '';
+    if (nowCues.length) {
+      nowCard.className = 'cue-card now';
+      nowKicker.textContent = `● ВКЛЮЧИТЬ СЕЙЧАС · Q${String(state.currentLineId).padStart(3, '0')}`;
+      nowCues.slice(0, 3).forEach((c) => {
+        const dKey = safeDept(c.dept);
+        const row = document.createElement('div');
+        row.className = 'cue-card-item';
+        const prefix = c.missed ? `[#Q${String(c.fromLineId).padStart(3, '0')}] ` : '';
+        row.innerHTML = `<span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(prefix + c.text)}</span><button type="button" class="success">✓</button>`;
+        row.querySelector('button').onclick = () => toggleCueFlag('ACK', c.id);
+        nowList.appendChild(row);
+      });
+    } else {
+      nowCard.className = 'cue-card empty';
+      nowKicker.textContent = `● СЕЙЧАС · Q${String(state.currentLineId).padStart(3, '0')}`;
+      const idle = document.createElement('div');
+      idle.className = 'cue-card-item';
+      idle.style.cssText = 'color:var(--text-dim);font-weight:500;font-size:13px;';
+      idle.textContent = deptFilter === 'ALL' ? 'Нет активных команд оборудования' : `Для цеха «${DEPT_LABELS[deptFilter] || deptFilter}» команд нет`;
+      nowList.appendChild(idle);
+    }
+
+    // 2. ПРИГОТОВИТЬСЯ (ищем ближайшую предстоящую метку вперёд до 15 строк)
+    let upcoming = null;
+    for (let k = curIdx + 1, steps = 0; k < state.script.length && steps < 15; k++) {
+      const cand = state.script[k];
+      if (!cand || state.skippedLines.includes(cand.id)) continue;
+      steps++;
+      const matched = (cand.cues || []).filter(matchDept);
+      if (matched.length) {
+        upcoming = { line: cand, steps, cues: matched };
+        break;
+      }
+    }
+
+    nextList.innerHTML = '';
+    if (upcoming) {
+      nextCard.className = 'cue-card next';
+      const distLbl = upcoming.steps === 1 ? 'след. строка' : `через ${upcoming.steps} стр.`;
+      nextKicker.textContent = `ПРИГОТОВИТЬСЯ · Q${String(upcoming.line.id).padStart(3, '0')} (${distLbl})`;
+      upcoming.cues.slice(0, 2).forEach((c) => {
+        const dKey = safeDept(c.dept);
+        const ready = state.standbyReady.includes(c.id);
+        const row = document.createElement('div');
+        row.className = 'cue-card-item';
+        row.innerHTML = `<span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(c.text)}</span><button type="button" class="${ready ? 'success' : ''}">${ready ? '✓ Готов' : 'Готов'}</button>`;
+        row.querySelector('button').onclick = () => toggleCueFlag('STANDBY', c.id);
+        nextList.appendChild(row);
+      });
+    } else {
+      nextCard.className = 'cue-card empty';
+      nextKicker.textContent = 'ПРИГОТОВИТЬСЯ';
+      const idle = document.createElement('div');
+      idle.className = 'cue-card-item';
+      idle.style.cssText = 'color:var(--text-muted);font-weight:500;font-size:13px;';
+      idle.textContent = 'В ближайших 15 строках меток нет';
+      nextList.appendChild(idle);
+    }
+  }
+
   function renderBanners() {
+    renderCueHud();
     const area = el('bannersArea');
     area.innerHTML = '';
     const curIdx = getLineIndexById(state.currentLineId);
     const curLine = state.script[curIdx];
 
-    if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && peerStatus === 'waiting_host' && networkOnline && !mqttConnected) {
-      const div = document.createElement('div');
-      div.className = 'banner suggest';
-      div.innerHTML = `<span>⏳ Главный пульт ещё не открыл комнату ${escapeHtml(state.code)} (или отключился).</span><button class="primary" id="takeoverHostBtn">⚡ Подхватить эфир</button>`;
-      area.appendChild(div);
-      div.querySelector('#takeoverHostBtn').onclick = () => {
-        if (!verifyDirectorPinIfNeeded('подхват эфира ведущим')) return;
-        cfg.role = 'DIRECTOR';
-        cfg.allowControlOverride = true;
-        saveCfg();
-        updatePermUI();
-        startMqttRelaySync();
-        toast('Вы перехватили роль главного пульта.');
-      };
-    }
-
-    if (cfg.appMode === 'TEAM' && (!networkOnline || (!isCloudOnline && !mqttConnected))) {
-      const div = document.createElement('div');
-      div.className = 'banner warn-net';
-      const label = !networkOnline
-        ? 'Нет интернета — автономная работа'
-        : (cfg.supabaseUrl ? 'Нет связи с облаком Supabase — переподключение' : 'Нет связи с реле синхронизации — автономная работа');
-      div.innerHTML = `<span>⚠️ ${escapeHtml(label)}${offlineQueue.length ? ` (в очереди: ${offlineQueue.length})` : ''}</span><button id="retryNetBtn">Переподключить</button>`;
-      area.appendChild(div);
-      div.querySelector('#retryNetBtn').onclick = () => connectSync();
-    }
-
-    if (state.activeSuggestion && state.activeSuggestion.lineId !== state.currentLineId) {
+    if (state.activeSuggestion && state.controlMode !== 'AI_AUTO' && state.activeSuggestion.lineId !== state.currentLineId) {
       const sLine = state.script.find((l) => l.id === state.activeSuggestion.lineId);
       if (sLine) {
         const div = document.createElement('div');
         div.className = 'banner suggest';
         div.innerHTML = `
-          <span>🟡 Возможно сейчас <b>#${sLine.id}</b>: «${escapeHtml(sLine.text.slice(0, 68))}…» (${Math.round(state.activeSuggestion.confidence * 100)}%) · ${escapeHtml(state.activeSuggestion.reason || '')}</span>
+          <span>Подсказка <b>Q${String(sLine.id).padStart(3, '0')}</b>: «${escapeHtml(sLine.text.slice(0, 62))}…»</span>
           <span style="display:flex;gap:6px;"><button class="warn" id="acceptSugBtn">Перейти</button><button id="dismissSugBtn">✕</button></span>
         `;
         area.appendChild(div);
@@ -8281,46 +8509,6 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       area.appendChild(div);
       div.querySelector('#nextBlockQuickBtn').onclick = () => stepLine(1);
       updateBlockProgressDom(curLine);
-    }
-
-    if (curLine && curLine.cues) {
-      curLine.cues
-        .filter((c) => deptFilter === 'ALL' || c.dept === deptFilter)
-        .filter((c) => !state.ackedCues.includes(c.id))
-        .forEach((c) => {
-          const dKey = safeDept(c.dept);
-          const cid = escapeHtml(c.id);
-          const div = document.createElement('div');
-          div.className = 'banner cue-go';
-          div.innerHTML = `<span>🟢 GO [${escapeHtml(DEPT_LABELS[dKey] || dKey)}]: ${escapeHtml(c.text)}</span><button class="success" data-ack="${cid}">✓</button>`;
-          div.querySelector('[data-ack]').onclick = () => toggleCueFlag('ACK', c.id);
-          area.appendChild(div);
-        });
-    }
-
-    const nextLine = getNextActiveLine(curIdx);
-    if (nextLine && nextLine.cues && nextLine.cues.length) {
-      if (cfg.role === 'DIRECTOR' || cfg.role === 'ALL' || cfg.appMode === 'SOLO') {
-        const okCount = nextLine.cues.filter((c) => state.standbyReady.includes(c.id)).length;
-        const sumDiv = document.createElement('div');
-        sumDiv.className = 'ready-summary';
-        sumDiv.textContent = `STANDBY ${okCount}/${nextLine.cues.length}`;
-        area.appendChild(sumDiv);
-      }
-
-      nextLine.cues
-        .filter((c) => deptFilter === 'ALL' || c.dept === deptFilter)
-        .slice(0, 2)
-        .forEach((c) => {
-          const ready = state.standbyReady.includes(c.id);
-          const dKey = safeDept(c.dept);
-          const cid = escapeHtml(c.id);
-          const div = document.createElement('div');
-          div.className = 'banner cue-standby' + (ready ? ' ready-done' : '');
-          div.innerHTML = `<span>⏳ Далее (${escapeHtml(DEPT_LABELS[dKey] || dKey)}): ${escapeHtml(c.text)}</span><button class="${ready ? 'success' : ''}" data-ready="${cid}">${ready ? '✓ Готов' : 'Готов'}</button>`;
-          div.querySelector('[data-ready]').onclick = () => toggleCueFlag('STANDBY', c.id);
-          area.appendChild(div);
-        });
     }
   }
 
@@ -8987,10 +9175,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('mobTabWalkie').onclick = () => setMobileView('WALKIE');
   if (el('mobTabCrew')) el('mobTabCrew').onclick = () => openShareModal();
 
-  el('toolsDrawerBtn').onclick = () => {
+  el('toolsDrawerBtn').onclick = (e) => {
+    e.stopPropagation();
     const open = el('toolsDrawer').classList.toggle('open');
     el('toolsDrawerBtn').classList.toggle('active-pill', open);
   };
+  document.addEventListener('click', (e) => {
+    const dr = el('toolsDrawer');
+    if (dr && dr.classList.contains('open') && !dr.contains(e.target) && !el('toolsDrawerBtn').contains(e.target)) {
+      dr.classList.remove('open');
+      el('toolsDrawerBtn').classList.remove('active-pill');
+    }
+  });
   if (el('stagePhaseCard')) {
     el('stagePhaseCard').onclick = () => setStagesRailOpen(!el('stagesRail').classList.contains('open'));
   }
@@ -9097,7 +9293,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
 
   function updateSilentBtnUI() {
-    el('silentToggleBtn').textContent = cfg.silentMode ? '🔕 Тихий режим' : '🔔 Звук в наушник';
+    el('silentToggleBtn').textContent = cfg.silentMode ? '🔕 Тихий' : '🔔 Звук';
     el('silentToggleBtn').className = cfg.silentMode ? 'active-pill' : 'warn';
   }
   el('silentToggleBtn').onclick = () => {
@@ -9183,7 +9379,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const totalMin = Math.floor(totalMs / 60000);
     const totalSec = Math.floor((totalMs % 60000) / 1000);
     const lines = [
-      `StageSync Pro v6.0 — Отчёт мероприятия`,
+      `StageSync Pro v7.0 — Отчёт мероприятия`,
       `Мероприятие: ${state.title} (комната ${state.code})`,
       `Дата формирования: ${new Date().toLocaleString('ru-RU')}`,
       `Длительность по таймеру шоу: ${String(totalMin).padStart(2, '0')}:${String(totalSec).padStart(2, '0')}`,
@@ -9466,7 +9662,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('quickMsgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTextMessage(); });
 
   el('shareTeamBtn').onclick = openShareModal;
-  el('roomPillBtn').onclick = openShareModal;
+  el('roomPillBtn').onclick = () => {
+    if (cfg.appMode === 'TEAM' && networkOnline && !mqttConnected && !isCloudOnline) {
+      connectSync();
+      toast('Переподключение к комнате…', 2000);
+    }
+    openShareModal();
+  };
 
   el('joinRoomBtn').onclick = async () => {
     cfg.userName = el('inputUserName').value.trim() || 'Оператор';
