@@ -25,9 +25,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Prepare static site
         run: |
-          mkdir -p _site/icons
+          mkdir -p _site/icons _site/scripts
           cp index.html manifest.json sw.js _site/
           cp icons/*.png _site/icons/
+          cp scripts/*.json _site/scripts/
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

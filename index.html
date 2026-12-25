@@ -358,7 +358,7 @@
     .type-GAME { background: rgba(52,199,89,0.22); color: #a3f7b7; }
     .type-SKIP { background: rgba(255,69,58,0.22); color: #ffa099; }
 
-    .line-text { font-size: var(--script-font-size); line-height: 1.5; color: var(--text); word-break: break-word; }
+    .line-text { font-size: var(--script-font-size); line-height: 1.5; color: var(--text); word-break: break-word; white-space: pre-line; }
     .line-card.section-header .line-text { font-size: calc(var(--script-font-size) + 1px); font-weight: 700; }
     .line-card.active .line-text { font-size: calc(var(--script-font-size) + 2px); font-weight: 600; line-height: 1.46; }
     .exit-hint { margin-top: 5px; font-size: 11.5px; color: #95f2ac; font-weight: 600; }
@@ -1018,7 +1018,7 @@
       <button id="aiAutoTagBtn">✨ ИИ-авторазметка</button>
       <button id="insertTemplateBtn">📋 Шаблон</button>
       <button id="exportJsonBtn">💾 Экспорт JSON</button>
-      <button id="loadDemoBtn">Демо-сценарий</button>
+      <button id="loadDemoBtn">🎄 Сценарий спектакля</button>
     </div>
     <div class="field">
       <label>Вставьте текст из Google Docs / Word</label>
@@ -1236,83 +1236,2359 @@
     'более','всегда','конечно','всю','между','ребята','привет','ого','ой','ах','эх','давайте'
   ]);
 
-  const DEMO_SCRIPT = [
-    {
-      id: 0, isHeader: true, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: '', text: 'Открытие · Выход ведущих',
-      cues: [
-        { id: 'c0-1', dept: 'LIGHT', text: 'Мягкий синий залив сцены, контровой 60%' },
-        { id: 'c0-2', dept: 'VIDEO', text: 'Заставка «Северное сияние» на LED-экраны' },
-        { id: 'c0-3', dept: 'SOUND', text: 'Фон выхода -12 дБ, открыть радиомикрофоны 1–2' },
-      ]
-    },
-    {
-      id: 1, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: 'Ведущий 1',
-      text: 'Добрый вечер, друзья! Мы рады приветствовать вас в большом зале на праздничном концерте этого сезона.',
-      cues: [{ id: 'c1-1', dept: 'LIGHT', text: 'Тёплый фронт на авансцену' }]
-    },
-    {
-      id: 2, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: 'Ведущий 2',
-      text: 'Сегодня в программе вас ждут яркие танцевальные номера, живой вокал и сюрпризы прямо со сцены. Проверим, как громко вы умеете аплодировать!',
-      cues: [{ id: 'c2-1', dept: 'BACKSTAGE', text: 'Коллектив «Ритм» — готовность за правой кулисой' }]
-    },
-    {
-      id: 3, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: 'Ведущий 1',
-      text: 'Отлично! Открываем наш вечер динамичной хореографической композицией. Встречайте артистов!',
-      cues: [
-        { id: 'c3-1', dept: 'SOUND', text: 'Подготовить трек 01 на старт' },
-        { id: 'c3-2', dept: 'VIDEO', text: 'Переключить на геометрический футаж номера 01' },
-      ]
-    },
-    {
-      id: 4, isHeader: true, blockType: 'MUSIC', durationSec: 150, exitPhrase: 'спасибо за выступление',
-      speaker: '', text: 'Номер 1 · Хореографическая композиция (2:30)',
-      cues: [
-        { id: 'c4-1', dept: 'SOUND', text: 'Запуск трека 01, заглушить радиомикрофоны 1–2' },
-        { id: 'c4-2', dept: 'LIGHT', text: 'Сценический пресет «Динамика #1»' },
-        { id: 'c4-3', dept: 'DIRECTOR', text: 'Режим MUSIC: ждём окончания таймера и выхода' },
-      ]
-    },
-    {
-      id: 5, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: 'Ведущий 2',
-      text: 'Какой заряд энергии! Спасибо за выступление нашим танцорам, а теперь давайте немного поиграем вместе со всем залом.',
-      cues: [
-        { id: 'c5-1', dept: 'SOUND', text: 'Открыть радиомикрофон 2, лёгкая подложка' },
-        { id: 'c5-2', dept: 'LIGHT', text: 'Добавить свет в зрительный зал на 35%' },
-      ]
-    },
-    {
-      id: 6, isHeader: true, blockType: 'GAME', durationSec: 180, exitPhrase: 'отличная команда переходим к финалу',
-      speaker: '', text: 'Интерактив с залом · Музыкальная эстафета',
-      cues: [
-        { id: 'c6-1', dept: 'VIDEO', text: 'Запустить экранную графику интерактива' },
-        { id: 'c6-2', dept: 'BACKSTAGE', text: 'Вынести реквизит на точку слева' },
-      ]
-    },
-    {
-      id: 7, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: 'Ведущий 1',
-      text: 'Вот это драйв! Отличная команда, переходим к финалу нашего концерта и приглашаем на сцену всех участников.',
-      cues: [
-        { id: 'c7-1', dept: 'LIGHT', text: 'Зал приглушить до 10%, сцена максимум белый+золото' },
-        { id: 'c7-2', dept: 'SOUND', text: 'Подготовить финальную фанфару' },
-        { id: 'c7-3', dept: 'VIDEO', text: 'Финальный фон с искрами на все экраны' },
-      ]
-    },
-    {
-      id: 8, isHeader: false, blockType: 'DIALOGUE', durationSec: 0, exitPhrase: '',
-      speaker: 'Оба ведущих',
-      text: 'Спасибо, что провели этот вечер вместе с нами! До новых встреч на главной сцене!',
-      cues: [
-        { id: 'c8-1', dept: 'SOUND', text: 'Финальный трек на полную громкость, затем плавный fade-out' },
-        { id: 'c8-2', dept: 'LIGHT', text: 'Полный свет в зал после поклона' },
-      ]
-    }
-  ];
+  const NY_SHOW_SCRIPT = [
+  {
+    "id": 0,
+    "isHeader": true,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Персонажи и место действия:\nСнегурочка — добрая, ответственная, справедливая, умная.\nЭльф Фрол — рассеянный, суетливый, смешной, эмоциональный.\nЛедышка — наивный, ранимый, дружелюбный, преданный.\nЭльф Ванда — саркастичная, хитрая, любит внимание, уверенная в себе.\nМесто действия — волшебная деревня Деда Мороза.",
+    "cues": [
+      {
+        "id": "ny-1",
+        "dept": "DIRECTOR",
+        "text": "Проверка готовности всех актёров и цехов перед открытием занавеса"
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "isHeader": true,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Начало · Волшебная деревня Деда Мороза",
+    "cues": [
+      {
+        "id": "ny-2",
+        "dept": "BACKSTAGE",
+        "text": "Открыть занавес, выход Фрола со свитками и реквизитом"
+      },
+      {
+        "id": "ny-3",
+        "dept": "SOUND",
+        "text": "Музыка начала спектакля"
+      },
+      {
+        "id": "ny-4",
+        "dept": "LIGHT",
+        "text": "Сценический залив открытия"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Открывается занавес. Звучит музыка. К сцене суетливо бежит эльф Фрол. Что-то теряет на ходу, просит зрителей помощи. У него в руках свитки, и прочий реквизит.",
+    "cues": []
+  },
+  {
+    "id": 3,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Это не то, это не то, это не то! Мне нужно что-то особенное. Но тут все такое старое! Это уже было! Этим никого не удивишь… А может это? Знать бы еще, что Ванда придумала… О! Ребята, может у вас есть какие-то оригинальные идеи! Понимаете, мне в этом году оооочень нужно победить. Ой, простите, где мои манеры? Здравствуйте, ребята!",
+    "cues": []
+  },
+  {
+    "id": 4,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дети отвечают.",
+    "cues": []
+  },
+  {
+    "id": 5,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Звук фанатеющей толпы смешивается с голосами из зала. Заходит Ванда на сцену спиной, прощаясь со своими фанатами. Оборачивается и видит Фрола.",
+    "cues": [
+      {
+        "id": "ny-5",
+        "dept": "SOUND",
+        "text": "SFX: Звук фанатеющей толпы"
+      },
+      {
+        "id": "ny-6",
+        "dept": "BACKSTAGE",
+        "text": "Выход Ванды на сцену спиной к залу"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "А вот и она, наша звезда инстаграмма!",
+    "cues": []
+  },
+  {
+    "id": 7,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "А… Это ты. Наконец-то нашел свое место — среди хлама?",
+    "cues": []
+  },
+  {
+    "id": 8,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "… (Не найдя, что ответить, кривляется).",
+    "cues": []
+  },
+  {
+    "id": 9,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Искрометные ответы не твой конек, да?",
+    "cues": []
+  },
+  {
+    "id": 10,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Задирайся, не долго тебе осталось щеголять своей прошлогодней победой!",
+    "cues": []
+  },
+  {
+    "id": 11,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "ой, ты каждый год, так говоришь! Но все в деревне знают, никто не может создать шоу лучше Ванды. И в этом году ты снова не сможешь победить. Но ты можешь постараться, слезы побежденных обостряют вкус победы!",
+    "cues": []
+  },
+  {
+    "id": 12,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ванда уходит. Фрол злится. Находит свиток.",
+    "cues": []
+  },
+  {
+    "id": 13,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Вот оно! То, что нужно! Это будет оригинально, смело и незабываемо! Так, попробуем. Свет! Микрофон! Начали.",
+    "cues": [
+      {
+        "id": "ny-7",
+        "dept": "LIGHT",
+        "text": "Акцент на словах «Свет!»"
+      },
+      {
+        "id": "ny-8",
+        "dept": "SOUND",
+        "text": "Акцент на словах «Микрофон!»"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Фрол рассматривает свиток и резким движением взмахивает им в сторону экрана. На экране появляется футаж, звучит фонограмма.",
+    "cues": [
+      {
+        "id": "ny-9",
+        "dept": "VIDEO",
+        "text": "Футаж на экран по взмаху свитка"
+      },
+      {
+        "id": "ny-10",
+        "dept": "SOUND",
+        "text": "Фонограмма"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "isHeader": true,
+    "blockType": "MUSIC",
+    "durationSec": 150,
+    "exitPhrase": "это что такое было",
+    "speaker": "",
+    "text": "Номер 1 · Выступление коллектива с новогодним номером",
+    "cues": [
+      {
+        "id": "ny-11",
+        "dept": "SOUND",
+        "text": "Фонограмма Номера 1"
+      },
+      {
+        "id": "ny-12",
+        "dept": "LIGHT",
+        "text": "Световой пресет Номер 1"
+      },
+      {
+        "id": "ny-13",
+        "dept": "VIDEO",
+        "text": "Футаж Номера 1 на экран"
+      },
+      {
+        "id": "ny-14",
+        "dept": "BACKSTAGE",
+        "text": "Выход танцевального коллектива; в конце готовность Ванды"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "(смеется) это что такое было?",
+    "cues": []
+  },
+  {
+    "id": 17,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "это было то, после чего ты проиграешь!",
+    "cues": []
+  },
+  {
+    "id": 18,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "проиграю на конкурсе неудачников? Это точно!",
+    "cues": []
+  },
+  {
+    "id": 19,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Фрол бросает в нее колпак, Ванда, смеясь, убегает.",
+    "cues": []
+  },
+  {
+    "id": 20,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Выходит Снегурочка.",
+    "cues": [
+      {
+        "id": "ny-15",
+        "dept": "BACKSTAGE",
+        "text": "Выход Снегурочки"
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Фрол, что тут происходит?",
+    "cues": []
+  },
+  {
+    "id": 22,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Я репетирую новогодний номер. В этом году я точно выиграю конкурс и обыграю, наконец-то, эту Ванду-обзыванду!",
+    "cues": []
+  },
+  {
+    "id": 23,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "ты не забыл, что Дед Мороз доверил тебе самое ответственное задание — украсить все снегом до наступления Нового года? А список, который я давала тебя вчера? Ты все сделал?",
+    "cues": []
+  },
+  {
+    "id": 24,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "ты же знаешь, я ничего не забываю. Все готово.",
+    "cues": []
+  },
+  {
+    "id": 25,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "давай проверим по списку. Украсить все фонариками, нарядить елку, подготовить подарки…",
+    "cues": []
+  },
+  {
+    "id": 26,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "купить лучший колпак, стащить сладости из мешка Ванды, ой… это другой список.",
+    "cues": []
+  },
+  {
+    "id": 27,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "у меня такое чувство, что мы все-таки что-то забыли.",
+    "cues": []
+  },
+  {
+    "id": 28,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "да уж. И новогоднего настроения у меня все еще нет, если честно. А все из—за этой Ванды-зазнаванды.",
+    "cues": []
+  },
+  {
+    "id": 29,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Фрол, прекрати! Свяжись со Снежной Королевой и закажи у нее снег!",
+    "cues": []
+  },
+  {
+    "id": 30,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "да помню я! Сейчас займусь этим.",
+    "cues": []
+  },
+  {
+    "id": 31,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "(уходя) И проверь все еще раз по списку.",
+    "cues": []
+  },
+  {
+    "id": 32,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Ну и как мне успеть подготовить лучший новогодний номер, если у меня так много работы? И как эта Ванда все успевает?! Или ей кто-то помогает? Вот бы мне кто-нибудь помог совместить и работу и репетиции. Стоп! А это идея! Я же гений! Ай да я, светлая моя голова!",
+    "cues": []
+  },
+  {
+    "id": 33,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Находит нужный свиток, колдует вместе с детьми.",
+    "cues": []
+  },
+  {
+    "id": 34,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Так ребята. Мне нужна ваша помощь. Ану-ка помогите мне произнести заклинание, а то у меня своей волшебной силы не хватает. Поможете?",
+    "cues": []
+  },
+  {
+    "id": 35,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Зал отвечает.",
+    "cues": []
+  },
+  {
+    "id": 36,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Потираем ладошки, что бы добыть энергию для волшебства. Дуем на ладони — создаем холодный вихрь! Топаем ногами — покрываем землю льдом! Поднимаем руки вверх — собираем морозную энергию под потолком! А теперь замерли! Повторяем за мной, очень тихо.",
+    "cues": []
+  },
+  {
+    "id": 37,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Крио-фрост, морозная вспышка!\nПоявись перед нами, Ледышка!\nА теперь еще раз громче.\nКрио-фрост, морозная вспышка!\nПоявись перед нами, Ледышка!\nИ еще громче.\nКрио-фрост, морозная вспышка!\nПоявись перед нами, Ледышка!",
+    "cues": [
+      {
+        "id": "ny-16",
+        "dept": "VIDEO",
+        "text": "Портал на экране!"
+      },
+      {
+        "id": "ny-17",
+        "dept": "LIGHT",
+        "text": "Морозная вспышка (крио-фрост)"
+      },
+      {
+        "id": "ny-18",
+        "dept": "SOUND",
+        "text": "SFX открытия портала"
+      },
+      {
+        "id": "ny-19",
+        "dept": "BACKSTAGE",
+        "text": "Выход Ледышки из портала"
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "На экране портал. Из портала выходит Ледышка.",
+    "cues": []
+  },
+  {
+    "id": 39,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Привет! Ты видимо Ледышка? Помощник Снежной Королевы?",
+    "cues": []
+  },
+  {
+    "id": 40,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "(смотрит на Фрола растерянно) Здравствуйте. (Смотрит в зал. Пугается). Ого! Как тут много, вас… А это кто?",
+    "cues": []
+  },
+  {
+    "id": 41,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Это дети.",
+    "cues": []
+  },
+  {
+    "id": 42,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "(непонимая о чем речь) Ааа… А ты… кто? (Обращается к эльфу и растерянно машет залу).",
+    "cues": []
+  },
+  {
+    "id": 43,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Да, я понимаю, это все очень не обычно. Но нет времени объяснять, ведь мне безумно нужна твоя помощь! Ты любишь какие-нибудь развлечения?",
+    "cues": []
+  },
+  {
+    "id": 44,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "(кивает) Я люблю разводить сосульки… Считать снежинки. А еще я люблю чемпионат по лежанию на льду с тюленями. Я всегда побеждаю. (Улыбается мечтательно). А еще я люблю красить носы белых медведей… Вот ты например знал, что у белых медведей 24 оттенка носа, носов… цветов носов!",
+    "cues": []
+  },
+  {
+    "id": 45,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "(перебивает) Как интересно! Значит мы с тобой поладим! Мне нужно что бы ты помог мне в моем новогоднем номере. Ты можешь устроить снежный салют? Или… вот, построить живую ледяную сцену? Нет, еще лучше, если ты…",
+    "cues": []
+  },
+  {
+    "id": 46,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Звук фанатеющей толпы.",
+    "cues": [
+      {
+        "id": "ny-20",
+        "dept": "SOUND",
+        "text": "SFX: Звук фанатеющей толпы"
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Ой, нет! Опять она! Если она тебя увидит, то все испортит! Прячься скорее! (Прикасается к Ледышке). Ой! Какой же ты холодный! Запомни, правило номер один — мы никогда не прикасаемся друг к другу. Да прячься скорее.",
+    "cues": []
+  },
+  {
+    "id": 48,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Как же я уже устала от этой славы! Не пройти ни шагу! Так-с. Здесь никого нет? Фрол? Ты здесь, сварливый олух? И почему тут так холодно?! Ладно, можешь подсматривать и подслушивать. Эта песня для тебя!",
+    "cues": []
+  },
+  {
+    "id": 49,
+    "isHeader": true,
+    "blockType": "MUSIC",
+    "durationSec": 130,
+    "exitPhrase": "что происходит вы куда",
+    "speaker": "Ванда",
+    "text": "Номер 2 · Песня Ванды (Meghan Trainor — No Excuses)\n\n(Короткая, фонограмма Meghan Trainor — No Excuses)\nВсе твои слова звучат как полная чушь\nТы меня не волнуешь\nЯ тебя не ищу\nКак бы как бы не старался ты не станешь крутым\nОставаясь простым\nКак ребенок смешным\nТы сошел с ума\nНу открой глаза\nТолько я\nНа сцене блистаю блистаю я\nТолько я\nИ не замечаю опять тебя\nТолько я\nНа сцене блистаю блистаю я\nТолько я\nТебе так далеко до меня\nЧто ты хочешь знать я все тебе расскажу\nКак в софитах живу\nКак звездою свечу\nТы мне ты мне не завидуй не ходи по пятам\nЯ тебе не отдам\nСвою жизнь не отдам\nТы сошел с ума\nНу открой глаза\nТолько я\nНа сцене блистаю блистаю я\nТолько я\nИ не замечаю опять тебя\nТолько я\nНа сцене блистаю блистаю я\nТолько я\nТебе так далеко до меня",
+    "cues": [
+      {
+        "id": "ny-21",
+        "dept": "SOUND",
+        "text": "Фонограмма Meghan Trainor — No Excuses (короткая)"
+      },
+      {
+        "id": "ny-22",
+        "dept": "LIGHT",
+        "text": "Софиты на Ванду"
+      },
+      {
+        "id": "ny-23",
+        "dept": "BACKSTAGE",
+        "text": "Ближе к концу номера — выход Ледышки на сцену"
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ближе к концу номера на сцену выходит Ледышка. Герои начинают мерзнуть. А когда замечают Ледышку пугаются и убегают.",
+    "cues": [
+      {
+        "id": "ny-24",
+        "dept": "BACKSTAGE",
+        "text": "Выход Ледышки на сцену, артисты убегают"
+      },
+      {
+        "id": "ny-25",
+        "dept": "LIGHT",
+        "text": "Холодный синий акцент на выход Ледышки"
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "что происходит, вы куда? И почему так холодно?! (Видит Ледышку). Что?! Ты что за монстр такой?! Помогите! Спасите!",
+    "cues": []
+  },
+  {
+    "id": 52,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ледышка расстраивается.",
+    "cues": []
+  },
+  {
+    "id": 53,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "(смеется) Ну вот так ей и надо! Теперь до самого нового года не выйдет из своей комнаты!",
+    "cues": []
+  },
+  {
+    "id": 54,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ледышка начинает плакать и убегает.",
+    "cues": []
+  },
+  {
+    "id": 55,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Эй! Куда же ты? Стой?!",
+    "cues": []
+  },
+  {
+    "id": 56,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Снегурочка быстро и обеспокоено выходит на сцену.",
+    "cues": []
+  },
+  {
+    "id": 57,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Фрол, почему все бегут в ужасе отсюда? И почему тут все покрыто льдом?",
+    "cues": []
+  },
+  {
+    "id": 58,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "О-оу…",
+    "cues": []
+  },
+  {
+    "id": 59,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Что случилось?",
+    "cues": []
+  },
+  {
+    "id": 60,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Кажется, я потерял Ледышку…",
+    "cues": []
+  },
+  {
+    "id": 61,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Какую ледышку?",
+    "cues": []
+  },
+  {
+    "id": 62,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Не какую, а какого. Я потерял помощника Снежной Королевы. А точнее, он сильно расстроился и убежал.",
+    "cues": []
+  },
+  {
+    "id": 63,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Что? Так он же...",
+    "cues": []
+  },
+  {
+    "id": 64,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Должен быть на Северном полюсе? Да, знаю.",
+    "cues": []
+  },
+  {
+    "id": 65,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "А когда он…",
+    "cues": []
+  },
+  {
+    "id": 66,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Расстраивается все превращается в вечную мерзлоту? Тоже знаю.",
+    "cues": []
+  },
+  {
+    "id": 67,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "А без него…",
+    "cues": []
+  },
+  {
+    "id": 68,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Северный полюс растает? Да, вот тут это написано.",
+    "cues": []
+  },
+  {
+    "id": 69,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Прекрати мешать мне тебя ругать! Как вообще он тут оказался?",
+    "cues": []
+  },
+  {
+    "id": 70,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Это тоже я. Я хотел позвать его совсем ненадолго… а тут Ванда стала петь, и все танцевали, а потом увидели Ледышку и испугались, а он расстроился и убежал…",
+    "cues": []
+  },
+  {
+    "id": 71,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Фрол, ты поступил…",
+    "cues": []
+  },
+  {
+    "id": 72,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Очень безответственно. Ой, прости. Ругай меня дальше, пожалуйста.",
+    "cues": []
+  },
+  {
+    "id": 73,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Безответственно, глупо и… (Снегурочке сложно отчитывать других, даже когда она злится). Не важно, нужно немедленно его найти и вернуть.",
+    "cues": []
+  },
+  {
+    "id": 74,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "его сложно будет найти, он может быть где угодно.",
+    "cues": []
+  },
+  {
+    "id": 75,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "что ж, будем искать его в местах где стало неожиданно холодно.",
+    "cues": []
+  },
+  {
+    "id": 76,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "И как мы узнаем. где эти места?",
+    "cues": []
+  },
+  {
+    "id": 77,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Поднимемся на воздушном шаре, и посмотрим сверху!",
+    "cues": []
+  },
+  {
+    "id": 78,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Круто! Ой, да—да, прости, я страдаю и раскаиваюсь. Никакого веселья…",
+    "cues": []
+  },
+  {
+    "id": 79,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 180,
+    "exitPhrase": "как же тут холодно",
+    "speaker": "",
+    "text": "Игра с залом · Огромные воздушные шары",
+    "cues": [
+      {
+        "id": "ny-26",
+        "dept": "BACKSTAGE",
+        "text": "Запуск огромных воздушных шаров в зал"
+      },
+      {
+        "id": "ny-27",
+        "dept": "LIGHT",
+        "text": "Добавить свет в зрительный зал 60%"
+      },
+      {
+        "id": "ny-28",
+        "dept": "SOUND",
+        "text": "Игровая подложка на воздушные шары"
+      }
+    ]
+  },
+  {
+    "id": 80,
+    "isHeader": true,
+    "blockType": "MUSIC",
+    "durationSec": 150,
+    "exitPhrase": "как же тут холодно",
+    "speaker": "",
+    "text": "Номер 3 · Выступление коллектива с новогодним номером",
+    "cues": [
+      {
+        "id": "ny-29",
+        "dept": "SOUND",
+        "text": "Фонограмма Номера 3"
+      },
+      {
+        "id": "ny-30",
+        "dept": "LIGHT",
+        "text": "Сценический свет Номера 3"
+      },
+      {
+        "id": "ny-31",
+        "dept": "BACKSTAGE",
+        "text": "Выход коллектива; в конце номера — выход Ледышки"
+      }
+    ]
+  },
+  {
+    "id": 81,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "В конце номера выходит Ледышка. Артисты его пугаются и убегают. Ледышка грустит. Слышны голоса героев.",
+    "cues": []
+  },
+  {
+    "id": 82,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Как же тут холодно! Я даже отморозил свой колпак. Ой, а это случайно не Ледышка?",
+    "cues": []
+  },
+  {
+    "id": 83,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Видят Ледышку на другом краю сцены.",
+    "cues": []
+  },
+  {
+    "id": 84,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Стой! Если ты подойдешь ближе, ты тоже замерзнешь, посмотри!",
+    "cues": []
+  },
+  {
+    "id": 85,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "И что же нам делать, как мы поймаем Ледышку, если мы не можем к нему подойти.",
+    "cues": []
+  },
+  {
+    "id": 86,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "эй, господин Ледышка! Вы нас слышите?",
+    "cues": []
+  },
+  {
+    "id": 87,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ледышка слышит персонажей, но не видит их.",
+    "cues": []
+  },
+  {
+    "id": 88,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "кажется он нас плохо слышит. Покричи громче.",
+    "cues": []
+  },
+  {
+    "id": 89,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "может быть ты попробуешь!",
+    "cues": []
+  },
+  {
+    "id": 90,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "нет ничего проще. Ледышка! О! Он нас услышал.",
+    "cues": []
+  },
+  {
+    "id": 91,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ледышка радостно идет к героям.",
+    "cues": []
+  },
+  {
+    "id": 92,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Нет! Он нас услышал!!! Стой!! Не подходи к нам! Не смей приближаться!",
+    "cues": []
+  },
+  {
+    "id": 93,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ледышка расстраивается и убегает.",
+    "cues": []
+  },
+  {
+    "id": 94,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "ну вот, ты его напугал.",
+    "cues": []
+  },
+  {
+    "id": 95,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "неожиданная чувствительность для льда. Я поражен.",
+    "cues": []
+  },
+  {
+    "id": 96,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "что мы теперь будем делать? Если Ледышка будет от нас убегать, мы не сможем вернуть его Снежной Королеве.",
+    "cues": []
+  },
+  {
+    "id": 97,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "это элементарно. Нам нужно его чем-то приманить!",
+    "cues": []
+  },
+  {
+    "id": 98,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "и чем же? Я ничего не знаю о Ледышках.",
+    "cues": []
+  },
+  {
+    "id": 99,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "У меня же есть свиток! Где же он? Кажется я его забыл…",
+    "cues": []
+  },
+  {
+    "id": 100,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Фрол, ну что мне с тобой делать…",
+    "cues": []
+  },
+  {
+    "id": 101,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "О! Придумал. А давай у ребят помощи попросим.",
+    "cues": []
+  },
+  {
+    "id": 102,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Ну давай.",
+    "cues": []
+  },
+  {
+    "id": 103,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "ребята, сейчас мы с вами будем играть в волшебную игру и собирать предметы, которые должны нравятся Ледышке. Они буду падать вниз, а вам нужно будет громко кричать правильную цифру, куда мне нужно бежать что бы их поймать. Внизу они будут гореть красным цветом. Понятно?",
+    "cues": []
+  },
+  {
+    "id": 104,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 150,
+    "exitPhrase": "спасибо ребята вы нам очень помогли",
+    "speaker": "",
+    "text": "Игра 2 с экраном · Собираем предметы для Ледышки\nНа экране появляется видео-игра.",
+    "cues": [
+      {
+        "id": "ny-32",
+        "dept": "VIDEO",
+        "text": "Запуск видео-игры (падающие предметы и цифры)"
+      },
+      {
+        "id": "ny-33",
+        "dept": "SOUND",
+        "text": "Игровая подложка"
+      },
+      {
+        "id": "ny-34",
+        "dept": "LIGHT",
+        "text": "Приглушить фронт на экран"
+      }
+    ]
+  },
+  {
+    "id": 105,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "спасибо, ребята. Вы нам очень помогли.",
+    "cues": []
+  },
+  {
+    "id": 106,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "скорее, отправляемся на поиски Ледышки. Пока ледяные следы не растаяли.",
+    "cues": []
+  },
+  {
+    "id": 107,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "как же неприятно в этом мире. Все от меня убегают. Никому не нравится мороз и холод. Жаль, что я не могу вернуться обратно, на северный полюс. Я совсем потерялся. И я такой одинокий! Сейчас бы пить леденящие коктейли со Снежной Королевой. Эх. (Обращается к залу). А вы знаете где северный полюс? (Зал отвечает). Нет? Вы вроде бы хорошие ребята. А играть со мной будете? (Зал отвечает). А вы не будете пугаться и обзываться? (Зал отвечает). Тогда давайте поиграем!",
+    "cues": []
+  },
+  {
+    "id": 108,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 210,
+    "exitPhrase": "молодцы ребята а давайте еще поиграем",
+    "speaker": "Ледышка",
+    "text": "Игра · Новогодние загадки (13 загадок)\n\nЗагадаю вам, ребятки,\nНовогодние загадки.\nЯ начну — вы продолжайте,\nХором, дружно отвечайте.\nВозле елки в каждом доме,\nДети водят хоровод.\nКак зовется этот праздник?\nНу конечно… (Новый год.)\nПромчалось солнечное лето,\nИ белым снегом все одето.\nЯвилась в гости к нам она —\nСама красавица… (Зима.)\nВсе девчонки и мальчишки,\nМамы, папы, бабушки,\nКогда были малышами,\nВсе играли в… (Ладушки.)\nМягко светятся иголки,\nХвойный дух идет от… (Елки.)\nВетви слабо шелестят,\nБусы яркие… (Блестят.)\nИ качаются игрушки,\nЗвездочки, фонарики… (Хлопушки.)\nНити пестрой мишуры,\nКолокольчики… (Шары.)\nБелоус и краснонос\nПод ветвями… (Дед Мороз.)\nНу и елка, просто диво,\nКак нарядна, как… (Красива.)\nВот они, зажглись на ней,\nСотни крошечных… (Огней.)\nДвери настежь, точно в сказке,\nХоровод несется в… (Пляске.)\nИ над этим хороводом\nГовор, песни, звонкий смех.\nПоздравляем С Новым… (Годом.)\nС новым счастьем сразу… (Всех.)",
+    "cues": [
+      {
+        "id": "ny-35",
+        "dept": "SOUND",
+        "text": "Лёгкая фоновая музыка на загадки"
+      },
+      {
+        "id": "ny-36",
+        "dept": "LIGHT",
+        "text": "Свет в зал 45% для интерактива"
+      }
+    ]
+  },
+  {
+    "id": 109,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "Молодцы ребята! А давайте еще поиграем?",
+    "cues": []
+  },
+  {
+    "id": 110,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Зал отвечает.",
+    "cues": []
+  },
+  {
+    "id": 111,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 150,
+    "exitPhrase": "ледышка вот ты где",
+    "speaker": "Ледышка",
+    "text": "Интерактив · Оленьи бега\n\nА теперь давайте представим, что мы с вами на соревнованиях по оленьим бегам. Я вам буду показывать, что делать, а вы повторяйте за мной. И так, приготовились, на страт, внимание, марш. Олени побежали (стучат по коленям). Впереди у нас лед, и мы заскользили (трет ладошки). А теперь впереди у нас болото (стучит по щекам). Дальше бежим по дороге (стучат по коленям). А таперь у нас впереди барьер, прыгаем (хлопает в ладоши). Бежим дальше (стучат по коленям). А теперь впереди двойной барьер, прыгаем (два раза хлопают в ладоши). Бежим дальше (стучат по коленям). Мы пробегаем трибуны с мальчиками и кричат только мальчики (кричат). А теперь пробегаем трибуны с девочками, кричат только девочки (кричат). А теперь мы приближаемся к финишу, бежим быстрее, быстрее, быстрее (стучат по коленям быстрее). И мы победили! (Аплодисменты). как весело с вами! Так же весело мне было играть со снеговиками и моржами. Ах, как же я скучаю по северному полюсу!",
+    "cues": [
+      {
+        "id": "ny-37",
+        "dept": "SOUND",
+        "text": "Ритмичная подложка на оленьи бега + финальные аплодисменты"
+      },
+      {
+        "id": "ny-38",
+        "dept": "BACKSTAGE",
+        "text": "Готовность Снегурочки и Фрола за кулисами с колокольчиками и игрушками"
+      }
+    ]
+  },
+  {
+    "id": 112,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "(за кулисами) Ледышка!",
+    "cues": []
+  },
+  {
+    "id": 113,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "(за кулисами) Ледышка!",
+    "cues": []
+  },
+  {
+    "id": 114,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Вот ты где! Наконец-то мы тебя нашли!",
+    "cues": []
+  },
+  {
+    "id": 115,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "только не убегай пожалуйста, у нас есть для тебя блестящие штуки, звонкие колокольчики и прочие игрушки.",
+    "cues": []
+  },
+  {
+    "id": 116,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "это от меня все убегают. И обзываются.",
+    "cues": []
+  },
+  {
+    "id": 117,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Ну это было вполне предсказуемо.",
+    "cues": []
+  },
+  {
+    "id": 118,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "а ты никого не хотел обидеть?",
+    "cues": []
+  },
+  {
+    "id": 119,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "угу.",
+    "cues": []
+  },
+  {
+    "id": 120,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "это конечно грустно, но наши края не подходят для вечной мерзлоты. Все убегают, потому что боятся замерзнуть.",
+    "cues": []
+  },
+  {
+    "id": 121,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "Ну я же не виноват, что оказался в ваших краях.",
+    "cues": []
+  },
+  {
+    "id": 122,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Весомое замечание, это конечно моя вина.",
+    "cues": []
+  },
+  {
+    "id": 123,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "А вот я не боюсь холода, ведь я сама изо льда. Давай дружить!",
+    "cues": []
+  },
+  {
+    "id": 124,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "а я боюсь! Но это не мешает нам дружить, но только на расстоянии.",
+    "cues": []
+  },
+  {
+    "id": 125,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "правда — правда?! И мы будем вместе играть?",
+    "cues": []
+  },
+  {
+    "id": 126,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Конечно!",
+    "cues": []
+  },
+  {
+    "id": 127,
+    "isHeader": true,
+    "blockType": "MUSIC",
+    "durationSec": 130,
+    "exitPhrase": "мы бы с удовольствием еще поиграли",
+    "speaker": "Снегурочка",
+    "text": "Номер 4 · Песня Снегурочки о дружбе («Вещи вечные»)\n\n(Короткая, фонограмма «Вещи вечные» из «Холодное сердце 2»)\nНовый день наступает быстрее\nИ мы станем взрослее\nТолько дружбе будут не страшны года\nКто-то станет веселей и смелее\nКто-то станет сильнее\nНо не все изменит времени река\nВещи вечные,\nКак когда мы поем вдвоем.\nНеизменные-\nНаша дружба, как милый дом\nПусть как стен гранит\nДружба сохранит\nЭтот секрет простой.\nВещи вечные-\nЯ буду всегда с тобой.\nДружбе не страшны испытания\nИ расстояние.\nНе страшат ее далекие края\nБудем мы друг к другу добрее\nСтанет дружба сильнее\nПобедит она невзгоды все всегда.\nВещи вечные,\nКак когда мы поем вдвоем.\nНеизменные-\nНаша дружба, как милый дом\nПусть как стен гранит\nДружба сохранит\nЭтот секрет простой.\nВещи вечные-\nЯ буду всегда с тобой.",
+    "cues": [
+      {
+        "id": "ny-39",
+        "dept": "SOUND",
+        "text": "Фонограмма «Вещи вечные» (Холодное сердце 2)"
+      },
+      {
+        "id": "ny-40",
+        "dept": "LIGHT",
+        "text": "Тёплый дуэтный свет на Снегурочку и Ледышку"
+      }
+    ]
+  },
+  {
+    "id": 128,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Ледышка, мы бы с удовольствием еще поиграли с тобой, но тебе пора возвращаться на Северный Полюс. Снежная Королева наверно очень волнуется за тебя.",
+    "cues": []
+  },
+  {
+    "id": 129,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "И я очень по ней скучаю! И по моим сосулькам! Но как? Я совсем заблудился!",
+    "cues": []
+  },
+  {
+    "id": 130,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "не переживай, мы сейчас откроем портал и отправим тебя обратно.",
+    "cues": []
+  },
+  {
+    "id": 131,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ищет свиток.",
+    "cues": []
+  },
+  {
+    "id": 132,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "(тревожно) Так, я знаю все, что вы скажете! Но хочу заметить, что в этой суматохе, кто угодно может растеряться, и может даже ошибиться, совсем не сложно…",
+    "cues": []
+  },
+  {
+    "id": 133,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Потерял?",
+    "cues": []
+  },
+  {
+    "id": 134,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "(почти плача) Ну что за день то такой…",
+    "cues": []
+  },
+  {
+    "id": 135,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Не переживай. Я знаю, что нам делать. Нам нужно собрать волшебный навигатор, а ребята нам с этим помогут. Правда ребята?",
+    "cues": []
+  },
+  {
+    "id": 136,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дети отвечают.",
+    "cues": []
+  },
+  {
+    "id": 137,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Сейчас на экране появятся детали волшебного навигатора, а вам нужно будет громко кричать нашему помощнику эльфу, куда ему бежать за деталью. Сверху будет надпись подсказка. Ну что, вы готовы?",
+    "cues": []
+  },
+  {
+    "id": 138,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дети отвечают.",
+    "cues": []
+  },
+  {
+    "id": 139,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 150,
+    "exitPhrase": "этот волшебный навигатор приведет тебя",
+    "speaker": "",
+    "text": "Игра 3 с экраном · Собираем волшебный навигатор",
+    "cues": [
+      {
+        "id": "ny-41",
+        "dept": "VIDEO",
+        "text": "Запуск видео-игры «Волшебный навигатор»"
+      },
+      {
+        "id": "ny-42",
+        "dept": "SOUND",
+        "text": "Игровая подложка"
+      },
+      {
+        "id": "ny-43",
+        "dept": "BACKSTAGE",
+        "text": "Подготовить и передать реквизит-навигатор Снегурочке"
+      }
+    ]
+  },
+  {
+    "id": 140,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Этот волшебный навигатор приведет тебя прямо на северный полюс, держи. (Отдает навигатор Ледышке). Очень жаль с тобой расставаться, Ледышка.",
+    "cues": []
+  },
+  {
+    "id": 141,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "И мне тоже. В Новый год принято дарить друзьям подарки, и у меня есть небольшой подарок для вас, который будет напоминать вам обо мне.",
+    "cues": []
+  },
+  {
+    "id": 142,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Ремарка: Снегопад в лазерных лучах.",
+    "cues": [
+      {
+        "id": "ny-44",
+        "dept": "LIGHT",
+        "text": "Включить лазерные лучи на зал и сцену!"
+      },
+      {
+        "id": "ny-45",
+        "dept": "BACKSTAGE",
+        "text": "Запуск снегопада (снег-машина)"
+      },
+      {
+        "id": "ny-46",
+        "dept": "SOUND",
+        "text": "Волшебная музыка снегопада"
+      }
+    ]
+  },
+  {
+    "id": 143,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "ура! Снег!",
+    "cues": []
+  },
+  {
+    "id": 144,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Как красиво. Спасибо, Ледышка! Так жаль, что у нас нет для тебя подарка.",
+    "cues": []
+  },
+  {
+    "id": 145,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ледышка",
+    "text": "вы уже подарили для меня самый лучший подарок — дружбу. Но мне пора, домой на Северный Полюс! До встречи, друзья! Спасибо!",
+    "cues": []
+  },
+  {
+    "id": 146,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "а Ледышка на самом деле оказался классным парнем, существом, льдом… А как его? …",
+    "cues": []
+  },
+  {
+    "id": 147,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "давай скорее начинать наш праздник, скоро Дед Мороз придет поздравлять детей.",
+    "cues": []
+  },
+  {
+    "id": 148,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "да, точно. Нам как-раз не хватало только снега.",
+    "cues": []
+  },
+  {
+    "id": 149,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "ребята, а вы готовы к празднованию Нового года?",
+    "cues": []
+  },
+  {
+    "id": 150,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "наконец-то я вас нашла! Со мной такое случилось!",
+    "cues": []
+  },
+  {
+    "id": 151,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "о нет! Какое ужасное несчастье могло настигнуть нашу недотрогу?! Сломала ноготь? Потеряла пуговицу? Нет? Выложила фотографию без фильтра???",
+    "cues": []
+  },
+  {
+    "id": 152,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "тебе лишь бы поиздеваться! А на меня напало чудовище. Огромное, ледяное, он так рычал и стучал! И хотел меня схватить и утащить в свою берлогу. Страшную… Темную…",
+    "cues": []
+  },
+  {
+    "id": 153,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "это был не чудовище, а всего лишь наш друг, Ледышка. И он не хотел никого обидеть, а просто искал друзей.",
+    "cues": []
+  },
+  {
+    "id": 154,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Да?! Ну ему тогда стоит поработать над образом! Напугал всех до смерти. Вид у него далеко не дружелюбный!",
+    "cues": []
+  },
+  {
+    "id": 155,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Зато ты у нас само «дружелюбие»!",
+    "cues": []
+  },
+  {
+    "id": 156,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Да? А вот ты не думал, почему я такая? Может быть потому что у меня друзей нет.",
+    "cues": []
+  },
+  {
+    "id": 157,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "А как же все твои «фанаты»?",
+    "cues": []
+  },
+  {
+    "id": 158,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Это не одно и тоже. Дружба это когда тебя любят не только когда ты идеальный, а вообще всегда. Когда ты обычный, или нелепый, или неуверенный в себе…",
+    "cues": []
+  },
+  {
+    "id": 159,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Это очень мудрое замечание, Ванда. Я уверенна, если ты позволишь нам, узнать тебя настоящую, мы с радостью станем твоими друзьями. Договорились?",
+    "cues": []
+  },
+  {
+    "id": 160,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Согласен! Мир? (Протягивает руку Ванде).",
+    "cues": []
+  },
+  {
+    "id": 161,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "(немного стеснительно) Угу.",
+    "cues": []
+  },
+  {
+    "id": 162,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Дорогие ребята! Пришло время отправится в наш тронный зал Деда Мороза, где вас ждут игры, танцы и хороводы!",
+    "cues": []
+  },
+  {
+    "id": 163,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Но мы пешком уже не успеем, Снегурочка.",
+    "cues": []
+  },
+  {
+    "id": 164,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "А вот тут я знаю, что делать. Отправимся на санях! Ребята, а вы нам поможете? (Зал отвечает). Тогда кричите громко влево или вправо нам ехать, и мы отправимся все вместе на наш, новогодний праздник!",
+    "cues": []
+  },
+  {
+    "id": 165,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 150,
+    "exitPhrase": "ну вот мы и приехали",
+    "speaker": "",
+    "text": "Игра 4 с экраном · Поездка на санях",
+    "cues": [
+      {
+        "id": "ny-47",
+        "dept": "VIDEO",
+        "text": "Запуск видео-игры «Поездка на санях» (влево/вправо)"
+      },
+      {
+        "id": "ny-48",
+        "dept": "SOUND",
+        "text": "Саундтрек поездки на санях"
+      },
+      {
+        "id": "ny-49",
+        "dept": "LIGHT",
+        "text": "Динамичный свет поездки на санях"
+      }
+    ]
+  },
+  {
+    "id": 166,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "ну вот мы и приехали. До встречи на празднике!",
+    "cues": []
+  },
+  {
+    "id": 167,
+    "isHeader": true,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Утренник в фойе · Зовём Деда Мороза",
+    "cues": [
+      {
+        "id": "ny-50",
+        "dept": "BACKSTAGE",
+        "text": "Переход артистов в фойе, готовность Деда Мороза на выход"
+      },
+      {
+        "id": "ny-51",
+        "dept": "LIGHT",
+        "text": "Праздничный свет в фойе"
+      }
+    ]
+  },
+  {
+    "id": 168,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "дорогие ребята, как приятно видеть всех вас так близко!",
+    "cues": []
+  },
+  {
+    "id": 169,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Вы все такие красивые!",
+    "cues": []
+  },
+  {
+    "id": 170,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "Но пришло время кое-что сделать всем вместе. Вы уже догадались? (Дети отвечают). Правильно. Пришло время позвать Дедушку Мороза на наш праздник. Вы готовы? Итак, все вместе!",
+    "cues": []
+  },
+  {
+    "id": 171,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Зовут ДМ.",
+    "cues": []
+  },
+  {
+    "id": 172,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Под сказочную музыку выходит Дед Мороз.",
+    "cues": [
+      {
+        "id": "ny-52",
+        "dept": "SOUND",
+        "text": "Сказочная музыка выхода Деда Мороза"
+      },
+      {
+        "id": "ny-53",
+        "dept": "BACKSTAGE",
+        "text": "Выход Деда Мороза в фойе"
+      }
+    ]
+  },
+  {
+    "id": 173,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дед Мороз:",
+    "cues": []
+  },
+  {
+    "id": 174,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Слышу ваши голоса,",
+    "cues": []
+  },
+  {
+    "id": 175,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "И спешу скорее к вам!",
+    "cues": []
+  },
+  {
+    "id": 176,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Что б случились чудеса",
+    "cues": []
+  },
+  {
+    "id": 177,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Долгожданные сердцам.",
+    "cues": []
+  },
+  {
+    "id": 178,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Всюду сказки красота.",
+    "cues": []
+  },
+  {
+    "id": 179,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Праздник добрый нас настиг.",
+    "cues": []
+  },
+  {
+    "id": 180,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Счастье, радость, доброта",
+    "cues": []
+  },
+  {
+    "id": 181,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Пусть хранят ваш каждый миг!",
+    "cues": []
+  },
+  {
+    "id": 182,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Дед Мороз",
+    "text": "Здравствуйте ребята. (Дети отвечают). Вы хорошо себя вели в этом году? (Дети отвечают). Были добрыми к себе и всем вокруг? (Дети отвечают). Это хорошо. Значит и Новый год будет добрым и счастливым. Давайте же зажжем огни волшебные на нашей елочке. Говорите со мной волшебные слова.",
+    "cues": []
+  },
+  {
+    "id": 183,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дед Мороз:",
+    "cues": []
+  },
+  {
+    "id": 184,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дружно мы ногами топнем",
+    "cues": []
+  },
+  {
+    "id": 185,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "И в ладони звонко хлопнем",
+    "cues": []
+  },
+  {
+    "id": 186,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Скажем громко: раз, два, три",
+    "cues": []
+  },
+  {
+    "id": 187,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Наша елочка — гори!",
+    "cues": []
+  },
+  {
+    "id": 188,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "А теперь все вместе станцуем в хороводе вокруг елочки.",
+    "cues": []
+  },
+  {
+    "id": 189,
+    "isHeader": true,
+    "blockType": "MUSIC",
+    "durationSec": 180,
+    "exitPhrase": "дедушка мороз а теперь давай потанцуем",
+    "speaker": "",
+    "text": "Хоровод вокруг ёлочки",
+    "cues": [
+      {
+        "id": "ny-54",
+        "dept": "SOUND",
+        "text": "Музыка хоровода вокруг ёлочки"
+      },
+      {
+        "id": "ny-55",
+        "dept": "LIGHT",
+        "text": "Праздничный залив фойе"
+      }
+    ]
+  },
+  {
+    "id": 190,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Дедушка Мороз. А теперь давай потанцуем с ребятами новые современные танцы.",
+    "cues": []
+  },
+  {
+    "id": 191,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Дед Мороз",
+    "text": "Как интересно! Покажите мне ваши новые танцы.",
+    "cues": []
+  },
+  {
+    "id": 192,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Мы будем вам показывать движения, а вы повторяйте их за нами.",
+    "cues": []
+  },
+  {
+    "id": 193,
+    "isHeader": true,
+    "blockType": "GAME",
+    "durationSec": 240,
+    "exitPhrase": "спасибо ребята повеселили вы меня",
+    "speaker": "",
+    "text": "Игры-танцы (×3)\nВо время танцы артисты общаются с детьми, создают праздничную атмосферу.",
+    "cues": [
+      {
+        "id": "ny-56",
+        "dept": "SOUND",
+        "text": "3 трека для современных игр-танцев"
+      },
+      {
+        "id": "ny-57",
+        "dept": "LIGHT",
+        "text": "Диско-пресет на танцы"
+      }
+    ]
+  },
+  {
+    "id": 194,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Дед Мороз",
+    "text": "Спасибо, ребята, повеселили вы меня. Мне очень понравился ваш праздник! Но мне пора отправляться в путь. Но прежде загадайте свои самые добрые желания, и в новом году они обязательно исполнятся!",
+    "cues": []
+  },
+  {
+    "id": 195,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Дед Мороз:",
+    "cues": []
+  },
+  {
+    "id": 196,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Пусть Новый год тепло подарит,",
+    "cues": []
+  },
+  {
+    "id": 197,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "Уют и мир в ваш тихий дом,",
+    "cues": []
+  },
+  {
+    "id": 198,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "А всё плохое пусть оставит",
+    "cues": []
+  },
+  {
+    "id": 199,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "",
+    "text": "За дверью, в старом, прошлом дне.",
+    "cues": []
+  },
+  {
+    "id": 200,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Снегурочка",
+    "text": "Здоровья крепкого, удачи,\nЛюбви, что греет сквозь года,\nИ пусть любые в жизни задачи\nРешаются легко всегда!",
+    "cues": []
+  },
+  {
+    "id": 201,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Фрол",
+    "text": "С Новым годом! Пусть везёт\nВ каждом деле и задумке,\nПусть удача не пройдёт\nМимо вас на полминутки.",
+    "cues": []
+  },
+  {
+    "id": 202,
+    "isHeader": false,
+    "blockType": "DIALOGUE",
+    "durationSec": 0,
+    "exitPhrase": "",
+    "speaker": "Ванда",
+    "text": "Больше радостных вестей,\nСмеха, отдыха, идей,\nЯрких встреч и добрых дней,\nИ надёжных всех друзей!",
+    "cues": [
+      {
+        "id": "ny-58",
+        "dept": "SOUND",
+        "text": "Финальный праздничный трек"
+      },
+      {
+        "id": "ny-59",
+        "dept": "LIGHT",
+        "text": "Полный праздничный свет, финал утренника"
+      }
+    ]
+  }
+];
+  const DEMO_SCRIPT = NY_SHOW_SCRIPT;
 
   const TEMPLATE_SCRIPT_TEXT = `# Открытие · Выход ведущих
 [СВЕТ: Мягкий синий залив сцены, контровой 60%]
@@ -1486,7 +3762,7 @@
   let state = {
     code: roomCode,
     roomPin: cfg.roomPins[roomCode] || '',
-    title: 'Демо: Гала-концерт «Северное сияние»',
+    title: 'Новогодний спектакль · Волшебная деревня Деда Мороза',
     currentLineId: 0,
     controlMode: 'AI_AUTO',
     stateVersion: 1,
@@ -2047,8 +4323,21 @@
 
     const localMap = loadLocalEvents();
     if (localMap[state.code]) {
-      applyRemoteRoomState(localMap[state.code], 'init');
-      state.messages = localMap[state.code].messages || [];
+      const cached = localMap[state.code];
+      if (cached.title === 'Демо: Гала-концерт «Северное сияние»' && Array.isArray(cached.script) && cached.script.length <= 12) {
+        cached.title = 'Новогодний спектакль · Волшебная деревня Деда Мороза';
+        cached.script = JSON.parse(JSON.stringify(NY_SHOW_SCRIPT));
+        cached.currentLineId = 0;
+        cached.stateVersion = (Number(cached.stateVersion) || 1) + 1;
+        cached.firedCues = [];
+        cached.ackedCues = [];
+        cached.standbyReady = [];
+        cached.skippedLines = [];
+        saveLocalEvents(localMap);
+        toast('Загружен сценарий: Волшебная деревня Деда Мороза', 4500);
+      }
+      applyRemoteRoomState(cached, 'init');
+      state.messages = cached.messages || [];
     } else {
       state.roomPin = cfg.roomPins[state.code] || '';
       rebuildWordWeights();
