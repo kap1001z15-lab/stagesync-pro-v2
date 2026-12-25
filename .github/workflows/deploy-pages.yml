@@ -26,7 +26,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site/icons _site/scripts
-          cp index.html manifest.json sw.js _site/
+          cp index.html manifest.json sw.js qrcode.min.js paho-mqtt.min.js _site/
           cp icons/*.png _site/icons/
           cp scripts/*.json _site/scripts/
       - name: Setup Pages
