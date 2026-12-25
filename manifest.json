@@ -1,12 +1,12 @@
 {
-  "name": "StageSync Pro v3.5 — Live Hall AI & Профессиональный трекер концерта",
+  "name": "StageSync Pro v4.0 — Live Stage Sync & Silent Intercom",
   "short_name": "StageSync",
-  "description": "Синхронизация сценария, многоканальный ввод с пульта, защита от нештатных ситуаций, режимы Solo и Команда.",
+  "description": "Синхронизация сценария в реальном времени, тихая рация (голос в текст), QR-вход команды и распределение прав доступа.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090b10",
-  "theme_color": "#090b10",
+  "background_color": "#0a0b0e",
+  "theme_color": "#0a0b0e",
   "lang": "ru",
   "icons": [
     {

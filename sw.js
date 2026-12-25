@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stagesync-pro-v3.5';
+const CACHE_NAME = 'stagesync-pro-v4.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,8 @@ self.addEventListener('fetch', (event) => {
     event.request.method !== 'GET' ||
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('workers.dev') ||
+    url.hostname.includes('peerjs.com') ||
+    url.hostname.includes('qrserver.com') ||
     url.pathname.startsWith('/api/')
   ) {
     return;

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v3.5 — Live Hall AI &amp; Zero-Config Sync</title>
+  <title>StageSync Pro v4.0 — Live Stage Sync &amp; Silent Intercom</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -15,24 +15,24 @@
   <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
     :root {
-      --bg: #090b0f;
-      --surface-0: #0e1117;
-      --surface-1: #131720;
-      --surface-2: #191f2b;
-      --surface-3: #222a3a;
+      --bg: #0a0b0e;
+      --surface-0: #0f1116;
+      --surface-1: #14171f;
+      --surface-2: #1b1f2a;
+      --surface-3: #232938;
       --border: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f5f7fa;
-      --text-dim: #a9b3c6;
-      --text-muted: #8d98ad;
-      --blue: #0a84ff;
-      --green: #30d158;
-      --amber: #ff9f0a;
-      --red: #ff453a;
-      --cyan: #32ade6;
-      --violet: #bf5af2;
-      --emerald: #34c759;
-      --rose: #ff375f;
+      --text: #f2f4f8;
+      --text-dim: #9aa3b4;
+      --text-muted: #6f7889;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #9aa3b4;
+      --violet: #9aa3b4;
+      --emerald: #22c55e;
+      --rose: #ef4444;
       --r-sm: 8px;
       --r-md: 12px;
       --r-lg: 16px;
@@ -88,8 +88,9 @@
     body.solo-mode .dock { grid-template-columns: 1fr auto; }
 
     body.role-crew .override-group { display: none !important; }
+    body.role-crew #listenBtn { display: none !important; }
     body.role-crew .vu-wrap { display: none !important; }
-    body.role-crew .dock { grid-template-columns: 1fr auto; }
+    body.role-crew .dock { display: none !important; }
 
     /* ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48-50px) */
     .topbar {
@@ -131,8 +132,8 @@
     .progress-pill {
       display: inline-flex; align-items: center;
       font-family: var(--mono); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
-      color: #a8d4ff; background: rgba(10, 132, 255, 0.12);
-      border: 1px solid rgba(10, 132, 255, 0.3);
+      color: var(--text-dim); background: var(--surface-1);
+      border: 1px solid var(--border);
       padding: 4px 8px; border-radius: var(--r-sm);
     }
     .room-pill {
@@ -198,18 +199,18 @@
       gap: 8px; font-size: 12.5px; font-weight: 600; flex-shrink: 0;
       background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap;
     }
-    .banner.suggest { background: rgba(255,159,10,0.12); border-color: rgba(255,159,10,0.45); border-left: 3px solid var(--amber); color: #ffd58a; }
-    .banner.cue-go { background: rgba(48,209,88,0.14); border-color: rgba(48,209,88,0.48); border-left: 3px solid var(--green); color: #c4ffd4; font-size: 13px; }
-    .banner.cue-standby { background: rgba(10,132,255,0.12); border-color: rgba(10,132,255,0.4); border-left: 3px solid var(--blue); color: #b5daff; }
-    .banner.cue-standby.ready-done { border-color: rgba(48,209,88,0.5); border-left-color: var(--green); background: rgba(48,209,88,0.1); }
-    .banner.warn-net { background: rgba(255,69,58,0.16); border-color: rgba(255,69,58,0.55); border-left: 3px solid var(--red); color: #ffc2be; }
+    .banner.suggest { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.45); border-left: 3px solid var(--amber); color: #fde68a; }
+    .banner.cue-go { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.48); border-left: 3px solid var(--green); color: #dcfce7; font-size: 13px; }
+    .banner.cue-standby { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.4); border-left: 3px solid var(--blue); color: #dbeafe; }
+    .banner.cue-standby.ready-done { border-color: rgba(34,197,94,0.5); border-left-color: var(--green); background: rgba(34,197,94,0.1); }
+    .banner.warn-net { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.55); border-left: 3px solid var(--red); color: #fecaca; }
     .banner.block-timer {
-      background: rgba(191,90,242,0.14); border-color: rgba(191,90,242,0.42);
-      border-left: 3px solid var(--violet); color: #ebd0ff; font-variant-numeric: tabular-nums;
+      background: var(--surface-2); border-color: var(--border-strong);
+      border-left: 3px solid var(--text-dim); color: var(--text); font-variant-numeric: tabular-nums;
       gap: 10px;
     }
     .block-progress-track { width: 88px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
-    .block-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--violet); transition: width 0.35s linear, background-color 0.2s ease; }
+    .block-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--text-dim); transition: width 0.35s linear, background-color 0.2s ease; }
     .block-progress-fill.warn-exit { background: var(--amber); }
     .block-warn-tag { display: none; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: rgba(255,159,10,0.22); border: 1px solid var(--amber); color: #ffd485; }
     .block-warn-tag.visible { display: inline-flex; }
@@ -246,8 +247,9 @@
     .vu-thresh { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.85; }
 
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
-    .dot.online { background: var(--green); }
-    .dot.local { background: var(--cyan); }
+    .dot.online { background: var(--green); box-shadow: 0 0 6px rgba(34,197,94,0.65); }
+    .dot.local { background: var(--text-dim); }
+    .dot.connecting { background: var(--amber); }
     .dot.offline { background: var(--red); }
 
     .seg-switch {
@@ -351,8 +353,8 @@
       padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
       background: var(--surface-3); color: var(--text-dim);
     }
-    .stage-badge.MUSIC { color: #e8c7ff; background: rgba(191,90,242,0.22); }
-    .stage-badge.GAME { color: #a3f7b7; background: rgba(52,199,89,0.22); }
+    .stage-badge.MUSIC { color: var(--text); background: var(--surface-3); border: 1px solid var(--border-strong); }
+    .stage-badge.GAME { color: var(--text); background: var(--surface-3); border: 1px solid var(--border-strong); }
     .stages-toggle-btn { display: none; }
 
     .jump-back-active-btn {
@@ -383,12 +385,7 @@
       transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
     .dept-tab:hover { background: var(--surface-3); color: var(--text); }
-    .dept-tab.active { color: #fff; background: var(--surface-3); border-color: var(--border-strong); }
-    .dept-tab[data-dept="SOUND"].active { background: rgba(50,173,230,0.2); border-color: var(--cyan); color: #8be1ff; }
-    .dept-tab[data-dept="LIGHT"].active { background: rgba(255,159,10,0.2); border-color: var(--amber); color: #ffd485; }
-    .dept-tab[data-dept="VIDEO"].active { background: rgba(191,90,242,0.2); border-color: var(--violet); color: #e2b8ff; }
-    .dept-tab[data-dept="BACKSTAGE"].active { background: rgba(52,199,89,0.2); border-color: var(--emerald); color: #95f2ac; }
-    .dept-tab[data-dept="DIRECTOR"].active { background: rgba(255,55,95,0.2); border-color: var(--rose); color: #ff9cb0; }
+    .dept-tab.active { color: #0a0b0e; background: var(--text); border-color: var(--text); }
 
     .script-header-tools { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
 
@@ -437,51 +434,51 @@
     .line-card.skipped .line-text { text-decoration: line-through; }
     .line-card.section-header {
       margin-top: 14px;
-      background: var(--surface-2);
-      border-color: rgba(10,132,255,0.3);
-      border-left: 3px solid var(--blue);
+      background: var(--surface-1);
+      border-color: var(--border-strong);
+      border-left: 3px solid var(--text-dim);
     }
-    .line-card.section-MUSIC { border-color: rgba(191,90,242,0.35); border-left-color: var(--violet); }
-    .line-card.section-GAME { border-color: rgba(52,199,89,0.35); border-left-color: var(--emerald); }
+    .line-card.section-MUSIC { border-color: var(--border-strong); border-left-color: var(--text-dim); }
+    .line-card.section-GAME { border-color: var(--border-strong); border-left-color: var(--text-dim); }
     .line-card.active {
       opacity: 1;
-      background: #18231e;
-      border-color: rgba(48,209,88,0.52);
+      background: #132119;
+      border-color: rgba(34,197,94,0.52);
       border-left: 3px solid var(--green);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
     .line-card.active.mode-lock {
-      background: #221d15;
-      border-color: rgba(255,159,10,0.55);
+      background: #211b12;
+      border-color: rgba(245,158,11,0.55);
       border-left: 3px solid var(--amber);
     }
-    .line-card.next-preview { opacity: 0.96; border-color: rgba(10,132,255,0.38); }
+    .line-card.next-preview { opacity: 0.96; border-color: rgba(59,130,246,0.38); }
 
     .line-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
     .line-left-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .line-num { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .speaker-tag { font-size: 11.5px; font-weight: 700; color: #cfe6ff; background: rgba(10,132,255,0.16); padding: 2px 8px; border-radius: 6px; }
+    .speaker-tag { font-size: 11.5px; font-weight: 700; color: var(--text); background: var(--surface-3); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; }
     .type-badge { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 5px; text-transform: uppercase; }
-    .type-MUSIC { background: rgba(191,90,242,0.22); color: #e8c7ff; }
-    .type-GAME { background: rgba(52,199,89,0.22); color: #a3f7b7; }
-    .type-SKIP { background: rgba(255,69,58,0.22); color: #ffa099; }
+    .type-MUSIC { background: var(--surface-3); color: var(--text-dim); border: 1px solid var(--border); }
+    .type-GAME { background: var(--surface-3); color: var(--text-dim); border: 1px solid var(--border); }
+    .type-SKIP { background: rgba(239,68,68,0.18); color: #fca5a5; }
 
     .line-text { font-size: var(--script-font-size); line-height: 1.5; color: var(--text); word-break: break-word; white-space: pre-line; }
     .line-card.section-header .line-text { font-size: calc(var(--script-font-size) + 1px); font-weight: 700; }
     .line-card.active .line-text { font-size: calc(var(--script-font-size) + 2px); font-weight: 600; line-height: 1.46; }
-    .exit-hint { margin-top: 5px; font-size: 11.5px; color: #95f2ac; font-weight: 600; }
+    .exit-hint { margin-top: 5px; font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
     .cues-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
     .cue-chip {
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 11.5px; font-weight: 600; padding: 4px 8px;
-      border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-3);
+      border-radius: var(--r-sm); border: 1px solid var(--border-strong); background: var(--surface-3); color: var(--text-dim);
     }
-    .cue-SOUND { border-color: rgba(50,173,230,0.45); background: rgba(50,173,230,0.14); color: #9be5ff; }
-    .cue-LIGHT { border-color: rgba(255,159,10,0.45); background: rgba(255,159,10,0.14); color: #ffd996; }
-    .cue-VIDEO { border-color: rgba(191,90,242,0.45); background: rgba(191,90,242,0.14); color: #e8c7ff; }
-    .cue-BACKSTAGE { border-color: rgba(52,199,89,0.45); background: rgba(52,199,89,0.14); color: #a3f7b7; }
-    .cue-DIRECTOR { border-color: rgba(255,55,95,0.45); background: rgba(255,55,95,0.14); color: #ffadc0; }
-    .cue-chip.acked { opacity: 0.62; text-decoration: line-through; }
+    .line-card.active .cue-chip {
+      border-color: rgba(34,197,94,0.45);
+      background: rgba(34,197,94,0.12);
+      color: #dcfce7;
+    }
+    .cue-chip.acked { opacity: 0.55; text-decoration: line-through; }
 
     .line-actions { display: flex; gap: 4px; opacity: 0.8; }
     .line-card:hover .line-actions { opacity: 1; }
@@ -502,47 +499,111 @@
     }
     .msg-card audio { width: 100%; height: 34px; margin-top: 6px; border-radius: var(--r-sm); }
 
-    .mobile-tab-bar {
-      display: none;
-      background: var(--surface-1);
+    /* INTERCOM COMPOSER INSIDE SIDE PANEL */
+    .intercom-composer {
       border-top: 1px solid var(--border);
-      padding: 6px 10px;
+      background: var(--surface-0);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
     }
-    .mobile-tab-bar button { flex: 1; min-height: 44px; padding: 8px 6px; font-size: 12.5px; border-radius: var(--r-md); }
+    .intercom-composer.hidden { display: none; }
+    .quick-chips-row {
+      display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .quick-chips-row::-webkit-scrollbar { display: none; }
+    .quick-chip-btn {
+      font-size: 11.5px; font-weight: 600; padding: 4px 9px; min-height: 30px;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text-dim); flex-shrink: 0;
+    }
+    .quick-chip-btn:hover { background: var(--surface-3); color: var(--text); border-color: var(--border-strong); }
+    .intercom-row-meta { display: flex; align-items: center; gap: 6px; }
+    .intercom-row-input { display: flex; align-items: center; gap: 6px; }
+    .tab-badge {
+      display: none; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+      background: var(--blue); color: #fff; font-size: 10.5px; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .tab-badge.visible { display: inline-flex; }
+    .tab-badge.muted { background: var(--surface-3); color: var(--text-dim); border: 1px solid var(--border-strong); }
 
-    /* BOTTOM DOCK */
+    /* SILENT INCOMING MESSAGE ALERT */
+    .incoming-msg-alert {
+      position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 20px); max-width: 480px; z-index: 120;
+      background: var(--surface-2); border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--blue); border-radius: var(--r-md);
+      padding: 10px 12px; box-shadow: var(--shadow);
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .incoming-msg-alert.open { display: flex; }
+    .incoming-msg-alert.urgent { border-left-color: var(--red); background: #231417; border-color: rgba(239,68,68,0.55); }
+    .incoming-msg-body { min-width: 0; flex: 1; }
+    .incoming-msg-head { font-size: 11.5px; font-weight: 700; color: var(--text-dim); margin-bottom: 2px; }
+    .incoming-msg-text { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.35; word-break: break-word; }
+
+    /* LIVE CREW ROSTER */
+    .roster-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; max-height: 220px; overflow-y: auto; }
+    .roster-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: var(--r-md);
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .roster-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .roster-name { font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .roster-sub { font-size: 11.5px; color: var(--text-dim); }
+    .roster-tag {
+      font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px;
+      background: var(--surface-3); border: 1px solid var(--border); color: var(--text-dim);
+    }
+    .roster-tag.mic { border-color: rgba(34,197,94,0.5); color: #86efac; background: rgba(34,197,94,0.12); }
+
+    .mobile-tools-status {
+      display: none; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border); margin-bottom: 2px;
+    }
+
+    .mobile-tab-bar {
+      display: none;
+      background: var(--surface-0);
+      border-top: 1px solid var(--border);
+      padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+      gap: 5px;
+    }
+    .mobile-tab-bar button { flex: 1; min-height: 42px; padding: 6px 4px; font-size: 12px; border-radius: var(--r-md); }
+
+    /* BOTTOM DOCK (DIRECTOR TRANSPORT ONLY) */
     .dock {
       padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
       background: var(--surface-1);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .override-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ptt-group { display: flex; align-items: center; gap: 7px; min-width: 0; }
-    .ptt-main-row { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-    .quick-msg-row { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 160px; }
+    .override-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
     .mobile-only-btn { display: none; }
 
     .ptt-btn {
       user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
-      min-width: 168px; padding: 10px 14px; border-radius: var(--r-md);
-      background: #162944;
-      border: 1px solid rgba(50,173,230,0.55); color: #d6f3ff;
-      font-size: 13px; font-weight: 700;
+      padding: 8px 12px; border-radius: var(--r-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong); color: var(--text);
+      font-size: 12.5px; font-weight: 700; flex-shrink: 0;
     }
-    .ptt-btn:hover { background: #1c3457; border-color: rgba(50,173,230,0.75); }
+    .ptt-btn:hover { background: var(--surface-3); }
     .ptt-btn.recording {
       background: var(--red);
-      border-color: #ff9c96; color: #fff;
-      box-shadow: 0 0 20px rgba(255,69,58,0.5);
+      border-color: #fca5a5; color: #fff;
+      box-shadow: 0 0 18px rgba(239,68,68,0.45);
       animation: pulseRec 0.9s infinite;
     }
     @keyframes pulseRec { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
     .quick-msg-input {
-      flex: 1; min-width: 110px;
+      flex: 1; min-width: 90px;
       background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--text); border-radius: var(--r-md); padding: 8px 11px;
+      color: var(--text); border-radius: var(--r-md); padding: 8px 10px;
       font-size: 13px; font-family: inherit;
     }
     .quick-msg-input:focus { border-color: var(--blue); }
@@ -656,50 +717,60 @@
     @media (max-width: 980px) {
       .desktop-secondary { display: none !important; }
       .mobile-only-btn { display: inline-flex; }
-      .topbar { flex-wrap: wrap; padding: 6px 10px; }
-      .stage-phase-chip { max-width: 165px; }
-      button, .btn, select { min-height: 44px; }
-      .topbar-actions button { min-width: 44px; min-height: 44px; }
-      .seg-btn { min-height: 38px; }
+      .mobile-tools-status { display: flex; }
+      .topbar { flex-wrap: nowrap; padding: 4px 8px; min-height: 46px; gap: 6px; }
+      .brand-name-text { display: none; }
+      .transport-center { display: none; }
+      .stage-phase-chip { max-width: 120px; padding: 4px 8px; font-size: 11.5px; min-height: 36px; }
+      .room-pill { padding: 4px 8px; font-size: 11.5px; min-height: 36px; }
+      .topbar-actions { flex-wrap: nowrap; gap: 5px; }
+      .topbar-actions button { min-width: 38px; min-height: 38px; padding: 5px 8px; }
+      button, .btn, select { min-height: 40px; }
+      .seg-btn { min-height: 36px; }
       .dept-tabs {
         flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
-        scrollbar-width: none; padding-bottom: 2px; flex: 1;
+        scrollbar-width: none; padding-bottom: 1px; flex: 1;
       }
       .dept-tabs::-webkit-scrollbar { display: none; }
-      .dept-tab { min-height: 40px; display: inline-flex; align-items: center; }
+      .dept-tab { min-height: 34px; padding: 4px 9px; font-size: 11.5px; display: inline-flex; align-items: center; }
+      .panel-header { padding: 6px 8px; gap: 6px; }
+      .script-header-tools #stagesRailToggleBtn { display: none; }
 
-      .workspace { grid-template-columns: 1fr; padding: 8px 10px; }
+      .workspace { grid-template-columns: 1fr; padding: 6px 8px; gap: 6px; }
+      .script-scroll { padding: 8px 8px 24px; }
       #sidePanel { display: none; }
       body.mobile-view-side #scriptPanel { display: none; }
       body.mobile-view-side #sidePanel { display: flex; }
+      body.mobile-view-side .dock { display: none !important; }
       body.solo-mode .mobile-tab-bar { display: none; }
       .mobile-tab-bar { display: flex; }
-      .banner button { min-height: 44px; }
+
+      .banners {
+        flex-direction: column; align-items: stretch; padding: 5px 8px; gap: 5px;
+        max-height: 140px; overflow-y: auto; overflow-x: hidden;
+      }
+      .banner {
+        width: 100%; white-space: normal; line-height: 1.3; font-size: 12px; padding: 6px 9px;
+      }
+      .banner button { min-height: 34px; padding: 4px 9px; flex-shrink: 0; }
 
       .dock {
-        grid-template-columns: 1fr;
-        padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-        gap: 8px;
+        padding: 6px 8px;
+        gap: 6px;
       }
-      .override-group { display: flex; width: 100%; gap: 6px; }
-      .override-group button { min-height: 48px; }
-      #prevLineBtn { min-width: 48px; }
+      .override-group { display: flex; width: 100%; gap: 6px; flex-wrap: nowrap; }
+      .override-group button { min-height: 44px; }
+      #prevLineBtn { min-width: 44px; padding: 6px 10px; }
       #nextLineBtn { flex: 1; }
-      #stopAiBtn { min-width: 72px; }
-      #undoJumpBtn, #modeToggleBtn { min-height: 44px; font-size: 12px; padding: 6px 8px; }
-
-      .ptt-group { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
-      .ptt-main-row { width: 100%; }
-      .ptt-btn { flex: 1; min-width: 0; min-height: 48px; }
-      #pttTargetSelect { min-height: 48px; max-width: 112px; }
-      #urgentToggleBtn, #toggleMsgInputBtn { min-width: 48px; min-height: 48px; padding: 0; }
-      .quick-msg-row { display: none; width: 100%; }
-      .quick-msg-row.open { display: flex; }
-      .quick-msg-input { min-height: 44px; }
+      #undoJumpBtn { display: none !important; }
+      #modeToggleBtn { min-width: 68px; padding: 6px 9px; font-size: 12px; }
+      #stopAiBtn { min-width: 64px; padding: 6px 10px; font-size: 12px; }
 
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
-      .heard-pill { max-width: 180px; }
-      .banners { max-height: 170px; padding: 0 10px; }
+      .heard-pill { max-width: 170px; }
+    }
+    @media (max-width: 540px) {
+      .listen-hw-btn .listen-label { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -723,13 +794,13 @@
         </svg>
       </div>
       <div class="brand-title">
-        <span>StageSync</span>
-        <button type="button" class="room-pill" id="roomPillBtn" title="Ссылка, QR-код и PIN комнаты">
+        <span class="brand-name-text">StageSync</span>
+        <button type="button" class="room-pill" id="roomPillBtn" title="Команда, QR-код и права доступа">
           <span class="dot local" id="connDot"></span>
           <span id="connLabel">Solo</span>
         </button>
         <button type="button" class="stage-phase-chip" id="stagePhaseCard" title="Открыть/закрыть список этапов">
-          <span id="stagePhaseTitle">Этап 01/15</span>
+          <span id="stagePhaseTitle">01/15</span>
         </button>
         <span class="room-pill" id="batteryBadge" style="display:none;"></span>
       </div>
@@ -746,7 +817,7 @@
     <div class="topbar-actions">
       <button id="listenBtn" class="listen-hw-btn">
         <span class="listen-led"></span>
-        <span>🎙 Слушать</span>
+        <span>🎙 <span class="listen-label">Слушать</span></span>
         <span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>
       </button>
       <button type="button" class="profile-chip team-only desktop-secondary" id="profileChipBtn" title="Быстрая смена имени, роли и PIN">👤 Оператор</button>
@@ -757,6 +828,10 @@
 
   <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] -->
   <div class="tools-drawer" id="toolsDrawer">
+    <div class="mobile-tools-status">
+      <span class="progress-pill" id="mobileProgressPill">Q001 / 203</span>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
+    </div>
     <div class="seg-switch" title="Переключение: 1 телефон/ПК (Solo) или Команда на нескольких устройствах">
       <button class="seg-btn" id="btnModeSolo">Solo</button>
       <button class="seg-btn active" id="btnModeTeam">Team</button>
@@ -764,8 +839,10 @@
     <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
     <span class="mode-badge badge-soft" id="versionBadge">v1</span>
     <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge">Слушатель: —</span>
-    <button id="unlockAudioBtn" class="warn" title="Включает звук уведомлений + Wake Lock">🔊 Эфир</button>
-    <button id="silentToggleBtn" title="Автозвук в гарнитуру или тихий режим">🎧</button>
+    <button id="profileToolsBtn" class="team-only">👤 Ник и роль</button>
+    <button id="undoToolsBtn" title="Откатить последний перескок (Ctrl+Z)" disabled>↩ Откат</button>
+    <button id="unlockAudioBtn" title="Удерживать экран включённым во время шоу">☀️ Не гасить экран</button>
+    <button id="silentToggleBtn" title="Тихий режим без звуковых сигналов (рекомендуется для площадки)">🔕 Тихий режим</button>
     <button id="audioRackBtn">🎛 Пульт</button>
     <button id="soundcheckToolsBtn">🧪 Саундчек</button>
     <button id="calibrateNoiseBtn">🎚 Шум (3с)</button>
@@ -773,7 +850,7 @@
     <button id="scriptBtn">📄 Сценарий</button>
     <button id="eventsBtn">📁 События / PIN</button>
     <button id="settingsBtn">⚙️ Облако</button>
-    <button id="shareToolsBtn" class="team-only">🔗 Ссылка / QR</button>
+    <button id="shareToolsBtn" class="team-only">🔗 Команда / QR</button>
     <div class="font-scale-group" title="Размер шрифта сценария">
       <button type="button" id="fontDecBtn">A−</button>
       <span id="fontScaleVal">15.5px</span>
@@ -832,7 +909,6 @@
         <div class="script-header-tools">
           <button id="stagesRailToggleBtn" class="stages-toggle-btn" title="Список этапов">☰ Этапы</button>
           <button id="scriptSearchToggleBtn" title="Поиск по сценарию">🔍</button>
-          <button id="blocksToggleBtn">☰ Блоки</button>
         </div>
       </div>
 
@@ -841,7 +917,6 @@
         <button id="scriptSearchClearBtn" title="Очистить поиск">✕</button>
       </div>
 
-      <div class="blocks-drawer" id="blocksDrawer"></div>
       <div class="script-scroll" id="scriptContainer"></div>
       <button type="button" class="jump-back-active-btn" id="jumpBackActiveBtn">↓ К активной строке</button>
     </section>
@@ -850,7 +925,7 @@
     <section class="panel team-only" id="sidePanel">
       <div class="panel-header">
         <div class="side-tabs">
-          <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;">📻 Рация</button>
+          <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;">💬 Рация <span class="tab-badge" id="tabWalkieBadge">0</span></button>
           <button id="tabCuesBtn" style="font-size:12px;padding:5px 10px;">⚡ Метки</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
@@ -866,17 +941,52 @@
         </div>
       </div>
       <div class="feed-scroll" id="sideFeed"></div>
+      <div class="intercom-composer" id="intercomComposer">
+        <div class="quick-chips-row" id="quickChipsRow">
+          <button type="button" class="quick-chip-btn" data-quick-msg="Готов ✓">Готов ✓</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Пауза 10 сек">Пауза 10с</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Выход на сцену!">Выход!</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Тише зал / микрофон">Тише</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Внимание на сцену!">Внимание!</button>
+        </div>
+        <div class="intercom-row-meta">
+          <select id="pttTargetSelect" style="flex:1;min-height:36px;padding:4px 8px;font-size:12px;">
+            <option value="ALL">Кому: Всем</option>
+            <option value="SOUND">Кому: Звук</option>
+            <option value="LIGHT">Кому: Свет</option>
+            <option value="VIDEO">Кому: Видео / LED</option>
+            <option value="BACKSTAGE">Кому: Закулисье</option>
+            <option value="DIRECTOR">Кому: Режиссёр</option>
+          </select>
+          <button id="urgentToggleBtn" style="min-height:36px;padding:4px 10px;font-size:12px;" title="Пометить команду как СРОЧНУЮ">⚡ Срочно</button>
+        </div>
+        <div class="intercom-row-input">
+          <button id="pttBtn" class="ptt-btn" title="Нажмите, чтобы надиктовать голосом в текст (или R)">🎙 Надиктовать</button>
+          <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Напишите или надиктуйте..." />
+          <button id="sendTextBtn" class="primary" style="min-height:38px;padding:6px 12px;">Отпр.</button>
+        </div>
+      </div>
     </section>
   </main>
 
+  <!-- SILENT INCOMING INTERCOM ALERT -->
+  <div class="incoming-msg-alert" id="incomingMsgAlert" role="status" aria-live="polite">
+    <div class="incoming-msg-body">
+      <div class="incoming-msg-head" id="incomingMsgHead">Режиссёр → Всем</div>
+      <div class="incoming-msg-text" id="incomingMsgText">Текст команды</div>
+    </div>
+    <button type="button" class="primary" id="incomingMsgAckBtn" style="min-height:36px;padding:6px 12px;flex-shrink:0;">Понял ✓</button>
+  </div>
+
   <!-- MOBILE BOTTOM TABS -->
   <nav class="mobile-tab-bar team-only" id="mobileTabBar">
-    <button id="mobTabScript" class="active-pill">📄 Сценарий</button>
-    <button id="mobTabCues">⚡ Метки</button>
-    <button id="mobTabWalkie">📻 Рация</button>
+    <button id="mobTabScript" class="active-pill">Сценарий</button>
+    <button id="mobTabCues">Метки</button>
+    <button id="mobTabWalkie">Рация <span class="tab-badge" id="walkieUnreadBadge">0</span></button>
+    <button id="mobTabCrew">Команда <span class="tab-badge muted visible" id="crewCountBadge">1</span></button>
   </nav>
 
-  <!-- BOTTOM DOCK -->
+  <!-- BOTTOM DOCK (DIRECTOR TRANSPORT ONLY) -->
   <footer class="dock">
     <div class="override-group">
       <button id="prevLineBtn" title="Назад на 1 строку (↑)">←</button>
@@ -886,28 +996,8 @@
       <button id="stopAiBtn" class="danger-solid" title="Жёсткий стоп ИИ (Esc)">СТОП</button>
     </div>
 
-    <div class="ptt-group team-only">
-      <div class="ptt-main-row">
-        <button id="pttBtn" class="ptt-btn" title="Удерживайте для записи голоса (или R, до 20 сек)">🎙 Зажми · Говорить</button>
-        <select id="pttTargetSelect" style="max-width:120px;">
-          <option value="ALL">Всем</option>
-          <option value="SOUND">Звук</option>
-          <option value="LIGHT">Свет</option>
-          <option value="VIDEO">Видео / LED</option>
-          <option value="BACKSTAGE">Закулисье</option>
-          <option value="DIRECTOR">Режиссёр</option>
-        </select>
-        <button id="urgentToggleBtn" title="Пометить команду как СРОЧНУЮ">⚡</button>
-        <button id="toggleMsgInputBtn" class="mobile-only-btn" title="Написать текстовую команду">💬</button>
-      </div>
-      <div class="quick-msg-row" id="quickMsgRow">
-        <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Команда в эфир..." />
-        <button id="sendTextBtn">Отпр.</button>
-      </div>
-    </div>
-
     <div style="display:flex;align-items:center;gap:6px;">
-      <button id="shareTeamBtn" class="team-only desktop-secondary" title="Ссылка и PIN для телефонов команды">🔗 Ссылка</button>
+      <button id="shareTeamBtn" class="team-only desktop-secondary" title="Команда в сети, QR и права доступа">👥 Команда / QR</button>
     </div>
   </footer>
 </div>
@@ -1063,12 +1153,19 @@
   </div>
 </div>
 
-<!-- MODAL: SHARE LINK -->
+<!-- MODAL: SHARE LINK & CREW ROSTER -->
 <div class="modal-backdrop" id="shareModal">
   <div class="modal">
-    <h3>🔗 Ссылка для подключения команды</h3>
-    <div class="callout">
-      Новые устройства по ссылке открываются в безопасном режиме <b>«Просмотр»</b> и сразу выбирают своё имя и цех. Помреж может разрешить управление через <b>🛡</b>.
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="margin:0;">👥 Команда в сети, QR и права</h3>
+      <button type="button" id="openProfileFromShareBtn" style="font-size:12px;padding:5px 10px;">✏️ Мой ник и цех</button>
+    </div>
+    <div class="callout" id="syncStatusInfo">
+      Главный пульт (режиссёр) собирает звук со сцены и автоматически прокручивает сценарий на всех подключённых устройствах в реальном времени.
+    </div>
+    <div class="field" style="margin-bottom:8px;">
+      <label>Подключённые участники (<span id="rosterCountLabel">1</span>)</label>
+      <div class="roster-list" id="crewRosterList"></div>
     </div>
     <div class="grid-2">
       <div class="field">
@@ -1080,16 +1177,16 @@
         <input type="text" id="sharePinDisplay" readonly />
       </div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
+    <label id="shareKeyToggleWrap" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
       <input type="checkbox" id="shareIncludeAccessKey" style="width:auto;" />
-      Вшить ACCESS_KEY Worker в ссылку (удобно для своей команды, чтобы не вводить вручную)
+      Вшить ACCESS_KEY Worker в ссылку (для своей команды)
     </label>
     <div class="field">
-      <label>Готовая ссылка</label>
+      <label>Ссылка для быстрого входа</label>
       <input type="text" id="shareUrlBox" readonly />
     </div>
     <div id="shareQrWrap" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0;">
-      <img id="shareQrImg" alt="QR-код комнаты" width="180" height="180" style="border-radius:12px;background:#fff;padding:6px;display:none;" />
+      <img id="shareQrImg" alt="QR-код комнаты" width="190" height="190" style="border-radius:12px;background:#fff;padding:8px;display:none;" />
       <div id="shareQrFallback" class="hint" style="display:none;">QR-код доступен при наличии интернета</div>
     </div>
     <div class="modal-footer">
@@ -1101,38 +1198,36 @@
 
 <!-- MODAL: ONBOARDING (JOIN VIA LINK) -->
 <div class="modal-backdrop" id="onboardingModal">
-  <div class="modal">
-    <h3>👋 Подключение к концерту</h3>
-    <div class="callout" id="onbRoomBanner">Вы подключаетесь к комнате <b>STG101</b>. Укажите ваше имя и цех — сценарий автоматически отфильтруется под ваши задачи.</div>
-    <div class="grid-2">
-      <div class="field">
-        <label>Ваше имя / позиция</label>
-        <input type="text" id="onbUserName" placeholder="Например: Алексей (Свет)" />
-      </div>
-      <div class="field">
-        <label>Ваш цех / роль</label>
-        <select id="onbRole">
-          <option value="SOUND">Звук (просмотр)</option>
-          <option value="LIGHT">Свет (просмотр)</option>
-          <option value="VIDEO">Видео / LED (просмотр)</option>
-          <option value="BACKSTAGE">Закулисье (просмотр)</option>
-          <option value="ALL" selected>Наблюдатель (все цеха)</option>
-          <option value="DIRECTOR">Режиссёр / Помреж (управление)</option>
-        </select>
-      </div>
+  <div class="modal modal-sm">
+    <h3>👋 Вход в команду</h3>
+    <div class="callout" id="onbRoomBanner">Комната <b>STG101</b>. Укажите ваш никнейм и цех — сценарий будет автоматически прокручиваться за режиссёром (режим просмотра).</div>
+    <div class="field">
+      <label>Ваш никнейм / позиция</label>
+      <input type="text" id="onbUserName" placeholder="Например: Алексей" />
     </div>
-    <div class="grid-2">
-      <div class="field" id="onbPinField">
-        <label>PIN комнаты (если задан)</label>
-        <input type="text" id="onbRoomPin" placeholder="Например: 4821" />
-      </div>
-      <div class="field" id="onbKeyField">
-        <label>ACCESS_KEY Worker (если требуется для рации/ИИ)</label>
+    <div class="field">
+      <label>Ваш цех / группа</label>
+      <select id="onbRole">
+        <option value="SOUND">Звук (просмотр)</option>
+        <option value="LIGHT">Свет (просмотр)</option>
+        <option value="VIDEO">Видео / LED (просмотр)</option>
+        <option value="BACKSTAGE">Закулисье (просмотр)</option>
+        <option value="ALL" selected>Наблюдатель (все цеха)</option>
+        <option value="DIRECTOR">Режиссёр / Помреж (управление)</option>
+      </select>
+    </div>
+    <div class="field" id="onbPinField">
+      <label>PIN комнаты (если задан)</label>
+      <input type="text" id="onbRoomPin" placeholder="Например: 4821" />
+    </div>
+    <details id="onbKeyField" style="margin-bottom:8px;">
+      <summary style="font-size:12px;color:var(--text-dim);cursor:pointer;">Дополнительно: ACCESS_KEY Worker</summary>
+      <div class="field" style="margin-top:6px;margin-bottom:0;">
         <input type="password" id="onbAccessKey" placeholder="Опционально" />
       </div>
-    </div>
+    </details>
     <div class="modal-footer">
-      <button class="primary" id="onbConfirmBtn">Войти в эфир</button>
+      <button class="primary" id="onbConfirmBtn" style="width:100%;">Войти в эфир</button>
     </div>
   </div>
 </div>
@@ -3775,7 +3870,8 @@
     recoverSec: 45,
     autoThreshold: 0.72,
     tgAlerts: true,
-    silentMode: false,
+    silentMode: true,
+    v4SilentMigrated: true,
     fontScale: 15.5,
   };
 
@@ -3802,13 +3898,19 @@
   function loadCfg() {
     try {
       const parsed = JSON.parse(localStorage.getItem(LS_CFG_KEY) || '{}');
-      return {
+      const res = {
         ...DEFAULT_CFG,
         ...parsed,
         onboardedRooms: parsed.onboardedRooms || {},
         roomPins: parsed.roomPins || {},
         fontScale: Number(parsed.fontScale) || 15.5,
       };
+      if (!parsed.v4SilentMigrated) {
+        res.silentMode = true;
+        res.v4SilentMigrated = true;
+        safeLsSet(LS_CFG_KEY, JSON.stringify(res));
+      }
+      return res;
     } catch { return { ...DEFAULT_CFG }; }
   }
   function saveCfg() { safeLsSet(LS_CFG_KEY, JSON.stringify(cfg)); }
@@ -3953,12 +4055,21 @@
 
   let peerInstance = null;
   let peerConns = new Map();
+  let peerProfiles = new Map();
   let peerHostConn = null;
   let peerRetryTimer = null;
+  let peerStatus = 'idle'; // idle | connecting | host | connected | waiting_host | offline
   let isPeerConnected = false;
   let isPeerHost = false;
   let onlinePeersCount = 1;
   let supaPresenceCount = 1;
+  let onlineRoster = [];
+  const myJoinedAt = Date.now();
+  let unreadWalkieCount = 0;
+  let incomingAlertTimer = null;
+  let dictationActive = false;
+  let dictationRec = null;
+  let dictationPausedStageSr = false;
   let recognition = null;
   let srFailCount = 0;
   let srLastStartTs = 0;
@@ -4061,7 +4172,7 @@
 
   function playTone(type = 'standby') {
     if (cfg.silentMode) {
-      if (navigator.vibrate) navigator.vibrate(type === 'urgent' ? [220, 90, 220, 90, 280] : [110, 60, 110]);
+      if (type === 'urgent' && navigator.vibrate) navigator.vibrate([160, 80, 160]);
       return;
     }
     try {
@@ -4102,17 +4213,16 @@
 
   async function unlockAudioAndWake() {
     try {
-      await ensureAudioCtxRunning();
-      walkiePlayer.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-      await walkiePlayer.play().catch(() => {});
-      walkiePlayer.pause();
-      playTone('standby');
       if (!wakeLock) wakeLock = await requestWakeLockSafe();
-      el('unlockAudioBtn').className = 'success';
-      el('unlockAudioBtn').textContent = wakeLock ? '🟢 Эфир + Экран' : '🟢 Эфир ВКЛ';
-      toast('Звук, iOS-плеер и защита от засыпания экрана включены.');
+      if (!cfg.silentMode) {
+        await ensureAudioCtxRunning();
+        playTone('standby');
+      }
+      el('unlockAudioBtn').className = wakeLock ? 'success' : '';
+      el('unlockAudioBtn').textContent = wakeLock ? '☀️ Экран не гаснет' : '☀️ Не гасить экран';
+      toast(wakeLock ? 'Экран удерживается включённым (без звука).' : 'Удержание экрана не поддерживается этим браузером.');
     } catch (e) {
-      toast('Ошибка активации аудио: ' + e.message);
+      toast('Ошибка удержания экрана: ' + e.message);
     }
   }
 
@@ -4199,6 +4309,36 @@
   unlockBtn.addEventListener('pointerleave', cancelPocketHold);
   unlockBtn.addEventListener('pointercancel', cancelPocketHold);
 
+  function detectDeviceLabel() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone/i.test(ua)) return 'iPhone';
+    if (/iPad|Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return 'iPad';
+    if (/Android/i.test(ua)) return 'Android';
+    if (/Macintosh|Mac OS/i.test(ua)) return 'Mac';
+    if (/Windows/i.test(ua)) return 'Windows';
+    return 'Web';
+  }
+
+  function getMyProfileEntry() {
+    return {
+      cid: CLIENT_ID,
+      name: (cfg.userName || 'Участник').trim(),
+      role: cfg.role || 'ALL',
+      device: detectDeviceLabel(),
+      canControl: canControlShow(),
+      isHost: isPeerHost,
+      isListening: isListening,
+      joinedAt: myJoinedAt,
+    };
+  }
+
+  function updateCrewCountBadges() {
+    const count = Math.max(1, onlineRoster.length || (isCloudOnline ? supaPresenceCount : onlinePeersCount) || 1);
+    if (el('crewCountBadge')) el('crewCountBadge').textContent = String(count);
+    if (el('rosterCountLabel')) el('rosterCountLabel').textContent = String(count);
+    if (el('shareModal') && el('shareModal').classList.contains('open')) renderCrewRoster();
+  }
+
   function applyAppModeUI() {
     const isSolo = cfg.appMode === 'SOLO';
     document.body.classList.toggle('solo-mode', isSolo);
@@ -4206,10 +4346,21 @@
     el('btnModeTeam').classList.toggle('active', !isSolo);
     if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
     updatePermUI();
-    if (isSolo) updateConnectionUI('local', 'Solo');
-    else if (isCloudOnline) updateConnectionUI('online', `Онлайн (${supaPresenceCount})`);
-    else if (isPeerConnected) updateConnectionUI('online', `P2P (${onlinePeersCount})`);
-    else updateConnectionUI(networkOnline ? 'local' : 'offline', networkOnline ? 'Локально' : 'Офлайн');
+    if (isSolo) {
+      onlineRoster = [getMyProfileEntry()];
+      updateConnectionUI('local', 'Solo');
+    } else if (isCloudOnline) {
+      updateConnectionUI('online', `Облако · ${Math.max(1, onlineRoster.length || supaPresenceCount)}`);
+    } else if (isPeerConnected) {
+      updateConnectionUI('online', `Онлайн · ${Math.max(1, onlineRoster.length || onlinePeersCount)}`);
+    } else if (peerStatus === 'waiting_host') {
+      updateConnectionUI('connecting', 'Ждём ведущего…');
+    } else if (peerStatus === 'connecting') {
+      updateConnectionUI('connecting', 'Подключение…');
+    } else {
+      updateConnectionUI(networkOnline ? 'local' : 'offline', networkOnline ? 'Локально' : 'Офлайн');
+    }
+    updateCrewCountBadges();
   }
 
   function updatePermUI() {
@@ -4221,12 +4372,14 @@
     el('nextLineBtn').disabled = !ctrl;
     el('modeToggleBtn').disabled = !ctrl;
     el('stopAiBtn').disabled = !ctrl;
-    el('undoJumpBtn').disabled = !ctrl || !jumpHistory.length;
+    const canUndo = ctrl && jumpHistory.length > 0;
+    el('undoJumpBtn').disabled = !canUndo;
+    if (el('undoToolsBtn')) el('undoToolsBtn').disabled = !canUndo;
     el('resetCuesBtn').disabled = !ctrl;
     el('addLineQuickBtn').disabled = !ctrl;
     el('myRoleSelect').value = cfg.role;
     const roleName = DEPT_LABELS[cfg.role] || cfg.role;
-    el('profileChipBtn').textContent = `👤 ${cfg.userName || 'Оператор'} · ${roleName}`;
+    if (el('profileChipBtn')) el('profileChipBtn').textContent = `👤 ${cfg.userName || 'Оператор'} · ${roleName}`;
   }
 
   function setDeptFilter(dept) {
@@ -4478,11 +4631,78 @@
     if (peerRetryTimer) { clearTimeout(peerRetryTimer); peerRetryTimer = null; }
     peerConns.forEach((c) => { try { c.close(); } catch {} });
     peerConns.clear();
+    peerProfiles.clear();
     if (peerHostConn) { try { peerHostConn.close(); } catch {} peerHostConn = null; }
     if (peerInstance) { try { peerInstance.destroy(); } catch {} peerInstance = null; }
     isPeerConnected = false;
     isPeerHost = false;
+    peerStatus = 'idle';
     onlinePeersCount = 1;
+    onlineRoster = [getMyProfileEntry()];
+  }
+
+  function rebuildPeerRosterAndBroadcast() {
+    const map = new Map();
+    map.set(CLIENT_ID, getMyProfileEntry());
+    peerProfiles.forEach((p) => {
+      if (p && p.cid) map.set(p.cid, p);
+    });
+    onlineRoster = Array.from(map.values());
+    onlinePeersCount = Math.max(1, onlineRoster.length);
+    if (isPeerConnected) {
+      updateConnectionUI('online', `Онлайн · ${onlinePeersCount}`);
+      broadcastPeerPacket({ type: 'roster', roster: onlineRoster });
+    }
+    updateCrewCountBadges();
+  }
+
+  function broadcastMyHello() {
+    if (cfg.appMode !== 'TEAM') return;
+    const me = getMyProfileEntry();
+    if (isPeerHost) {
+      rebuildPeerRosterAndBroadcast();
+    } else if (peerHostConn && peerHostConn.open) {
+      try { peerHostConn.send({ type: 'hello', profile: me }); } catch {}
+    }
+    if (supaChannel && isCloudOnline) {
+      try { supaChannel.track(me); } catch {}
+    }
+  }
+
+  function toggleRemoteControlPerm(targetCid, nextCanControl) {
+    if (!canControlShow() || !targetCid || targetCid === CLIENT_ID) return;
+    const pkt = {
+      type: 'perm_update',
+      targetCid,
+      canControl: Boolean(nextCanControl),
+      grantedBy: cfg.userName || 'Режиссёр',
+    };
+    if (isPeerConnected) broadcastPeerPacket(pkt);
+    if (supaChannel && isCloudOnline) {
+      supaChannel.send({ type: 'broadcast', event: 'perm_update', payload: pkt }).catch(() => {});
+    }
+    peerProfiles.forEach((p, key) => {
+      if (p && p.cid === targetCid) peerProfiles.set(key, { ...p, canControl: Boolean(nextCanControl) });
+    });
+    if (isPeerHost) rebuildPeerRosterAndBroadcast();
+    else {
+      onlineRoster = onlineRoster.map((u) => (u.cid === targetCid ? { ...u, canControl: Boolean(nextCanControl) } : u));
+      updateCrewCountBadges();
+    }
+    toast(nextCanControl ? 'Права управления выданы участнику.' : 'Участник переведён в режим просмотра.');
+  }
+
+  function applyIncomingPermUpdate(pkt) {
+    if (!pkt || pkt.targetCid !== CLIENT_ID) return;
+    cfg.allowControlOverride = Boolean(pkt.canControl);
+    if (!pkt.canControl && cfg.role === 'DIRECTOR') cfg.role = 'ALL';
+    saveCfg();
+    updatePermUI();
+    renderAll();
+    broadcastMyHello();
+    toast(pkt.canControl
+      ? `Режиссёр (${pkt.grantedBy || 'Пульт'}) выдал вам права управления.`
+      : `Режиссёр (${pkt.grantedBy || 'Пульт'}) перевёл вас в режим просмотра.`, 4500);
   }
 
   function handlePeerPacket(pkt, fromConn) {
@@ -4510,78 +4730,144 @@
       if (isPeerHost && fromConn) {
         peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
       }
+    } else if (pkt.type === 'hello' && pkt.profile) {
+      if (isPeerHost && fromConn) {
+        peerProfiles.set(fromConn.peer, { ...pkt.profile, peerId: fromConn.peer });
+        rebuildPeerRosterAndBroadcast();
+      }
+    } else if (pkt.type === 'roster' && Array.isArray(pkt.roster)) {
+      onlineRoster = pkt.roster;
+      onlinePeersCount = Math.max(1, onlineRoster.length);
+      if (isPeerConnected) updateConnectionUI('online', `Онлайн · ${onlinePeersCount}`);
+      updateCrewCountBadges();
+    } else if (pkt.type === 'perm_update') {
+      applyIncomingPermUpdate(pkt);
+      if (isPeerHost && fromConn) {
+        peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
+      }
     } else if (pkt.type === 'peers_count') {
       onlinePeersCount = Math.max(1, Number(pkt.count) || 1);
-      if (isPeerConnected) updateConnectionUI('online', `P2P (${onlinePeersCount})`);
+      if (isPeerConnected) updateConnectionUI('online', `Онлайн · ${onlinePeersCount}`);
+      updateCrewCountBadges();
     }
+  }
+
+  async function waitForPeerLib(maxMs = 4500) {
+    const start = Date.now();
+    while (!window.Peer && Date.now() - start < maxMs) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return Boolean(window.Peer);
   }
 
   function startPeerSync() {
     cleanupPeerSync();
-    if (cfg.appMode !== 'TEAM' || !window.Peer || !networkOnline) return;
+    if (cfg.appMode !== 'TEAM' || !window.Peer || !networkOnline) {
+      applyAppModeUI();
+      return;
+    }
     const pin = (state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '');
-    const hostId = `stagesync-v35-${state.code}-${pin}`;
+    const hostId = `stagesync-v4-${state.code}-${pin}`;
     const wantHost = canControlShow();
+    const peerOpts = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+        ],
+      },
+    };
+    peerStatus = 'connecting';
+    updateConnectionUI('connecting', 'Подключение…');
+
+    const scheduleRetry = (ms = 2500) => {
+      if (peerRetryTimer) clearTimeout(peerRetryTimer);
+      peerRetryTimer = setTimeout(() => {
+        if (!cfg.supabaseUrl && cfg.appMode === 'TEAM' && networkOnline) startPeerSync();
+      }, ms);
+    };
 
     const connectAsClient = () => {
       if (cfg.appMode !== 'TEAM' || cfg.supabaseUrl) return;
       isPeerHost = false;
-      const clientPeer = new window.Peer();
+      peerStatus = 'connecting';
+      const clientPeer = new window.Peer(undefined, peerOpts);
       peerInstance = clientPeer;
       clientPeer.on('open', () => {
         const conn = clientPeer.connect(hostId, { reliable: true });
         peerHostConn = conn;
         conn.on('open', () => {
           isPeerConnected = true;
-          updateConnectionUI('online', `P2P (${onlinePeersCount})`);
+          peerStatus = 'connected';
+          conn.send({ type: 'hello', profile: getMyProfileEntry() });
+          updateConnectionUI('online', `Онлайн · ${Math.max(1, onlineRoster.length || onlinePeersCount)}`);
+          updateCrewCountBadges();
           renderBanners();
         });
         conn.on('data', (pkt) => handlePeerPacket(pkt, conn));
         conn.on('close', () => {
           isPeerConnected = false;
-          updateConnectionUI('offline', 'P2P переподкл…');
-          if (peerRetryTimer) clearTimeout(peerRetryTimer);
-          peerRetryTimer = setTimeout(() => { if (!cfg.supabaseUrl && cfg.appMode === 'TEAM') startPeerSync(); }, 3000);
+          peerStatus = 'waiting_host';
+          updateConnectionUI('connecting', 'Ждём ведущего…');
+          scheduleRetry(2500);
+        });
+        conn.on('error', () => {
+          isPeerConnected = false;
+          peerStatus = 'waiting_host';
+          updateConnectionUI('connecting', 'Ждём ведущего…');
+          scheduleRetry(2500);
         });
       });
-      clientPeer.on('error', () => {
+      clientPeer.on('disconnected', () => {
+        try { clientPeer.reconnect(); } catch {}
+      });
+      clientPeer.on('error', (err) => {
         isPeerConnected = false;
-        if (peerRetryTimer) clearTimeout(peerRetryTimer);
-        peerRetryTimer = setTimeout(() => { if (!cfg.supabaseUrl && cfg.appMode === 'TEAM') startPeerSync(); }, 3000);
+        peerStatus = (err && err.type === 'peer-unavailable') ? 'waiting_host' : 'offline';
+        updateConnectionUI(peerStatus === 'waiting_host' ? 'connecting' : 'offline',
+          peerStatus === 'waiting_host' ? 'Ждём ведущего…' : 'Переподкл…');
+        scheduleRetry(2500);
       });
     };
 
     if (wantHost) {
-      const hostPeer = new window.Peer(hostId);
+      const hostPeer = new window.Peer(hostId, peerOpts);
       peerInstance = hostPeer;
       hostPeer.on('open', () => {
         isPeerHost = true;
         isPeerConnected = true;
-        onlinePeersCount = 1;
-        updateConnectionUI('online', 'P2P (1)');
+        peerStatus = 'host';
+        rebuildPeerRosterAndBroadcast();
         renderBanners();
       });
       hostPeer.on('connection', (conn) => {
         peerConns.set(conn.peer, conn);
-        const broadcastCount = () => {
-          onlinePeersCount = 1 + peerConns.size;
-          updateConnectionUI('online', `P2P (${onlinePeersCount})`);
-          broadcastPeerPacket({ type: 'peers_count', count: onlinePeersCount });
-        };
+        peerProfiles.set(conn.peer, { cid: conn.peer, name: 'Участник', role: 'ALL', device: 'Web', canControl: false, isHost: false, isListening: false, joinedAt: Date.now() });
         conn.on('open', () => {
-          broadcastCount();
+          rebuildPeerRosterAndBroadcast();
           conn.send({ type: 'room_state', payload: buildCompactRoomPayload({}, true) });
+          conn.send({ type: 'roster', roster: onlineRoster });
         });
         conn.on('data', (pkt) => handlePeerPacket(pkt, conn));
         conn.on('close', () => {
           peerConns.delete(conn.peer);
-          broadcastCount();
+          peerProfiles.delete(conn.peer);
+          rebuildPeerRosterAndBroadcast();
         });
+      });
+      hostPeer.on('disconnected', () => {
+        try { hostPeer.reconnect(); } catch {}
       });
       hostPeer.on('error', (err) => {
         if (err && err.type === 'unavailable-id') {
           try { hostPeer.destroy(); } catch {}
           connectAsClient();
+        } else {
+          isPeerConnected = false;
+          peerStatus = 'offline';
+          updateConnectionUI('offline', 'Переподкл…');
+          scheduleRetry(3000);
         }
       });
     } else {
@@ -4708,11 +4994,18 @@
           .on('presence', { event: 'sync' }, () => {
             try {
               const pState = supaChannel.presenceState();
-              supaPresenceCount = Math.max(1, Object.keys(pState || {}).length);
-              if (isCloudOnline) updateConnectionUI('online', `Онлайн (${supaPresenceCount})`);
+              const list = [];
+              Object.values(pState || {}).forEach((arr) => {
+                if (Array.isArray(arr) && arr[0]) list.push(arr[0]);
+              });
+              if (list.length) onlineRoster = list;
+              supaPresenceCount = Math.max(1, onlineRoster.length || Object.keys(pState || {}).length);
+              if (isCloudOnline) updateConnectionUI('online', `Облако · ${supaPresenceCount}`);
+              updateCrewCountBadges();
             } catch {}
           })
           .on('broadcast', { event: 'room_state' }, ({ payload }) => applyRemoteRoomState(payload, 'cloud'))
+          .on('broadcast', { event: 'perm_update' }, ({ payload }) => applyIncomingPermUpdate(payload))
           .on('broadcast', { event: 'lease' }, ({ payload }) => {
             if (!payload) return;
             if (isListening && payload.listener_id && payload.listener_id !== CLIENT_ID && Number(payload.listener_lease_until) > Date.now()) {
@@ -4738,8 +5031,9 @@
           .subscribe(async (status) => {
             if (status === 'SUBSCRIBED') {
               isCloudOnline = true;
-              try { await supaChannel.track({ cid: CLIENT_ID, name: cfg.userName || cfg.role, role: cfg.role }); } catch {}
-              updateConnectionUI('online', `Онлайн (${supaPresenceCount})`);
+              try { await supaChannel.track(getMyProfileEntry()); } catch {}
+              updateConnectionUI('online', `Облако · ${Math.max(1, onlineRoster.length || supaPresenceCount)}`);
+              updateCrewCountBadges();
               flushOfflineQueue();
               renderBanners();
             } else if (status === 'CLOSED' || status === 'TIMED_OUT' || status === 'CHANNEL_ERROR') {
@@ -4760,9 +5054,7 @@
 
     isCloudOnline = false;
     if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && networkOnline) {
-      if (!window.Peer) {
-        await new Promise((r) => setTimeout(r, 700));
-      }
+      await waitForPeerLib(4500);
       startPeerSync();
     }
     applyAppModeUI();
@@ -5324,7 +5616,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         state.aiCooldownUntil = 0;
         renderAll();
       }
-      if (cfg.appMode === 'TEAM') claimListenerLease();
+      if (cfg.appMode === 'TEAM') {
+        claimListenerLease();
+        broadcastMyHello();
+      }
 
       el('listenBtn').className = 'listen-hw-btn listening';
       el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 Слушаю</span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
@@ -5375,6 +5670,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
     if (processedStream) { processedStream.getTracks().forEach((t) => t.stop()); processedStream = null; }
     if (releaseLease && cfg.appMode === 'TEAM') releaseListenerLease();
+    if (cfg.appMode === 'TEAM') broadcastMyHello();
     currentVuPct = 0;
     currentDbVal = -60;
     el('listenBtn').className = 'listen-hw-btn';
@@ -6094,7 +6390,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
-  // ==================== РАЦИЯ (MEDIARECORDER + AUDIOCONTEXT / IOS SAFARI FIX) ====================
+  // ==================== ТИХАЯ РАЦИЯ (ГОЛОС -> ТЕКСТ + БЫСТРЫЕ КОМАНДЫ) ====================
 
   function pickSupportedAudioMime() {
     if (typeof MediaRecorder === 'undefined') return '';
@@ -6114,10 +6410,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function showTalkingIndicator(p) {
     if (!p || p.cid === CLIENT_ID) return;
     const b = el('talkingNowBadge');
+    if (!b) return;
     clearTimeout(talkingTimer);
     if (p.active) {
       b.style.display = 'inline-flex';
-      b.textContent = `🔴 Говорит: ${p.name}`;
+      b.textContent = `💬 Печатает/диктует: ${p.name}`;
       talkingTimer = setTimeout(() => { b.style.display = 'none'; }, 22000);
     } else {
       b.style.display = 'none';
@@ -6132,7 +6429,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   async function drainVoiceQueue() {
-    if (voicePlaying || !voiceQueue.length) return;
+    if (cfg.silentMode || voicePlaying || !voiceQueue.length) return;
     const next = voiceQueue.shift();
     voicePlaying = true;
     isPlayingWalkie = true;
@@ -6159,12 +6456,103 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       walkiePlayer.onerror = done;
       await walkiePlayer.play();
     } catch {
-      if (next.text_content) toast(`📻 ${next.sender_name}: ${next.text_content}`, 4500);
       done();
     }
   }
 
-  async function startPttRecording() {
+  function resumeStageSrAfterDictation() {
+    if (!dictationPausedStageSr) return;
+    dictationPausedStageSr = false;
+    if (isListening && cfg.recognitionEngine !== 'DIRECT_WHISPER' && recognition) {
+      try {
+        srLastStartTs = Date.now();
+        recognition.start();
+      } catch {}
+    }
+  }
+
+  function toggleVoiceDictation() {
+    if (dictationActive || (pttRecorder && pttRecorder.state === 'recording')) {
+      stopVoiceDictation(true);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      try {
+        if (isListening && recognition) {
+          dictationPausedStageSr = true;
+          try { recognition.abort(); } catch {}
+        }
+        const rec = new SR();
+        rec.lang = 'ru-RU';
+        rec.continuous = false;
+        rec.interimResults = true;
+        let finalBuf = '';
+        const baseText = el('quickMsgInput').value.trim();
+
+        dictationActive = true;
+        dictationRec = rec;
+        broadcastTalking(true);
+        el('pttBtn').classList.add('recording');
+        el('pttBtn').textContent = '🔴 Слушаю…';
+
+        rec.onresult = (ev) => {
+          let interim = '';
+          let fin = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            const t = (ev.results[i][0] && ev.results[i][0].transcript) || '';
+            if (ev.results[i].isFinal) fin += (fin ? ' ' : '') + t.trim();
+            else interim += (interim ? ' ' : '') + t.trim();
+          }
+          if (fin) finalBuf = (finalBuf ? finalBuf + ' ' : '') + fin;
+          const combined = [baseText, finalBuf, interim].filter(Boolean).join(' ').trim();
+          el('quickMsgInput').value = combined;
+        };
+
+        rec.onerror = (ev) => {
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            toast('Нет доступа к микрофону для диктовки.', 3500);
+          }
+        };
+
+        rec.onend = () => {
+          const wasActive = dictationActive;
+          dictationActive = false;
+          dictationRec = null;
+          broadcastTalking(false);
+          el('pttBtn').classList.remove('recording');
+          el('pttBtn').textContent = '🎙 Надиктовать';
+          resumeStageSrAfterDictation();
+          if (wasActive && el('quickMsgInput').value.trim()) {
+            sendTextMessage();
+          }
+        };
+
+        rec.start();
+        return;
+      } catch {}
+    }
+
+    if (cfg.workerUrl && networkOnline) {
+      startWorkerWhisperDictation();
+      return;
+    }
+
+    el('quickMsgInput').focus();
+    toast('Диктовка недоступна в этом браузере — введите текст или используйте микрофон клавиатуры.', 3800);
+  }
+
+  function stopVoiceDictation(shouldSend = true) {
+    if (dictationActive && dictationRec) {
+      if (!shouldSend) dictationActive = false;
+      try { dictationRec.stop(); } catch {}
+    }
+    if (pttRecorder && pttRecorder.state === 'recording') {
+      try { pttRecorder.stop(); } catch {}
+    }
+  }
+
+  async function startWorkerWhisperDictation() {
     if (pttRecorder && pttRecorder.state === 'recording') return;
     try {
       const stream = (micStream && cfg.audioProfile !== 'MIXER_LINE')
@@ -6175,7 +6563,6 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       pttChunks = [];
       pttStartTs = Date.now();
       pttRecorder = pttMime ? new MediaRecorder(stream, { mimeType: pttMime }) : new MediaRecorder(stream);
-
       pttRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) pttChunks.push(ev.data); };
       pttRecorder.onstop = async () => {
         clearInterval(pttTimerId);
@@ -6183,27 +6570,73 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         broadcastTalking(false);
         const dur = Date.now() - pttStartTs;
         el('pttBtn').classList.remove('recording');
-        el('pttBtn').textContent = '🎙 Зажми · Говорить';
+        el('pttBtn').textContent = '🎙 Надиктовать';
         if (ownStream) stream.getTracks().forEach((t) => t.stop());
         if (dur < 350 || !pttChunks.length) return;
         const cleanMime = (pttRecorder.mimeType || pttMime || 'audio/webm').split(';')[0];
         const blob = new Blob(pttChunks, { type: cleanMime });
-        await sendVoiceMessage(blob, dur);
+        try {
+          el('pttBtn').textContent = '⏳ Расшифровка…';
+          const stt = await workerPost('/api/transcribe', { audioBase64: await blobToBase64(blob), language: 'ru' }, 10000);
+          el('pttBtn').textContent = '🎙 Надиктовать';
+          if (stt && stt.text && stt.text.trim()) {
+            el('quickMsgInput').value = stt.text.trim();
+            await sendTextMessage();
+          } else {
+            toast('Речь не распознана — попробуйте текстом.', 3000);
+          }
+        } catch (err) {
+          el('pttBtn').textContent = '🎙 Надиктовать';
+          toast('Ошибка расшифровки: ' + err.message, 3200);
+        }
       };
       pttRecorder.start();
       broadcastTalking(true);
       el('pttBtn').classList.add('recording');
-      el('pttBtn').textContent = '🔴 0:00 · отпустите';
+      el('pttBtn').textContent = '🔴 Стоп · 0:00';
       pttTimerId = setInterval(() => {
         const sec = Math.floor((Date.now() - pttStartTs) / 1000);
-        el('pttBtn').textContent = `🔴 0:${String(sec).padStart(2, '0')} · отпустите`;
-        if (sec >= 20) stopPttRecording();
+        el('pttBtn').textContent = `🔴 Стоп · 0:${String(sec).padStart(2, '0')}`;
+        if (sec >= 15) stopVoiceDictation(true);
       }, 250);
-    } catch (e) { toast('Ошибка рации: ' + e.message); }
+    } catch (e) { toast('Ошибка микрофона: ' + e.message); }
   }
 
-  function stopPttRecording() {
-    if (pttRecorder && pttRecorder.state === 'recording') pttRecorder.stop();
+  function startPttRecording() { toggleVoiceDictation(); }
+  function stopPttRecording() { stopVoiceDictation(true); }
+
+  function updateWalkieUnreadBadges() {
+    const label = unreadWalkieCount > 99 ? '99+' : String(unreadWalkieCount);
+    const vis = unreadWalkieCount > 0;
+    if (el('walkieUnreadBadge')) {
+      el('walkieUnreadBadge').textContent = label;
+      el('walkieUnreadBadge').classList.toggle('visible', vis);
+    }
+    if (el('tabWalkieBadge')) {
+      el('tabWalkieBadge').textContent = label;
+      el('tabWalkieBadge').classList.toggle('visible', vis);
+    }
+  }
+
+  function showIncomingMsgAlert(msg) {
+    const box = el('incomingMsgAlert');
+    if (!box) return;
+    clearTimeout(incomingAlertTimer);
+    const targetLabel = DEPT_LABELS[msg.target_role] || msg.target_role;
+    const senderRoleLabel = DEPT_LABELS[msg.sender_role] || msg.sender_role;
+    el('incomingMsgHead').textContent = `${msg.priority === 'URGENT' ? '🚨 СРОЧНО · ' : ''}${msg.sender_name} (${senderRoleLabel}) → ${targetLabel}`;
+    el('incomingMsgText').textContent = msg.text_content || '';
+    box.className = 'incoming-msg-alert open' + (msg.priority === 'URGENT' ? ' urgent' : '');
+    if (msg.priority !== 'URGENT') {
+      incomingAlertTimer = setTimeout(() => {
+        box.classList.remove('open');
+      }, 9000);
+    }
+  }
+
+  function hideIncomingMsgAlert() {
+    clearTimeout(incomingAlertTimer);
+    if (el('incomingMsgAlert')) el('incomingMsgAlert').classList.remove('open');
   }
 
   async function sendVoiceMessage(blob, durationMs) {
@@ -6257,11 +6690,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     });
   }
 
-  async function sendTextMessage() {
+  async function sendTextMessage(overrideText = '') {
     const inp = el('quickMsgInput');
-    const text = inp.value.trim();
+    const text = (overrideText || inp.value).trim();
     if (!text) return;
-    inp.value = '';
+    if (!overrideText) inp.value = '';
     const priority = urgentNext ? 'URGENT' : 'NORMAL';
     urgentNext = false;
     el('urgentToggleBtn').className = '';
@@ -6351,8 +6784,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (relevant) {
         if (msg.priority === 'URGENT') { playTone('urgent'); flashScreen('urgent'); }
         else playTone('standby');
-        if (msg.kind === 'VOICE' && msg.audio_url) enqueueVoicePlayback(msg);
-        toast(`${msg.priority === 'URGENT' ? '🚨 ' : '📻 '}${msg.sender_name}: ${msg.text_content}`, 4200);
+        if (!cfg.silentMode && msg.kind === 'VOICE' && msg.audio_url) enqueueVoicePlayback(msg);
+        showIncomingMsgAlert(msg);
+
+        const isMobile = window.innerWidth <= 980;
+        const viewingWalkie = isMobile ? (mobileView === 'WALKIE') : (sideTab === 'WALKIE');
+        if (!viewingWalkie) {
+          unreadWalkieCount += 1;
+          updateWalkieUnreadBadges();
+        }
       }
     }
     renderSideFeed();
@@ -6432,7 +6872,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const st = getStageForIndex(curIdx);
     const numStr = `${String(st.stageNum).padStart(2, '0')}/${String(st.totalStages).padStart(2, '0')}`;
     const titleStr = st.headerLine ? st.headerLine.text : state.title;
-    if (el('stagePhaseTitle')) el('stagePhaseTitle').textContent = `Этап ${numStr} · ${titleStr}`;
+    if (el('stagePhaseTitle')) el('stagePhaseTitle').textContent = `${numStr} · ${titleStr}`;
   }
 
   function renderStagesRail() {
@@ -6514,7 +6954,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const totalLines = Math.max(1, state.script.length);
     const curIdx = getLineIndexById(state.currentLineId);
     const pct = Math.round(((curIdx + 1) / totalLines) * 100);
-    el('showProgressPill').textContent = `Q${String(curIdx + 1).padStart(3, '0')} / ${totalLines} · ${pct}%`;
+    const progText = `Q${String(curIdx + 1).padStart(3, '0')} / ${totalLines} · ${pct}%`;
+    el('showProgressPill').textContent = progText;
+    if (el('mobileProgressPill')) el('mobileProgressPill').textContent = progText;
 
     renderLeaseBadge();
     updatePermUI();
@@ -6527,27 +6969,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderStageRadar();
     renderStagesRail();
     renderBanners();
-    renderBlocksDrawer();
     renderScript();
     renderSideFeed();
     updatePocketOverlayContent();
-  }
-
-  function renderBlocksDrawer() {
-    const drawer = el('blocksDrawer');
-    const headers = state.script.filter((l) => l.isHeader);
-    drawer.innerHTML = '';
-    if (!headers.length) {
-      drawer.innerHTML = '<span class="hint">В сценарии нет заголовков (# Название блока).</span>';
-      return;
-    }
-    headers.forEach((h) => {
-      const btn = document.createElement('button');
-      btn.className = 'block-pill' + (state.skippedLines.includes(h.id) ? ' skipped' : '');
-      btn.textContent = `#${h.id} ${h.text.slice(0, 34)}`;
-      btn.onclick = () => jumpToLine(h.id, true);
-      drawer.appendChild(btn);
-    });
   }
 
   function formatBlockTimerStr(curLine) {
@@ -6754,11 +7178,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function renderSideFeed() {
     const feed = el('sideFeed');
+    const composer = el('intercomComposer');
+    if (composer) composer.classList.toggle('hidden', sideTab !== 'WALKIE');
     feed.innerHTML = '';
 
     if (sideTab === 'WALKIE') {
       if (!state.messages.length) {
-        feed.innerHTML = `<div class="hint" style="text-align:center;padding:24px 10px;">Канал рации пуст. Удерживайте <b>«Зажми · Говорить»</b> (или <b>R</b>). Входящие сообщения проигрываются строго по очереди, не перебивая друг друга.</div>`;
+        feed.innerHTML = `<div class="hint" style="text-align:center;padding:24px 10px;">Канал рации пуст. Нажмите <b>«🎙 Надиктовать»</b> или выберите быструю команду ниже — сообщение придёт цеху <b>текстом и без звука</b>.</div>`;
         return;
       }
       state.messages.slice(-50).reverse().forEach((m) => {
@@ -7007,16 +7433,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function buildShareUrl() {
     let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}`;
+    const pin = state.roomPin || cfg.roomPins[state.code] || '';
+    const pub = {};
+    if (pin) pub.pin = pin;
     if (cfg.supabaseUrl && cfg.supabaseAnon) {
-      const pub = {
-        supabaseUrl: cfg.supabaseUrl,
-        supabaseAnon: cfg.supabaseAnon,
-        workerUrl: cfg.workerUrl,
-        pin: state.roomPin || cfg.roomPins[state.code] || '',
-      };
-      if (el('shareIncludeAccessKey').checked && cfg.accessKey) {
-        pub.accessKey = cfg.accessKey;
-      }
+      pub.supabaseUrl = cfg.supabaseUrl;
+      pub.supabaseAnon = cfg.supabaseAnon;
+    }
+    if (cfg.workerUrl) pub.workerUrl = cfg.workerUrl;
+    if (el('shareIncludeAccessKey') && el('shareIncludeAccessKey').checked && cfg.accessKey) {
+      pub.accessKey = cfg.accessKey;
+    }
+    if (Object.keys(pub).length > 0) {
       url += `#cfg=${encodeB64Utf8(JSON.stringify(pub))}`;
     }
     return url;
@@ -7034,13 +7462,71 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     fb.style.display = 'none';
     img.style.display = 'block';
     img.onerror = () => { img.style.display = 'none'; fb.style.display = 'block'; };
-    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(url)}`;
+  }
+
+  function renderCrewRoster() {
+    const list = el('crewRosterList');
+    if (!list) return;
+    const roster = onlineRoster.length ? onlineRoster : [getMyProfileEntry()];
+    if (el('rosterCountLabel')) el('rosterCountLabel').textContent = String(roster.length);
+    list.innerHTML = '';
+
+    const amDirector = canControlShow();
+    roster.forEach((u) => {
+      const isMe = u.cid === CLIENT_ID;
+      const item = document.createElement('div');
+      item.className = 'roster-item';
+
+      const info = document.createElement('div');
+      info.className = 'roster-info';
+      const roleLabel = DEPT_LABELS[u.role] || u.role || 'Участник';
+      info.innerHTML = `
+        <div class="roster-name">
+          <span>${escapeHtml(u.name || 'Участник')}${isMe ? ' (Вы)' : ''}</span>
+          ${u.isListening ? '<span class="roster-tag mic">🎙 Микрофон</span>' : ''}
+        </div>
+        <div class="roster-sub">${escapeHtml(roleLabel)} · ${escapeHtml(u.device || 'Web')}${u.isHost ? ' · Главный пульт' : ''}</div>
+      `;
+
+      const right = document.createElement('div');
+      if (amDirector && !isMe) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = u.canControl ? 'success' : '';
+        btn.style.cssText = 'min-height:34px;padding:4px 9px;font-size:11.5px;';
+        btn.textContent = u.canControl ? '🛡 Упр.' : '🔒 Чтен.';
+        btn.title = u.canControl ? 'Нажмите, чтобы перевести в режим просмотра' : 'Нажмите, чтобы разрешить управление сценарием';
+        btn.onclick = () => toggleRemoteControlPerm(u.cid, !u.canControl);
+        right.appendChild(btn);
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'roster-tag';
+        badge.textContent = u.canControl ? '🛡 Упр.' : '🔒 Просмотр';
+        right.appendChild(badge);
+      }
+
+      item.appendChild(info);
+      item.appendChild(right);
+      list.appendChild(item);
+    });
   }
 
   function openShareModal() {
     el('shareRoomDisplay').value = state.code;
     el('sharePinDisplay').value = state.roomPin || cfg.roomPins[state.code] || '(без PIN)';
     el('shareIncludeAccessKey').checked = false;
+    if (el('shareKeyToggleWrap')) el('shareKeyToggleWrap').style.display = cfg.accessKey ? 'flex' : 'none';
+    if (el('syncStatusInfo')) {
+      if (isCloudOnline) {
+        el('syncStatusInfo').innerHTML = '<b>Облако Supabase Realtime:</b> все устройства синхронизируются в реальном времени через облако.';
+      } else if (isPeerConnected) {
+        el('syncStatusInfo').innerHTML = '<b>Прямая P2P-синхронизация (0 ₽):</b> главный пульт передаёт текст, этап и команды всем подключённым телефонам и ПК в реальном времени.';
+      } else {
+        el('syncStatusInfo').innerHTML = '<b>Ожидание подключения команды:</b> покажите QR-код или отправьте ссылку. Участники войдут в режиме просмотра.';
+      }
+    }
+    renderCrewRoster();
     const url = buildShareUrl();
     el('shareUrlBox').value = url;
     updateShareQr(url);
@@ -7087,15 +7573,19 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
     closeModal('onboardingModal');
     await connectSync();
+    broadcastMyHello();
     toast(`Вы в эфире как «${name}» (${DEPT_LABELS[role] || role}).`);
   };
 
-  el('profileChipBtn').onclick = () => {
+  function openProfileModal() {
     el('profUserName').value = cfg.userName || '';
     el('profRole').value = cfg.role || 'ALL';
     el('profRoomPin').value = state.roomPin || cfg.roomPins[state.code] || '';
     openModal('profileModal');
-  };
+  }
+  if (el('profileChipBtn')) el('profileChipBtn').onclick = openProfileModal;
+  if (el('profileToolsBtn')) el('profileToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openProfileModal(); };
+  if (el('openProfileFromShareBtn')) el('openProfileFromShareBtn').onclick = () => { closeModal('shareModal'); openProfileModal(); };
   el('saveProfileBtn').onclick = async () => {
     const name = el('profUserName').value.trim() || 'Оператор';
     const role = el('profRole').value || 'ALL';
@@ -7112,6 +7602,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     updatePermUI();
     renderAll();
     if (pinChanged && cfg.appMode === 'TEAM') await connectSync();
+    else broadcastMyHello();
     toast(`Профиль: ${name} (${DEPT_LABELS[role] || role})`);
   };
 
@@ -7126,6 +7617,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     } else {
       document.body.classList.add('mobile-view-side');
       sideTab = view === 'CUES' ? 'CUES' : 'WALKIE';
+      if (sideTab === 'WALKIE') {
+        unreadWalkieCount = 0;
+        updateWalkieUnreadBadges();
+      }
       el('tabWalkieBtn').className = sideTab === 'WALKIE' ? 'active-pill' : '';
       el('tabCuesBtn').className = sideTab === 'CUES' ? 'active-pill' : '';
       el('mobTabScript').className = '';
@@ -7137,6 +7632,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('mobTabScript').onclick = () => setMobileView('SCRIPT');
   el('mobTabCues').onclick = () => setMobileView('CUES');
   el('mobTabWalkie').onclick = () => setMobileView('WALKIE');
+  if (el('mobTabCrew')) el('mobTabCrew').onclick = () => openShareModal();
 
   el('toolsDrawerBtn').onclick = () => {
     const open = el('toolsDrawer').classList.toggle('open');
@@ -7247,14 +7743,17 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     toast('Шаблон концерта вставлен — отредактируйте и нажмите «Применить сценарий».');
   };
 
+  function updateSilentBtnUI() {
+    el('silentToggleBtn').textContent = cfg.silentMode ? '🔕 Тихий режим' : '🔔 Звук в наушник';
+    el('silentToggleBtn').className = cfg.silentMode ? 'active-pill' : 'warn';
+  }
   el('silentToggleBtn').onclick = () => {
     cfg.silentMode = !cfg.silentMode;
     saveCfg();
-    el('silentToggleBtn').textContent = cfg.silentMode ? '🔕' : '🎧';
-    el('silentToggleBtn').className = cfg.silentMode ? 'warn' : '';
+    updateSilentBtnUI();
+    toast(cfg.silentMode ? 'Тихий режим включён — все звуки отключены.' : 'Звуковые сигналы включены.');
   };
-  el('silentToggleBtn').textContent = cfg.silentMode ? '🔕' : '🎧';
-  el('silentToggleBtn').className = cfg.silentMode ? 'warn' : '';
+  updateSilentBtnUI();
 
   el('myRoleSelect').value = cfg.role;
   el('myRoleSelect').onchange = (e) => {
@@ -7264,6 +7763,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     setDeptFilter(cfg.role !== 'DIRECTOR' && cfg.role !== 'ALL' ? cfg.role : 'ALL');
     updatePermUI();
     renderAll();
+    broadcastMyHello();
     toast(`Роль: ${DEPT_LABELS[cfg.role] || cfg.role}`);
   };
   el('overridePermBtn').onclick = () => {
@@ -7314,11 +7814,6 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('addLineQuickBtn').onclick = () => {
     const created = insertNewLineAfter(state.currentLineId);
     if (created) openLineEditor(created.id);
-  };
-
-  el('blocksToggleBtn').onclick = () => {
-    el('blocksDrawer').classList.toggle('open');
-    el('blocksToggleBtn').classList.toggle('active-pill');
   };
 
   if (el('stagesRailToggleBtn')) {
@@ -7376,35 +7871,35 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     toast('Метки и снятые блоки сброшены.');
   };
 
-  el('tabWalkieBtn').onclick = () => { sideTab = 'WALKIE'; el('tabWalkieBtn').className = 'active-pill'; el('tabCuesBtn').className = ''; renderSideFeed(); };
+  el('tabWalkieBtn').onclick = () => {
+    sideTab = 'WALKIE';
+    unreadWalkieCount = 0;
+    updateWalkieUnreadBadges();
+    el('tabWalkieBtn').className = 'active-pill';
+    el('tabCuesBtn').className = '';
+    renderSideFeed();
+  };
   el('tabCuesBtn').onclick = () => { sideTab = 'CUES'; el('tabCuesBtn').className = 'active-pill'; el('tabWalkieBtn').className = ''; renderSideFeed(); };
 
   el('prevLineBtn').onclick = () => stepLine(-1);
   el('nextLineBtn').onclick = () => stepLine(1);
   el('undoJumpBtn').onclick = undoLastJump;
+  if (el('undoToolsBtn')) el('undoToolsBtn').onclick = undoLastJump;
   el('modeToggleBtn').onclick = () => setControlMode(state.controlMode === 'AI_AUTO' ? 'MANUAL_LOCK' : 'AI_AUTO');
   el('stopAiBtn').onclick = () => setControlMode(state.controlMode === 'PAUSED' ? 'MANUAL_LOCK' : 'PAUSED');
 
-  el('toggleMsgInputBtn').onclick = () => {
-    const row = el('quickMsgRow');
-    const isOpen = row.classList.toggle('open');
-    el('toggleMsgInputBtn').classList.toggle('active-pill', isOpen);
-    if (isOpen) el('quickMsgInput').focus();
-  };
-
-  const pttBtn = el('pttBtn');
-  pttBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-  pttBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    try { pttBtn.setPointerCapture(e.pointerId); } catch {}
-    startPttRecording();
-  });
-  window.addEventListener('pointerup', () => stopPttRecording());
-  pttBtn.addEventListener('pointercancel', () => stopPttRecording());
-  window.addEventListener('blur', () => stopPttRecording());
+  el('pttBtn').onclick = () => toggleVoiceDictation();
+  if (el('quickChipsRow')) {
+    el('quickChipsRow').onclick = (e) => {
+      const chip = e.target.closest('[data-quick-msg]');
+      if (!chip) return;
+      sendTextMessage(chip.dataset.quickMsg);
+    };
+  }
+  if (el('incomingMsgAckBtn')) el('incomingMsgAckBtn').onclick = hideIncomingMsgAlert;
 
   el('urgentToggleBtn').onclick = () => { urgentNext = !urgentNext; el('urgentToggleBtn').className = urgentNext ? 'danger-solid' : ''; };
-  el('sendTextBtn').onclick = sendTextMessage;
+  el('sendTextBtn').onclick = () => sendTextMessage();
   el('quickMsgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTextMessage(); });
 
   el('shareTeamBtn').onclick = openShareModal;
@@ -7616,6 +8111,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const now = new Date();
     const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     el('showClock').textContent = timeStr;
+    if (el('mobileClockInline')) el('mobileClockInline').textContent = timeStr;
     if (el('pocketOverlay').classList.contains('open')) {
       el('pocketClock').textContent = timeStr;
     }
