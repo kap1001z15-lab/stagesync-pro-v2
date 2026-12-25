@@ -1,6 +1,35 @@
 # StageSync Pro v8.0 — Word-by-Word Autonomous Concert Console (0 ₽/мес)
 
-**Живое приложение (GitHub Pages HTTPS PWA):** https://kap1001z15-lab.github.io/stagesync-pro-v2/
+[![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](LICENSE)
+[![Live PWA](https://img.shields.io/badge/Live%20PWA-GitHub%20Pages-blue.svg)](https://kap1001z15-lab.github.io/stagesync-pro-v2/)
+
+**Live App (GitHub Pages HTTPS PWA):** https://kap1001z15-lab.github.io/stagesync-pro-v2/
+
+## Overview
+
+**StageSync Pro** is an open-source, browser-based autonomous live concert and theater show-calling console, teleprompter, and crew intercom PWA. Built for live event directors and stage crews (Sound, Lighting, Video/LED, Backstage), it tracks spoken cues word-by-word in real time, adapts to noisy concert halls, sends proactive department warnings, and synchronizes across Windows, macOS, Android, and iPhone devices with zero monthly infrastructure cost.
+
+## Key Capabilities
+
+- **Word-by-Word Speech Tracking & Seamless Handoff:** Real-time speech cursor with progress bar (`.line-read-fill`), multi-hypothesis matching (`maxAlternatives = 3`), stutter collapsing, and automatic handoff boost (`+0.16` at ≥78% line completion) even during actor/host improvisations.
+- **Adaptive Hall-Noise Audio Pipeline:** Dynamic sliding-window VAD threshold (`hallFloorSamples`, 25th percentile over 12s), `HALL_MIC` / `MIXER_LINE` profiles, 400ms `AudioWorklet` pre-roll, and spectral speech/music separation.
+- **Proactive Department Cue HUD:** Sticky `GO` / `STANDBY` HUD showing estimated countdown (`~Ns`), stage name, up to 3 upcoming department cues, and exact trigger phrases.
+- **Zero-Config Multi-Device Sync & Offline QR:** Instant room sync over WSS MQTT (`paho-mqtt`) and P2P with atomic `cue_flag` acknowledgments (`ACK` / `STANDBY`), offline local SVG QR code generation (`qrcode.min.js`), and Director Master PIN protection.
+- **Silent Voice-to-Text PTT Intercom:** Hold-to-speak push-to-talk (`Shift+R` or touch) that mutes the stage tracking mic while dictating, sending clean text alerts and quick status chips to crew devices.
+- **Show Analytics & Context Learning:** Automatic event logging (`AI_ADVANCE`, `CUE_GO`, `CUE_ACK`, `IMPROV_HOLD`, etc.), KPI summary, problematic line detection, and room context alias learning.
+
+## Quick Start
+
+1. Open the live PWA directly at **https://kap1001z15-lab.github.io/stagesync-pro-v2/** (or serve the repository root locally over HTTP/HTTPS).
+2. Choose a role (**Director / Showcaller** or **Crew**), load a script or template, and share the generated QR code with your crew.
+3. *(Optional)* For persistent cloud storage, Whisper transcription, or Telegram alerts, deploy `supabase/schema.sql` and `worker/worker.js` (see deployment instructions below).
+
+## License & Contributing
+
+- Licensed under the [MIT License](LICENSE).
+- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
 
 Кроссплатформенная PWA-система для ведения живых концертов и спектаклей (Windows, macOS, Android, iPhone/iPad) с пословным автопереходом речи, адаптацией под шум зала, заблаговременными предупреждениями цехов и встроенной аналитикой мероприятия с обучением контекста.
 
@@ -118,7 +147,7 @@
 
 ---
 
-## Быстрое развёртывание (Вариант Б: закрытый GitHub + Cloudflare Pages Free)
+## Быстрое развёртывание (Вариант Б: GitHub + Cloudflare Pages Free)
 
 ### Шаг 1. Supabase Free (0 ₽)
 1. Создайте проект на [supabase.com](https://supabase.com) → **SQL Editor → New Query**.
@@ -136,7 +165,7 @@
 
 ### Шаг 3. Cloudflare Pages Free (хостинг закрытого репозитория за 0 ₽)
 1. В Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
-2. Выберите закрытый репозиторий `stagesync-pro-v2`.
+2. Выберите репозиторий `stagesync-pro-v2`.
 3. Оставьте команду сборки пустой (static site), каталог вывода: `/` (корень репозитория) → **Save and Deploy**.
 4. Откройте полученную `https://*.pages.dev` ссылку на Windows, Mac, Android или iPhone (на iOS в Safari: *Поделиться → На экран «Домой»*).
 
