@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v5.0 — Adaptive Live Stage Sync</title>
+  <title>StageSync Pro v5.5 — Live Stage Sync &amp; Silent Intercom</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script defer src="./qrcode.min.js"></script>
+  <script defer src="./paho-mqtt.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -337,6 +338,7 @@
     .panel {
       position: relative;
       background: var(--surface-1); border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
       border-radius: var(--r-lg); display: flex; flex-direction: column;
       min-height: 0; overflow: hidden;
     }
@@ -443,18 +445,19 @@
     }
     .block-pill.skipped { opacity: 0.5; text-decoration: line-through; }
 
-    .script-scroll { position: relative; flex: 1; overflow-y: auto; padding: 10px 12px 32px; scroll-behavior: smooth; }
+    .script-scroll { position: relative; flex: 1; overflow-y: auto; padding: 10px 12px 32px; }
     .line-card {
       position: relative; border: 1px solid var(--border); border-left: 3px solid transparent;
       border-radius: var(--r-md);
       padding: var(--card-pad-y) var(--card-pad-x); margin-bottom: var(--card-gap);
       max-width: var(--script-max-w); margin-left: auto; margin-right: auto;
       background: var(--surface-2);
-      cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease, opacity 0.24s ease;
     }
     .line-card:hover { background: var(--surface-3); border-color: var(--border-strong); }
-    .line-card.past { opacity: 0.68; }
-    .line-card.skipped { opacity: 0.52; border-style: dashed; border-color: rgba(255,69,58,0.42); }
+    .line-card.past { opacity: 0.58; }
+    .line-card.skipped { opacity: 0.45; border-style: dashed; border-color: rgba(255,69,58,0.42); }
     .line-card.skipped .line-text { text-decoration: line-through; }
     .line-card.section-header {
       margin-top: 14px;
@@ -466,17 +469,32 @@
     .line-card.section-GAME { border-color: var(--border-strong); border-left-color: var(--text-dim); }
     .line-card.active {
       opacity: 1;
-      background: #132119;
-      border-color: rgba(34,197,94,0.52);
-      border-left: 3px solid var(--green);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      background: linear-gradient(180deg, rgba(34,197,94,0.14) 0%, rgba(19,33,25,0.95) 100%);
+      border-color: rgba(34,197,94,0.58);
+      border-left: 4px solid var(--green);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(34,197,94,0.16);
     }
     .line-card.active.mode-lock {
-      background: #211b12;
-      border-color: rgba(245,158,11,0.55);
-      border-left: 3px solid var(--amber);
+      background: linear-gradient(180deg, rgba(245,158,11,0.14) 0%, rgba(33,27,18,0.95) 100%);
+      border-color: rgba(245,158,11,0.58);
+      border-left: 4px solid var(--amber);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
     }
-    .line-card.next-preview { opacity: 0.96; border-color: rgba(59,130,246,0.38); }
+    .line-card.next-preview { opacity: 0.96; border-color: rgba(59,130,246,0.42); }
+    .now-live-pill {
+      display: none; align-items: center; gap: 4px;
+      font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: 0.05em;
+      padding: 2px 6px; border-radius: 5px;
+      background: rgba(34,197,94,0.2); border: 1px solid rgba(34,197,94,0.5); color: #86efac;
+    }
+    .line-card.active .now-live-pill { display: inline-flex; }
+    .line-card.active.mode-lock .now-live-pill {
+      background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.5); color: #fde68a;
+    }
+    body.is-listening .line-card.active .now-live-pill::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+      animation: pulseRec 1.2s infinite;
+    }
 
     .line-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
     .line-left-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1008,8 +1026,8 @@
           <button id="urgentToggleBtn" style="min-height:36px;padding:4px 10px;font-size:12px;" title="Пометить команду как СРОЧНУЮ">⚡ Срочно</button>
         </div>
         <div class="intercom-row-input">
-          <button id="pttBtn" class="ptt-btn" title="Нажмите, чтобы надиктовать голосом в текст (или R)">🎙 Надиктовать</button>
-          <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Напишите или надиктуйте..." />
+          <button id="pttBtn" class="ptt-btn" title="Удерживайте, пока говорите, и отпустите для отправки текста (или клавиша R)">🎙 Держи и говори</button>
+          <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Напишите или зажмите кнопку…" />
           <button id="sendTextBtn" class="primary" style="min-height:38px;padding:6px 12px;">Отпр.</button>
         </div>
       </div>
@@ -4137,6 +4155,7 @@
   let cfg = loadCfg();
   const params = new URLSearchParams(window.location.search);
   const hadRoomParam = params.has('room');
+  const urlPinParam = params.has('pin') ? (params.get('pin') || '').trim() : null;
   let joinedViaShareLink = false;
   let sharedPinFromHash = '';
 
@@ -4159,8 +4178,13 @@
   if (params.get('mode') === 'solo') { cfg.appMode = 'SOLO'; saveCfg(); }
 
   let roomCode = (params.get('room') || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  if (sharedPinFromHash) {
-    cfg.roomPins[roomCode] = sharedPinFromHash;
+  const effectiveUrlPin = sharedPinFromHash || (urlPinParam !== null ? urlPinParam : '');
+  if (effectiveUrlPin) {
+    cfg.roomPins[roomCode] = effectiveUrlPin;
+    sharedPinFromHash = effectiveUrlPin;
+    saveCfg();
+  } else if (urlPinParam === '' && (hadRoomParam || joinedViaShareLink)) {
+    delete cfg.roomPins[roomCode];
     saveCfg();
   }
   if ((joinedViaShareLink || hadRoomParam) && !cfg.onboardedRooms[roomCode]) {
@@ -4242,6 +4266,29 @@
   let onlinePeersCount = 1;
   let supaPresenceCount = 1;
   let onlineRoster = [];
+
+  const MQTT_BROKERS = [
+    { host: 'broker.emqx.io', port: 8084, path: '/mqtt', useSSL: true, label: 'EMQX' },
+    { host: 'broker.hivemq.com', port: 8884, path: '/mqtt', useSSL: true, label: 'HiveMQ' },
+    { host: 'test.mosquitto.org', port: 8081, path: '/mqtt', useSSL: true, label: 'Mosquitto' },
+  ];
+  let mqttClient = null;
+  let mqttBrokerIdx = 0;
+  let mqttConnected = false;
+  let mqttConnecting = false;
+  let mqttRetryTimer = null;
+  let mqttTopicBase = '';
+  let mqttRoomSig = '';
+  const mqttPresenceMap = new Map();
+
+  let renderedScriptSig = '';
+  let scrollAnimRaf = null;
+  let isIntercomDictating = false;
+  let pttHolding = false;
+  let pttHoldStartTs = 0;
+  let pttAccumulatedFinal = '';
+  let pttLastInterim = '';
+  let pttStopFlushTimer = null;
   const myJoinedAt = Date.now();
   let unreadWalkieCount = 0;
   let incomingAlertTimer = null;
@@ -4501,7 +4548,12 @@
       if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
         audioCtx.resume().catch(() => {});
       }
-      if (cfg.appMode === 'TEAM' && isCloudOnline) pullLatestRoomFromCloud();
+      if (cfg.appMode === 'TEAM') {
+        if (isCloudOnline) pullLatestRoomFromCloud();
+        else if (!cfg.supabaseUrl && networkOnline && (!mqttClient || !mqttConnected)) {
+          startMqttRelaySync();
+        }
+      }
     }
   });
 
@@ -4618,6 +4670,10 @@
       updateConnectionUI('local', 'Solo');
     } else if (isCloudOnline) {
       updateConnectionUI('online', `Облако · ${Math.max(1, onlineRoster.length || supaPresenceCount)}`);
+    } else if (mqttConnected) {
+      updateConnectionUI('online', `Онлайн · ${Math.max(1, onlineRoster.length || onlinePeersCount)}`);
+    } else if (mqttConnecting) {
+      updateConnectionUI('connecting', 'Подключение…');
     } else if (isPeerConnected) {
       updateConnectionUI('online', `Онлайн · ${Math.max(1, onlineRoster.length || onlinePeersCount)}`);
     } else if (peerStatus === 'waiting_host') {
@@ -4686,8 +4742,10 @@
 
   function applyRemoteRoomState(row, source = 'cloud') {
     if (!row) return;
+    if (row.sender_cid && row.sender_cid === CLIENT_ID && source !== 'init') return;
     const incomingVer = Number(row.state_version ?? row.stateVersion ?? 0);
-    if (incomingVer && incomingVer < state.stateVersion && source !== 'init') return;
+    const forceAccept = Boolean(row._forceSync) || !canControlShow();
+    if (!forceAccept && incomingVer && incomingVer < state.stateVersion && source !== 'init') return;
 
     const incomingListener = row.listener_id ?? row.listenerId ?? '';
     const incomingLease = Number(row.listener_lease_until ?? row.listenerLeaseUntil ?? 0);
@@ -4732,6 +4790,7 @@
 
   function buildCompactRoomPayload(patch = {}, includeScript = false) {
     const payload = {
+      sender_cid: CLIENT_ID,
       code: state.code,
       room_pin: state.roomPin || '',
       director_pin: state.directorPin || '',
@@ -4775,6 +4834,17 @@
     if (bcChannel) bcChannel.postMessage({ type: 'room_state', payload });
     if (cfg.appMode === 'SOLO') return;
 
+    if (mqttConnected && mqttTopicBase) {
+      mqttPublish(`${mqttTopicBase}/state`, payload, true);
+      if (includeScript) {
+        mqttPublish(`${mqttTopicBase}/script`, {
+          sender_cid: CLIENT_ID,
+          state_version: state.stateVersion,
+          title: state.title,
+          script_json: state.script,
+        }, true);
+      }
+    }
     if (isPeerConnected) {
       broadcastPeerPacket({ type: 'room_state', payload });
     }
@@ -4802,6 +4872,7 @@
     persistLocalSnapshot();
     if (bcChannel) bcChannel.postMessage({ type: 'lease', payload: leasePatch });
     if (cfg.appMode === 'SOLO') return;
+    if (mqttConnected && mqttTopicBase) mqttPublish(`${mqttTopicBase}/evt`, { type: 'lease', sender_cid: CLIENT_ID, payload: leasePatch }, false);
     if (isPeerConnected) broadcastPeerPacket({ type: 'lease', payload: leasePatch });
 
     if (supaChannel && isCloudOnline) {
@@ -4929,6 +5000,11 @@
   function broadcastMyHello() {
     if (cfg.appMode !== 'TEAM') return;
     const me = getMyProfileEntry();
+    if (mqttConnected && mqttTopicBase) {
+      mqttPresenceMap.set(CLIENT_ID, me);
+      mqttPublish(`${mqttTopicBase}/p/${CLIENT_ID}`, me, true);
+      rebuildMqttRoster();
+    }
     if (isPeerHost) {
       rebuildPeerRosterAndBroadcast();
     } else if (peerHostConn && peerHostConn.open) {
@@ -4943,13 +5019,19 @@
     if (!canControlShow() || !targetCid || targetCid === CLIENT_ID) return;
     const pkt = {
       type: 'perm_update',
+      sender_cid: CLIENT_ID,
       targetCid,
       canControl: Boolean(nextCanControl),
       grantedBy: cfg.userName || 'Режиссёр',
     };
+    if (mqttConnected && mqttTopicBase) mqttPublish(`${mqttTopicBase}/evt`, pkt, false);
     if (isPeerConnected) broadcastPeerPacket(pkt);
     if (supaChannel && isCloudOnline) {
       supaChannel.send({ type: 'broadcast', event: 'perm_update', payload: pkt }).catch(() => {});
+    }
+    if (mqttPresenceMap.has(targetCid)) {
+      mqttPresenceMap.set(targetCid, { ...mqttPresenceMap.get(targetCid), canControl: Boolean(nextCanControl) });
+      rebuildMqttRoster();
     }
     peerProfiles.forEach((p, key) => {
       if (p && p.cid === targetCid) peerProfiles.set(key, { ...p, canControl: Boolean(nextCanControl) });
@@ -5150,8 +5232,203 @@
     }
   }
 
+  function computeRoomTopicBase(code, pin) {
+    const str = `stagesync-v55:${code}:${pin || '0000'}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= (c + i * 31);
+      h2 = Math.imul(h2, 0x01000193);
+    }
+    return `sspro55/${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+  }
+
+  function cleanupMqttSync() {
+    if (mqttRetryTimer) { clearTimeout(mqttRetryTimer); mqttRetryTimer = null; }
+    mqttConnected = false;
+    mqttConnecting = false;
+    mqttPresenceMap.clear();
+    if (mqttClient) {
+      try {
+        if (mqttClient.isConnected() && mqttTopicBase) {
+          const bye = new window.Paho.MQTT.Message('');
+          bye.destinationName = `${mqttTopicBase}/p/${CLIENT_ID}`;
+          bye.retained = true;
+          mqttClient.send(bye);
+        }
+      } catch {}
+      try { mqttClient.disconnect(); } catch {}
+      mqttClient = null;
+    }
+  }
+
+  function mqttPublish(topic, payloadObj, retained = false) {
+    if (!mqttClient || !mqttConnected || !window.Paho || !window.Paho.MQTT) return;
+    try {
+      const str = typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj);
+      const msg = new window.Paho.MQTT.Message(str);
+      msg.destinationName = topic;
+      msg.qos = 0;
+      msg.retained = Boolean(retained);
+      mqttClient.send(msg);
+    } catch {}
+  }
+
+  function rebuildMqttRoster() {
+    const map = new Map();
+    map.set(CLIENT_ID, getMyProfileEntry());
+    mqttPresenceMap.forEach((p, cid) => {
+      if (p && cid !== CLIENT_ID) map.set(cid, p);
+    });
+    onlineRoster = Array.from(map.values());
+    onlinePeersCount = Math.max(1, onlineRoster.length);
+    if (mqttConnected) updateConnectionUI('online', `Онлайн · ${onlinePeersCount}`);
+    updateCrewCountBadges();
+  }
+
+  async function waitForMqttLib(maxMs = 4500) {
+    const start = Date.now();
+    while ((!window.Paho || !window.Paho.MQTT) && Date.now() - start < maxMs) {
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    return Boolean(window.Paho && window.Paho.MQTT);
+  }
+
+  function startMqttRelaySync() {
+    cleanupMqttSync();
+    if (cfg.appMode !== 'TEAM' || !window.Paho || !window.Paho.MQTT || !networkOnline) {
+      applyAppModeUI();
+      return;
+    }
+    const pin = (state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '');
+    mqttRoomSig = `${state.code}|${pin}`;
+    mqttTopicBase = computeRoomTopicBase(state.code, pin);
+    const broker = MQTT_BROKERS[mqttBrokerIdx % MQTT_BROKERS.length];
+    const clientId = `ss_${CLIENT_ID}_${Math.random().toString(36).slice(2, 6)}`;
+
+    mqttConnecting = true;
+    updateConnectionUI('connecting', 'Подключение…');
+
+    const scheduleRetry = (rotateBroker = false, delayMs = 2200) => {
+      if (mqttRetryTimer) clearTimeout(mqttRetryTimer);
+      if (rotateBroker) mqttBrokerIdx = (mqttBrokerIdx + 1) % MQTT_BROKERS.length;
+      mqttRetryTimer = setTimeout(() => {
+        if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && networkOnline) startMqttRelaySync();
+      }, delayMs);
+    };
+
+    try {
+      const client = new window.Paho.MQTT.Client(broker.host, broker.port, broker.path, clientId);
+      mqttClient = client;
+
+      client.onConnectionLost = () => {
+        if (mqttClient !== client) return;
+        mqttConnected = false;
+        mqttConnecting = false;
+        updateConnectionUI('connecting', 'Переподкл…');
+        scheduleRetry(false, 2200);
+      };
+
+      client.onMessageArrived = (message) => {
+        if (mqttClient !== client) return;
+        const topic = message.destinationName || '';
+        const raw = message.payloadString || '';
+
+        if (topic.startsWith(`${mqttTopicBase}/p/`)) {
+          const cid = topic.slice(`${mqttTopicBase}/p/`.length);
+          if (!raw) {
+            mqttPresenceMap.delete(cid);
+          } else {
+            try {
+              const prof = JSON.parse(raw);
+              if (prof && prof.cid) mqttPresenceMap.set(prof.cid, prof);
+            } catch {}
+          }
+          rebuildMqttRoster();
+          return;
+        }
+
+        if (!raw) return;
+        let data = null;
+        try { data = JSON.parse(raw); } catch { return; }
+
+        if (topic === `${mqttTopicBase}/state`) {
+          applyRemoteRoomState(data, 'cloud');
+        } else if (topic === `${mqttTopicBase}/script`) {
+          if (data.sender_cid && data.sender_cid === CLIENT_ID) return;
+          if (Array.isArray(data.script_json) && (!canControlShow() || Number(data.state_version || 0) >= state.stateVersion)) {
+            state.script = data.script_json;
+            if (data.title) state.title = data.title;
+            rebuildWordWeights();
+            persistLocalSnapshot();
+            renderAll();
+          }
+        } else if (topic === `${mqttTopicBase}/evt`) {
+          if (data.sender_cid && data.sender_cid === CLIENT_ID) return;
+          if (data.type === 'message' && data.payload) receiveIncomingMessage(data.payload, true);
+          else if (data.type === 'msg_ack' && data.msgId && data.ackBy) applyIncomingMsgAck(data.msgId, data.ackBy);
+          else if (data.type === 'talking' && data.payload) showTalkingIndicator(data.payload);
+          else if (data.type === 'perm_update') applyIncomingPermUpdate(data);
+          else if (data.type === 'lease' && data.payload) {
+            state.listenerId = data.payload.listener_id || '';
+            state.listenerName = data.payload.listener_name || '';
+            state.listenerLeaseUntil = Number(data.payload.listener_lease_until || 0);
+            renderLeaseBadge();
+          }
+        }
+      };
+
+      const willMsg = new window.Paho.MQTT.Message('');
+      willMsg.destinationName = `${mqttTopicBase}/p/${CLIENT_ID}`;
+      willMsg.retained = true;
+
+      client.connect({
+        useSSL: broker.useSSL,
+        timeout: 6,
+        keepAliveInterval: 25,
+        cleanSession: true,
+        willMessage: willMsg,
+        onSuccess: () => {
+          if (mqttClient !== client) return;
+          mqttConnected = true;
+          mqttConnecting = false;
+          client.subscribe(`${mqttTopicBase}/#`, { qos: 0 });
+          const me = getMyProfileEntry();
+          mqttPresenceMap.set(CLIENT_ID, me);
+          mqttPublish(`${mqttTopicBase}/p/${CLIENT_ID}`, me, true);
+          rebuildMqttRoster();
+          if (canControlShow()) {
+            mqttPublish(`${mqttTopicBase}/state`, buildCompactRoomPayload({}, false), true);
+            mqttPublish(`${mqttTopicBase}/script`, {
+              sender_cid: CLIENT_ID,
+              state_version: state.stateVersion,
+              title: state.title,
+              script_json: state.script,
+            }, true);
+          }
+          renderBanners();
+        },
+        onFailure: () => {
+          if (mqttClient !== client) return;
+          mqttConnected = false;
+          mqttConnecting = false;
+          updateConnectionUI('connecting', 'Переподкл…');
+          scheduleRetry(true, 1800);
+        },
+      });
+    } catch {
+      mqttConnected = false;
+      mqttConnecting = false;
+      scheduleRetry(true, 2200);
+    }
+  }
+
   async function connectSync() {
     cleanupPeerSync();
+    cleanupMqttSync();
     if (bcChannel) bcChannel.close();
     if ('BroadcastChannel' in window) {
       bcChannel = new BroadcastChannel('stagesync-pro-v2-' + state.code);
@@ -5333,8 +5610,8 @@
 
     isCloudOnline = false;
     if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && networkOnline) {
-      await waitForPeerLib(4500);
-      startPeerSync();
+      await waitForMqttLib(4500);
+      startMqttRelaySync();
     }
     applyAppModeUI();
     renderAll();
@@ -5366,7 +5643,7 @@
     state.listenerId = CLIENT_ID;
     state.listenerName = cfg.userName || cfg.role;
     state.listenerLeaseUntil = Date.now() + 20000;
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     pushRoomState();
     if (leaseTimerId) clearInterval(leaseTimerId);
     leaseTimerId = setInterval(() => {
@@ -5383,7 +5660,7 @@
       state.listenerId = '';
       state.listenerName = '';
       state.listenerLeaseUntil = 0;
-      state.stateVersion += 1;
+      state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
       pushRoomState();
     }
     renderLeaseBadge();
@@ -5429,7 +5706,7 @@
 
     const changed = state.currentLineId !== lineId;
     state.currentLineId = lineId;
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     state.activeSuggestion = null;
     pendingBigJump = null;
     lastMatchedTs = Date.now();
@@ -5500,7 +5777,7 @@
       state.skippedLines = state.skippedLines.filter((id) => !targets.includes(id));
       toast(line.isHeader ? 'Блок возвращён в программу.' : `Строка #${lineId} возвращена.`);
     }
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     renderAll();
     pushRoomState();
   }
@@ -5508,7 +5785,7 @@
   function setControlMode(mode) {
     if (!canControlShow()) return;
     state.controlMode = mode;
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     if (mode !== 'AI_AUTO') { state.activeSuggestion = null; finalTranscriptBuffer = []; liveInterim = ''; }
     if (mode === 'PAUSED') toast('ИИ остановлен — жёсткая пауза.');
     else if (mode === 'MANUAL_LOCK') toast('Ручной режим (MANUAL_LOCK) — ИИ только подсказывает.');
@@ -5581,7 +5858,7 @@
     else if (kind === 'STANDBY') state.standbyReady = state.standbyReady.filter((x) => x !== cueId);
     else state.ackedCues = state.ackedCues.filter((x) => x !== cueId);
 
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     renderAll();
 
     if (cfg.appMode === 'TEAM' && supabaseClient && isCloudOnline && networkOnline) {
@@ -6041,7 +6318,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const freqBuf = new Float32Array(vadAnalyserNode.frequencyBinCount);
 
     vadIntervalId = setInterval(() => {
-      if (!isListening || !vadAnalyserNode) return;
+      if (!isListening || !vadAnalyserNode || isIntercomDictating) return;
       const m = computeSpeechMetrics(clipAnalyserNode, vadAnalyserNode, clipBuf, timeBuf, freqBuf, audioCtx.sampleRate);
       currentVuPct = m.levelPct;
       currentDbVal = Math.max(-60, Math.min(0, Math.round(m.dbfs)));
@@ -6194,7 +6471,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     recognition.interimResults = true;
 
     recognition.onresult = (event) => {
-      if (isPlayingWalkie) return;
+      if (isPlayingWalkie || isIntercomDictating) return;
       srFailCount = 0;
       let latest = '', isFinal = false;
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -6223,6 +6500,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     };
 
     recognition.onend = () => {
+      if (isIntercomDictating) return;
       if (isListening && cfg.recognitionEngine !== 'DIRECT_WHISPER') {
         if (Date.now() - srLastStartTs < 1500) srFailCount += 1;
         else srFailCount = Math.max(0, srFailCount - 1);
@@ -6385,6 +6663,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function evaluateLocalMatch(latestPhrase, isFinal) {
+    if (isIntercomDictating) return;
     const now = Date.now();
     if (state.controlMode === 'PAUSED' || now < state.aiCooldownUntil) return;
     if (cfg.appMode === 'TEAM' && state.listenerId && state.listenerId !== CLIENT_ID) return;
@@ -6689,6 +6968,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function broadcastTalking(active) {
     const payload = { active, name: cfg.userName || cfg.role, cid: CLIENT_ID };
     if (bcChannel) bcChannel.postMessage({ type: 'talking', payload });
+    if (mqttConnected && mqttTopicBase) mqttPublish(`${mqttTopicBase}/evt`, { type: 'talking', sender_cid: CLIENT_ID, payload }, false);
     if (isPeerConnected) broadcastPeerPacket({ type: 'talking', payload });
     if (supaChannel && isCloudOnline) supaChannel.send({ type: 'broadcast', event: 'talking', payload }).catch(() => {});
   }
@@ -6746,41 +7026,73 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
-  function resumeStageSrAfterDictation() {
-    if (!dictationPausedStageSr) return;
-    dictationPausedStageSr = false;
-    if (isListening && cfg.recognitionEngine !== 'DIRECT_WHISPER' && recognition) {
-      try {
-        srLastStartTs = Date.now();
-        recognition.start();
-      } catch {}
-    }
-  }
-
-  function toggleVoiceDictation() {
-    if (dictationActive || (pttRecorder && pttRecorder.state === 'recording')) {
-      stopVoiceDictation(true);
-      return;
-    }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SR) {
-      try {
-        if (isListening && recognition) {
+  function muteStageMicForIntercom(mute) {
+    isIntercomDictating = Boolean(mute);
+    if (mute) {
+      if (isListening) {
+        if (gainNode && audioCtx) {
+          try { gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01); } catch { gainNode.gain.value = 0; }
+        }
+        if (recognition) {
           dictationPausedStageSr = true;
           try { recognition.abort(); } catch {}
         }
+        workletRecording = false;
+        if (directRec && directRec.state === 'recording') {
+          try { directRec.stop(); } catch {}
+        }
+        if (el('heardPill')) el('heardPill').textContent = '🔇 Основной микрофон заглушен (идёт рация)…';
+        if (el('vadStatus')) el('vadStatus').textContent = 'VAD: mute';
+      }
+      return;
+    }
+
+    setTimeout(() => {
+      if (isIntercomDictating) return;
+      if (isListening) {
+        if (gainNode && audioCtx) {
+          const targetGain = Math.pow(10, (Number(cfg.inputGainDb) || 0) / 20);
+          try { gainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02); } catch { gainNode.gain.value = targetGain; }
+        }
+        const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+        if (el('heardPill')) el('heardPill').textContent = `${profileName} · слушаю сцену`;
+        if (dictationPausedStageSr) {
+          dictationPausedStageSr = false;
+          if (cfg.recognitionEngine !== 'DIRECT_WHISPER' && recognition) {
+            try {
+              srLastStartTs = Date.now();
+              recognition.start();
+            } catch {}
+          }
+        }
+      }
+    }, 220);
+  }
+
+  function startPttHold() {
+    if (pttHolding || (pttRecorder && pttRecorder.state === 'recording')) return;
+    if (pttStopFlushTimer) { clearTimeout(pttStopFlushTimer); pttStopFlushTimer = null; }
+
+    pttHolding = true;
+    pttHoldStartTs = Date.now();
+    pttAccumulatedFinal = '';
+    pttLastInterim = '';
+    const baseText = el('quickMsgInput').value.trim();
+
+    muteStageMicForIntercom(true);
+    broadcastTalking(true);
+    el('pttBtn').classList.add('recording');
+    el('pttBtn').textContent = '🔴 Говорите… отпустите';
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      try {
         const rec = new SR();
         rec.lang = 'ru-RU';
-        rec.continuous = false;
+        rec.continuous = true;
         rec.interimResults = true;
-        let finalBuf = '';
-        const baseText = el('quickMsgInput').value.trim();
-
         dictationActive = true;
         dictationRec = rec;
-        broadcastTalking(true);
-        el('pttBtn').classList.add('recording');
-        el('pttBtn').textContent = '🔴 Слушаю…';
 
         rec.onresult = (ev) => {
           let interim = '';
@@ -6790,28 +7102,29 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             if (ev.results[i].isFinal) fin += (fin ? ' ' : '') + t.trim();
             else interim += (interim ? ' ' : '') + t.trim();
           }
-          if (fin) finalBuf = (finalBuf ? finalBuf + ' ' : '') + fin;
-          const combined = [baseText, finalBuf, interim].filter(Boolean).join(' ').trim();
-          el('quickMsgInput').value = combined;
+          if (fin) pttAccumulatedFinal = (pttAccumulatedFinal ? pttAccumulatedFinal + ' ' : '') + fin;
+          pttLastInterim = interim;
+          el('quickMsgInput').value = [baseText, pttAccumulatedFinal, pttLastInterim].filter(Boolean).join(' ').trim();
         };
 
         rec.onerror = (ev) => {
           if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-            toast('Нет доступа к микрофону для диктовки.', 3500);
+            pttHolding = false;
+            dictationActive = false;
+            el('pttBtn').classList.remove('recording');
+            el('pttBtn').textContent = '🎙 Держи и говори';
+            muteStageMicForIntercom(false);
+            toast('Нет доступа к микрофону для рации.', 3500);
           }
         };
 
         rec.onend = () => {
-          const wasActive = dictationActive;
-          dictationActive = false;
-          dictationRec = null;
-          broadcastTalking(false);
-          el('pttBtn').classList.remove('recording');
-          el('pttBtn').textContent = '🎙 Надиктовать';
-          resumeStageSrAfterDictation();
-          if (wasActive && el('quickMsgInput').value.trim()) {
-            sendTextMessage();
+          if (pttHolding && dictationRec === rec) {
+            try { rec.start(); } catch {}
+            return;
           }
+          dictationActive = false;
+          if (dictationRec === rec) dictationRec = null;
         };
 
         rec.start();
@@ -6824,18 +7137,48 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       return;
     }
 
+    pttHolding = false;
+    el('pttBtn').classList.remove('recording');
+    el('pttBtn').textContent = '🎙 Держи и говори';
+    muteStageMicForIntercom(false);
+    broadcastTalking(false);
     el('quickMsgInput').focus();
     toast('Диктовка недоступна в этом браузере — введите текст или используйте микрофон клавиатуры.', 3800);
   }
 
-  function stopVoiceDictation(shouldSend = true) {
-    if (dictationActive && dictationRec) {
-      if (!shouldSend) dictationActive = false;
+  function releasePttHold() {
+    if (pttRecorder && pttRecorder.state === 'recording') {
+      pttHolding = false;
+      try { pttRecorder.stop(); } catch {}
+      return;
+    }
+    if (!pttHolding) return;
+    pttHolding = false;
+    const heldMs = Date.now() - pttHoldStartTs;
+
+    broadcastTalking(false);
+    el('pttBtn').classList.remove('recording');
+    el('pttBtn').textContent = '🎙 Держи и говори';
+
+    if (heldMs < 250) {
+      if (dictationRec) { try { dictationRec.abort(); } catch {} dictationRec = null; }
+      dictationActive = false;
+      muteStageMicForIntercom(false);
+      toast('Удерживайте кнопку, пока говорите, и отпустите для отправки.', 2600);
+      return;
+    }
+
+    if (dictationRec) {
       try { dictationRec.stop(); } catch {}
     }
-    if (pttRecorder && pttRecorder.state === 'recording') {
-      try { pttRecorder.stop(); } catch {}
-    }
+    pttStopFlushTimer = setTimeout(async () => {
+      pttStopFlushTimer = null;
+      const msgText = el('quickMsgInput').value.trim();
+      if (msgText) {
+        await sendTextMessage();
+      }
+      muteStageMicForIntercom(false);
+    }, 380);
   }
 
   async function startWorkerWhisperDictation() {
@@ -6856,15 +7199,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         broadcastTalking(false);
         const dur = Date.now() - pttStartTs;
         el('pttBtn').classList.remove('recording');
-        el('pttBtn').textContent = '🎙 Надиктовать';
+        el('pttBtn').textContent = '🎙 Держи и говори';
         if (ownStream) stream.getTracks().forEach((t) => t.stop());
-        if (dur < 350 || !pttChunks.length) return;
+        if (dur < 300 || !pttChunks.length) {
+          muteStageMicForIntercom(false);
+          return;
+        }
         const cleanMime = (pttRecorder.mimeType || pttMime || 'audio/webm').split(';')[0];
         const blob = new Blob(pttChunks, { type: cleanMime });
         try {
           el('pttBtn').textContent = '⏳ Расшифровка…';
           const stt = await workerPost('/api/transcribe', { audioBase64: await blobToBase64(blob), language: 'ru' }, 10000);
-          el('pttBtn').textContent = '🎙 Надиктовать';
+          el('pttBtn').textContent = '🎙 Держи и говори';
           if (stt && stt.text && stt.text.trim()) {
             el('quickMsgInput').value = stt.text.trim();
             await sendTextMessage();
@@ -6872,24 +7218,26 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             toast('Речь не распознана — попробуйте текстом.', 3000);
           }
         } catch (err) {
-          el('pttBtn').textContent = '🎙 Надиктовать';
+          el('pttBtn').textContent = '🎙 Держи и говори';
           toast('Ошибка расшифровки: ' + err.message, 3200);
+        } finally {
+          muteStageMicForIntercom(false);
         }
       };
       pttRecorder.start();
-      broadcastTalking(true);
-      el('pttBtn').classList.add('recording');
-      el('pttBtn').textContent = '🔴 Стоп · 0:00';
       pttTimerId = setInterval(() => {
         const sec = Math.floor((Date.now() - pttStartTs) / 1000);
-        el('pttBtn').textContent = `🔴 Стоп · 0:${String(sec).padStart(2, '0')}`;
-        if (sec >= 15) stopVoiceDictation(true);
+        el('pttBtn').textContent = `🔴 0:${String(sec).padStart(2, '0')} · отпустите`;
+        if (sec >= 20) releasePttHold();
       }, 250);
-    } catch (e) { toast('Ошибка микрофона: ' + e.message); }
+    } catch (e) {
+      muteStageMicForIntercom(false);
+      toast('Ошибка микрофона: ' + e.message);
+    }
   }
 
-  function startPttRecording() { toggleVoiceDictation(); }
-  function stopPttRecording() { stopVoiceDictation(true); }
+  function startPttRecording() { startPttHold(); }
+  function stopPttRecording() { releasePttHold(); }
 
   function updateWalkieUnreadBadges() {
     const label = unreadWalkieCount > 99 ? '99+' : String(unreadWalkieCount);
@@ -6949,6 +7297,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     applyIncomingMsgAck(msgId, ackBy);
     if (bcChannel) bcChannel.postMessage({ type: 'msg_ack', payload: { msgId, ackBy } });
     if (cfg.appMode === 'TEAM') {
+      if (mqttConnected && mqttTopicBase) mqttPublish(`${mqttTopicBase}/evt`, { type: 'msg_ack', sender_cid: CLIENT_ID, msgId, ackBy }, false);
       if (isPeerConnected) broadcastPeerPacket({ type: 'msg_ack', msgId, ackBy });
       if (supaChannel && isCloudOnline) {
         supaChannel.send({ type: 'broadcast', event: 'msg_ack', payload: { msgId, ackBy } }).catch(() => {});
@@ -7049,6 +7398,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     receiveIncomingMessage(msg, false);
     if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
     if (cfg.appMode === 'SOLO') return;
+    if (mqttConnected && mqttTopicBase) mqttPublish(`${mqttTopicBase}/evt`, { type: 'message', sender_cid: CLIENT_ID, payload: msg }, false);
     if (isPeerConnected) broadcastPeerPacket({ type: 'message', payload: msg });
 
     if (supabaseClient && isCloudOnline && networkOnline) {
@@ -7257,6 +7607,37 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     });
   }
 
+  function cancelTeleprompterScroll() {
+    if (scrollAnimRaf) {
+      cancelAnimationFrame(scrollAnimRaf);
+      scrollAnimRaf = null;
+    }
+  }
+
+  function animateTeleprompterScroll(container, targetTop, durationMs = 460) {
+    cancelTeleprompterScroll();
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || durationMs <= 0) {
+      container.scrollTop = targetTop;
+      return;
+    }
+    const startTop = container.scrollTop;
+    const diff = targetTop - startTop;
+    if (Math.abs(diff) < 2) {
+      container.scrollTop = targetTop;
+      return;
+    }
+    const startTime = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      container.scrollTop = startTop + diff * eased;
+      if (t < 1) scrollAnimRaf = requestAnimationFrame(step);
+      else scrollAnimRaf = null;
+    };
+    scrollAnimRaf = requestAnimationFrame(step);
+  }
+
   function scrollToActiveCue(smooth = true) {
     const container = el('scriptContainer');
     if (!container) return;
@@ -7264,8 +7645,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!activeEl) return;
     const activeRect = activeEl.getBoundingClientRect();
     const contRect = container.getBoundingClientRect();
-    const targetTop = Math.max(0, container.scrollTop + (activeRect.top - contRect.top) - container.clientHeight * 0.24);
-    container.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+    const targetTop = Math.max(0, container.scrollTop + (activeRect.top - contRect.top) - container.clientHeight * 0.26);
+    if (smooth) animateTeleprompterScroll(container, targetTop, 460);
+    else { cancelTeleprompterScroll(); container.scrollTop = targetTop; }
     if (el('jumpBackActiveBtn')) el('jumpBackActiveBtn').classList.remove('visible');
   }
 
@@ -7486,10 +7868,46 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
+  function updateActiveScriptCardsInPlace(curIdx, curLineId) {
+    const container = el('scriptContainer');
+    if (!container) return false;
+    const cards = container.querySelectorAll('.line-card[data-line-idx]');
+    if (!cards.length) return false;
+    const isLock = state.controlMode !== 'AI_AUTO';
+    cards.forEach((card) => {
+      const idx = Number(card.dataset.lineIdx);
+      const id = Number(card.dataset.lineId);
+      const skipped = state.skippedLines.includes(id);
+      const wasActive = card.classList.contains('active');
+      const isNowActive = idx === curIdx;
+      card.classList.toggle('past', idx < curIdx);
+      card.classList.toggle('active', isNowActive);
+      card.classList.toggle('mode-lock', isNowActive && isLock);
+      card.classList.toggle('next-preview', idx === curIdx + 1 && !skipped);
+      if (wasActive && !isNowActive) {
+        const line = state.script[idx];
+        const textEl = card.querySelector('.line-text');
+        if (line && textEl) textEl.textContent = line.text || '';
+      } else if (isNowActive) {
+        const line = state.script[idx];
+        const textEl = card.querySelector('.line-text');
+        if (line && textEl) textEl.innerHTML = formatHighlightedLineHtml(line.text);
+      }
+    });
+    return true;
+  }
+
   function renderScript() {
     const container = el('scriptContainer');
     const curIdx = getLineIndexById(state.currentLineId);
     const q = scriptSearchQuery.trim().toLowerCase();
+    const sig = `${state.script.length}|${state.script.map((l) => l.id + ':' + (l.cues ? l.cues.length : 0)).join(',')}|${deptFilter}|${q}|${state.skippedLines.join(',')}|${state.ackedCues.join(',')}`;
+
+    if (sig === renderedScriptSig && updateActiveScriptCardsInPlace(curIdx, state.currentLineId)) {
+      if (autoScroll && !q) scrollToActiveCue(true);
+      return;
+    }
+    renderedScriptSig = sig;
     container.innerHTML = '';
 
     let renderedCount = 0;
@@ -7505,6 +7923,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const skipped = state.skippedLines.includes(line.id);
       const card = document.createElement('div');
       card.tabIndex = 0;
+      card.dataset.lineIdx = String(idx);
+      card.dataset.lineId = String(line.id);
       const classes = ['line-card'];
       if (line.isHeader) classes.push('section-header');
       if (line.blockType === 'MUSIC') classes.push('section-MUSIC');
@@ -7528,6 +7948,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         <div class="line-meta">
           <div class="line-left-meta">
             <span class="line-num">Q${String(line.id).padStart(3, '0')}</span>
+            <span class="now-live-pill">СЕЙЧАС</span>
             ${line.speaker ? `<span class="speaker-tag">${escapeHtml(line.speaker)}</span>` : ''}
             ${line.blockType && line.blockType !== 'DIALOGUE' ? `<span class="type-badge type-${line.blockType}">${line.blockType}${line.durationSec ? ' · ' + line.durationSec + 'с' : ''}</span>` : ''}
             ${skipped ? `<span class="type-badge type-SKIP">СНЯТО</span>` : ''}
@@ -7703,7 +8124,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const idx = state.script.findIndex((l) => l.id === afterLineId);
     if (idx >= 0) state.script.splice(idx + 1, 0, newLine);
     else state.script.push(newLine);
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     rebuildWordWeights();
     renderAll();
     pushRoomState({}, true);
@@ -7841,10 +8262,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function buildShareUrl() {
-    let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}`;
     const pin = state.roomPin || cfg.roomPins[state.code] || '';
+    let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}${pin ? `&pin=${encodeURIComponent(pin)}` : ''}`;
     const pub = {};
-    if (pin) pub.pin = pin;
     if (cfg.supabaseUrl && cfg.supabaseAnon) {
       pub.supabaseUrl = cfg.supabaseUrl;
       pub.supabaseAnon = cfg.supabaseAnon;
@@ -7957,10 +8377,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('syncStatusInfo')) {
       if (isCloudOnline) {
         el('syncStatusInfo').innerHTML = '<b>Облако Supabase Realtime:</b> все устройства синхронизируются в реальном времени через облако.';
+      } else if (mqttConnected) {
+        el('syncStatusInfo').innerHTML = '<b>Онлайн-синхронизация (WSS Relay, 0 ₽):</b> главный пульт передаёт текст, этап, метки и рацию всем телефонам и ПК через Wi-Fi и 4G/5G в реальном времени.';
       } else if (isPeerConnected) {
         el('syncStatusInfo').innerHTML = '<b>Прямая P2P-синхронизация (0 ₽):</b> главный пульт передаёт текст, этап и команды всем подключённым телефонам и ПК в реальном времени.';
       } else {
-        el('syncStatusInfo').innerHTML = '<b>Ожидание подключения команды:</b> покажите QR-код или отправьте ссылку. Участники войдут в режиме просмотра.';
+        el('syncStatusInfo').innerHTML = '<b>Подключение к серверу синхронизации…</b> Покажите QR-код или отправьте ссылку — участники войдут в режиме просмотра.';
       }
     }
     renderCrewRoster();
@@ -8013,8 +8435,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     saveCfg();
     setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
     closeModal('onboardingModal');
-    await connectSync();
-    broadcastMyHello();
+    const targetSig = `${state.code}|${(state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '')}`;
+    if (mqttConnected && mqttRoomSig === targetSig) {
+      broadcastMyHello();
+      updatePermUI();
+      renderAll();
+    } else {
+      await connectSync();
+      broadcastMyHello();
+    }
     toast(`Вы в эфире как «${name}» (${DEPT_LABELS[role] || role}).`);
   };
 
@@ -8450,6 +8879,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   if (el('jumpBackActiveBtn')) {
     el('jumpBackActiveBtn').onclick = () => scrollToActiveCue(true);
   }
+  el('scriptContainer').addEventListener('wheel', cancelTeleprompterScroll, { passive: true });
+  el('scriptContainer').addEventListener('touchstart', cancelTeleprompterScroll, { passive: true });
   el('scriptContainer').addEventListener('scroll', () => {
     const container = el('scriptContainer');
     const activeEl = container.querySelector('.line-card.active');
@@ -8485,7 +8916,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     state.ackedCues = [];
     state.standbyReady = [];
     state.skippedLines = [];
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     renderAll();
     pushRoomState();
     toast('Метки и снятые блоки сброшены.');
@@ -8508,7 +8939,19 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('modeToggleBtn').onclick = () => setControlMode(state.controlMode === 'AI_AUTO' ? 'MANUAL_LOCK' : 'AI_AUTO');
   el('stopAiBtn').onclick = () => setControlMode(state.controlMode === 'PAUSED' ? 'MANUAL_LOCK' : 'PAUSED');
 
-  el('pttBtn').onclick = () => toggleVoiceDictation();
+  const pttBtnEl = el('pttBtn');
+  if (pttBtnEl) {
+    pttBtnEl.addEventListener('contextmenu', (e) => e.preventDefault());
+    pttBtnEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { pttBtnEl.setPointerCapture(e.pointerId); } catch {}
+      startPttHold();
+    });
+    pttBtnEl.addEventListener('pointerup', () => releasePttHold());
+    pttBtnEl.addEventListener('pointercancel', () => releasePttHold());
+  }
+  window.addEventListener('pointerup', () => releasePttHold());
+  window.addEventListener('blur', () => releasePttHold());
   if (el('quickChipsRow')) {
     el('quickChipsRow').onclick = (e) => {
       const chip = e.target.closest('[data-quick-msg]');
@@ -8577,7 +9020,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           state.script = parsed.script;
           state.currentLineId = parsed.script[0]?.id ?? 0;
           state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
-          state.stateVersion += 1;
+          state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
           rebuildWordWeights(); renderAll(); pushRoomState({}, true);
           closeModal('scriptModal'); toast('JSON импортирован.'); return;
         }
@@ -8603,7 +9046,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       state.script = parsed; state.currentLineId = parsed[0].id;
       state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
       jumpHistory = []; locallyAlertedCues.clear();
-      state.stateVersion += 1; state.blockStartedAt = Date.now(); blockWarnedId = '';
+      state.stateVersion = Math.max(state.stateVersion + 1, Date.now()); state.blockStartedAt = Date.now(); blockWarnedId = '';
       rebuildWordWeights(); renderAll(); pushRoomState({}, true);
       closeModal('scriptModal');
       toast(`Загружено строк: ${parsed.length}. Автоматически добавлено меток: ${added}.`, 4500);
@@ -8621,7 +9064,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     state.script = parsed; state.currentLineId = parsed[0].id;
     state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
     jumpHistory = []; locallyAlertedCues.clear();
-    state.stateVersion += 1; state.blockStartedAt = Date.now(); blockWarnedId = '';
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now()); state.blockStartedAt = Date.now(); blockWarnedId = '';
     rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('scriptModal'); toast(`Загружено строк: ${parsed.length}${added ? ` (+${added} автометок)` : ''}.`);
   };
@@ -8630,7 +9073,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
     state.script = JSON.parse(JSON.stringify(DEMO_SCRIPT));
     state.currentLineId = 0; state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
-    state.stateVersion += 1; blockWarnedId = ''; rebuildWordWeights(); renderAll(); pushRoomState({}, true);
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now()); blockWarnedId = ''; rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('scriptModal'); toast('Загружен демо-сценарий.');
   };
 
@@ -8682,7 +9125,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     line.durationSec = Number(el('editLineDuration').value) || 0;
     line.exitPhrase = el('editLineExit').value.trim();
     line.cues = editCuesDraft;
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('lineEditorModal');
   };
@@ -8707,7 +9150,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const fallback = state.script[Math.min(idx, state.script.length - 1)];
       state.currentLineId = fallback ? fallback.id : 0;
     }
-    state.stateVersion += 1;
+    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('lineEditorModal');
     toast(`Строка #${removedId} удалена.`);

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'stagesync-pro-v5.0';
+const CACHE_NAME = 'stagesync-pro-v5.5';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './qrcode.min.js',
+  './paho-mqtt.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];
@@ -31,6 +32,9 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('workers.dev') ||
     url.hostname.includes('peerjs.com') ||
+    url.hostname.includes('emqx.io') ||
+    url.hostname.includes('hivemq.com') ||
+    url.hostname.includes('mosquitto.org') ||
     url.hostname.includes('qrserver.com') ||
     url.pathname.startsWith('/api/')
   ) {
