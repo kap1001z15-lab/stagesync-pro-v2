@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stagesync-pro-v7.0';
+const CACHE_NAME = 'stagesync-pro-v8.0';
 const SHELL_ASSETS = [
   './',
   './index.html',

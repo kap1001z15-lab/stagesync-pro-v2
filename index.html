@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v7.0 — Live Concert Console</title>
+  <title>StageSync Pro v8.0 — Live Concert Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -295,6 +295,38 @@
     .cue-card.next .cue-card-item { font-size: 13px; font-weight: 500; }
     .cue-card-item .cue-item-txt { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cue-card-item button { min-height: 30px; padding: 2px 9px; font-size: 11.5px; flex-shrink: 0; }
+    .cue-trigger-hint {
+      font-size: 11.5px; color: var(--text-dim); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cue-dot-amber {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--amber); margin-right: 5px; animation: pulseOpacity 1.1s infinite;
+    }
+    .line-read-bar {
+      display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+      background: rgba(52, 211, 153, 0.14); border-radius: 0 0 8px 8px; overflow: hidden;
+    }
+    .line-card.active .line-read-bar { display: block; }
+    .line-read-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.22s ease; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; }
+    .kpi-card {
+      padding: 10px 12px; border-radius: var(--r-md);
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .kpi-val { font-family: var(--mono); font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .kpi-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .log-list { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+    .log-row {
+      display: grid; grid-template-columns: 62px 92px 1fr; gap: 8px; align-items: baseline;
+      padding: 5px 8px; border-radius: 6px; background: var(--surface-0);
+      border: 1px solid var(--border); font-size: 11.5px; color: var(--text-dim);
+    }
+    .log-row .log-ts { font-family: var(--mono); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .log-row .log-type { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--green); }
+    .log-row.warn .log-type { color: var(--amber); }
+    .log-row.err .log-type { color: var(--red); }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .log-row { grid-template-columns: 56px 1fr; } .log-row .log-type { display: none; } }
     .banners {
       display: flex; align-items: center; gap: 8px; padding: 0 12px 6px;
       overflow-x: auto; scrollbar-width: none;
@@ -635,7 +667,10 @@
     .line-card.section-header .line-text { font-weight: 700; color: var(--text); }
     .line-card.active .line-text { color: #f5f7fb; font-weight: 500; }
     .line-text .w.word-spoken { color: #8c9bb0; }
-    .line-text .w.word-cursor { color: #dcfce7; box-shadow: inset 0 -2px 0 var(--green); border-radius: 2px; }
+    .line-text .w.word-cursor {
+      color: #ecfdf5; background: rgba(52, 211, 153, 0.16);
+      box-shadow: inset 0 -2px 0 var(--green); border-radius: 3px; padding: 0 2px;
+    }
     .exit-hint { margin-top: 5px; font-size: 11.5px; color: var(--text-dim); font-weight: 600; }
     .cues-row { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; }
     .cue-chip {
@@ -1079,7 +1114,7 @@
     </div>
     <div class="tools-grid-2">
       <button id="eventsBtn">📁 События</button>
-      <button id="exportReportBtn">📊 Отчёт</button>
+      <button id="exportReportBtn">📊 Аналитика</button>
     </div>
     <button class="tools-row-btn" id="installPwaBtn">📲 Установить приложение</button>
 
@@ -1810,6 +1845,44 @@
         </select>
       </div>
       <button type="button" id="welcJoinBtn" style="width:100%;min-height:44px;">Войти в команду →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SHOW ANALYTICS, LOGS & CONTEXT LEARNING (v8.0) -->
+<div class="modal-backdrop" id="analyticsModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="margin:0;">📊 Аналитика мероприятия и обучение</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="logRecToggleBtn" class="success" style="min-height:34px;font-size:12px;">● REC Запись лога</button>
+        <button type="button" id="clearLogBtn" style="min-height:34px;font-size:12px;">Очистить</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-val" id="kpiAiAcc">—</div><div class="kpi-lbl">Точность ИИ</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiAutonomy">—</div><div class="kpi-lbl">Автономность</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiCrewReact">—</div><div class="kpi-lbl">Реакция цехов</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiHallStats">—</div><div class="kpi-lbl">Шум / Импровиз.</div></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <label style="margin:0;">Проблемные строки (где человек поправлял ИИ)</label>
+        <button type="button" id="learnContextBtn" class="warn" style="min-height:34px;font-size:12px;">🧠 Обучить контекст комнаты</button>
+      </div>
+      <div id="analyticsIssuesBox" class="hint" style="padding:8px 10px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-sm);">Пока поправок нет — ИИ идёт точно по сценарию.</div>
+      <div class="hint" id="analyticsAliasCount" style="margin-top:4px;">Выученных фраз контекста: 0</div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>Хронология событий (последние 40)</label>
+      <div class="log-list" id="analyticsTimeline"></div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="downloadTxtReportBtn">📄 Отчёт (.txt)</button>
+        <button type="button" id="downloadJsonLogBtn">📦 Лог (.json)</button>
+      </div>
+      <button type="button" class="primary" onclick="closeModal('analyticsModal')">Готово</button>
     </div>
   </div>
 </div>
@@ -4227,6 +4300,7 @@
   const LS_CFG_KEY = 'stagesync_pro_v2_cfg';
   const LS_EVENTS_KEY = 'stagesync_pro_v2_events';
   const LS_OFFLINE_Q_KEY = 'stagesync_pro_v2_offline_q';
+  const LS_SHOWLOG_KEY = 'stagesync_pro_v8_logs';
   const CLIENT_ID = sessionStorage.getItem('stagesync_cid') || (() => {
     const id = 'dev-' + Math.random().toString(36).slice(2, 10);
     sessionStorage.setItem('stagesync_cid', id);
@@ -4264,6 +4338,8 @@
     compressorEnabled: true,
     strictHallMode: false,
     forwardOnlyAi: true,
+    autoAdaptHall: true,
+    contextAliases: {},
     vadThreshold: 45,
     cooldownSec: 8,
     recoverSec: 45,
@@ -4576,11 +4652,23 @@
   let workletModuleLoadedCtx = null;
   let tier2InFlight = false;
   let activeLineReadWordIdx = -1;
+  let activeLineCompletionRatio = 0;
   let userBrowseUntil = 0;
   let lastGlobalScanTs = 0;
   let interimHitState = { lineId: null, ts: 0 };
   let lastEtaUpdateTs = 0;
   let pendingShowOnb = false;
+  let hallFloorSamples = [];
+  let lastHallSampleTs = 0;
+  let lastLoggedHallFloor = 0;
+  let ambientFloorPct = 20;
+  let showLogEnabled = true;
+  let showLogEvents = [];
+  let logPersistTimerId = null;
+  let lastAiAdvanceMeta = null;
+  let lastImprovLogTs = 0;
+  let lastClipLogTs = 0;
+  const cueGoTimestamps = new Map();
   const mqttPresenceMap = new Map();
 
   let renderedScriptSig = '';
@@ -5643,6 +5731,7 @@
 
   window.addEventListener('pagehide', () => {
     flushPersistLocalSnapshot();
+    flushShowLog();
     cleanupMqttSync();
   });
 
@@ -5725,6 +5814,7 @@
         if (aliveMs > 0 && aliveMs < 3500) mqttFastDropCount += 1;
         else mqttFastDropCount = 0;
         updateConnectionUI('connecting', 'Переподкл…');
+        logShowEvent('SYNC_LOST', `Обрыв WSS MQTT (${broker.label})`);
         renderBanners();
         scheduleRetry(mqttFastDropCount >= 2);
       };
@@ -5862,6 +5952,7 @@
           mqttConnecting = false;
           mqttConnectedAt = Date.now();
           mqttBackoffMs = 2000;
+          logShowEvent('SYNC_ONLINE', `WSS MQTT подключён (${broker.label})`);
           client.subscribe(`${mqttTopicBase}/#`, { qos: 0 });
           const me = { ...getMyProfileEntry(), ts: Date.now() };
           mqttPresenceMap.set(CLIENT_ID, me);
@@ -5896,6 +5987,7 @@
           mqttConnected = false;
           mqttConnecting = false;
           updateConnectionUI('connecting', 'Переподкл…');
+        logShowEvent('SYNC_LOST', `Обрыв WSS MQTT (${broker.label})`);
           renderBanners();
           scheduleRetry(true);
         },
@@ -6198,9 +6290,18 @@
       blockWarnedId = '';
       lastHeardTokenSet.clear();
       activeLineReadWordIdx = -1;
+      activeLineCompletionRatio = 0;
       const stInfo = getStageForIndex(idx);
       if (stInfo.headerLine && !stageTimings.has(stInfo.headerLine.id)) {
         stageTimings.set(stInfo.headerLine.id, { title: stInfo.headerLine.text, enteredAt: Date.now() });
+      }
+      if (isManual) {
+        const isCorr = Boolean(lastAiAdvanceMeta && Date.now() - lastAiAdvanceMeta.ts <= 8000 && lastAiAdvanceMeta.lineId !== lineId);
+        logShowEvent('MANUAL_JUMP', `Переход вручную на Q${String(lineId).padStart(3, '0')}${isCorr ? ' (поправка ИИ)' : ''}`, {
+          targetLineId: lineId,
+          isAiCorrection: isCorr,
+          heard: isCorr ? lastAiAdvanceMeta.heard : String(lastRecognizedPhrase || '').slice(-120),
+        });
       }
     }
     radarSuggestedLineId = null;
@@ -6225,6 +6326,12 @@
   function undoLastJump() {
     if (!canControlShow() || !jumpHistory.length) return;
     const prevId = jumpHistory.pop();
+    const isCorr = Boolean(lastAiAdvanceMeta && Date.now() - lastAiAdvanceMeta.ts <= 10000);
+    logShowEvent('UNDO', `Откат на Q${String(prevId).padStart(3, '0')}${isCorr ? ' (поправка ИИ)' : ''}`, {
+      targetLineId: prevId,
+      isAiCorrection: isCorr,
+      heard: isCorr ? lastAiAdvanceMeta.heard : '',
+    });
     jumpToLine(prevId, true, false);
     toast(`Откат на строку #${prevId}`);
   }
@@ -6309,6 +6416,10 @@
         if (isOriginator && !state.firedCues.includes(fireKey)) {
           state.firedCues.push(fireKey);
           firedChanged = true;
+          if (type === 'GO') {
+            cueGoTimestamps.set(cue.id, Date.now());
+            logShowEvent('CUE_GO', `[${DEPT_LABELS[cue.dept] || cue.dept}] ${cue.text}`, { cueId: cue.id, dept: cue.dept });
+          }
           if (type === 'GO' && cfg.appMode === 'TEAM' && cfg.tgAlerts && cfg.workerUrl) {
             if (!tgBatches.has(cue.dept)) tgBatches.set(cue.dept, []);
             tgBatches.get(cue.dept).push(`• #${line.id}: ${cue.text}`);
@@ -6340,6 +6451,15 @@
     const nextActive = !isCurrentlyActive;
 
     applyAtomicCueFlag(kind, cueId, nextActive, false);
+    if (nextActive) {
+      if (isStandby) {
+        logShowEvent('CUE_STANDBY_READY', `Цех подтвердил готовность (${cueId})`, { cueId });
+      } else {
+        const goTs = cueGoTimestamps.get(cueId);
+        const reactionMs = goTs ? Math.max(0, Date.now() - goTs) : null;
+        logShowEvent('CUE_ACK', `Метка выполнена (${cueId})${reactionMs !== null ? ` за ${(reactionMs / 1000).toFixed(1)}с` : ''}`, { cueId, reactionMs });
+      }
+    }
 
     if (cfg.appMode === 'TEAM' && supabaseClient && isCloudOnline && networkOnline) {
       try {
@@ -6514,7 +6634,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         deviceId: cfg.micDeviceId ? { exact: cfg.micDeviceId } : undefined,
         echoCancellation: !isMixer,
         noiseSuppression: cfg.audioProfile === 'HALL_MIC',
-        autoGainControl: false,
+        autoGainControl: cfg.audioProfile === 'HALL_MIC',
       };
 
       try {
@@ -6689,6 +6809,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
       el('listenBtn').className = 'listen-hw-btn listening';
       el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 <span class="listen-label">Слушаю</span></span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
+      logShowEvent('MIC_START', `Профиль: ${cfg.audioProfile}, канал: ${chSel}`);
       const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
       el('heardPill').textContent = `${profileName} (${chSel}) · активен`;
       if (el('matchRadarBadge')) {
@@ -6716,6 +6837,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function stopListening(releaseLease = true) {
+    if (isListening) logShowEvent('MIC_STOP', 'Микрофон остановлен');
     isListening = false;
     document.body.classList.remove('is-listening');
     lastVadIsMusic = false;
@@ -6833,10 +6955,32 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         el('clipBadge').style.display = 'inline-flex';
         clearTimeout(clipTimeout);
         clipTimeout = setTimeout(() => { el('clipBadge').style.display = 'none'; }, 1200);
+        if (Date.now() - lastClipLogTs > 5000) {
+          lastClipLogTs = Date.now();
+          logShowEvent('CLIP', `Перегрузка входа (${currentDbVal} dB)`);
+        }
       }
 
-      const thresh = Number(cfg.vadThreshold) || 45;
+      const now = Date.now();
       const isMixer = cfg.audioProfile === 'MIXER_LINE';
+      // Скользящая адаптация порога шума зала (12 сек, 25-й перцентиль)
+      if (!isMixer && now - lastHallSampleTs >= 400) {
+        lastHallSampleTs = now;
+        hallFloorSamples.push(m.levelPct);
+        if (hallFloorSamples.length > 30) hallFloorSamples.shift();
+        if (hallFloorSamples.length >= 8) {
+          const sorted = [...hallFloorSamples].sort((a, b) => a - b);
+          ambientFloorPct = sorted[Math.floor(sorted.length * 0.25)] || 0;
+          if (Math.abs(ambientFloorPct - lastLoggedHallFloor) >= 8) {
+            lastLoggedHallFloor = ambientFloorPct;
+            logShowEvent('HALL_ADAPT', `Фон зала: ${Math.round(ambientFloorPct)}% (порог ${Math.max(18, Math.min(78, Math.round(ambientFloorPct + 11)))}%)`, { floor: Math.round(ambientFloorPct) });
+          }
+        }
+      }
+      const autoThresh = (cfg.autoAdaptHall !== false && !isMixer && !isCalibrating && hallFloorSamples.length >= 8)
+        ? Math.max(18, Math.min(78, Math.round(ambientFloorPct + 11)))
+        : (Number(cfg.vadThreshold) || 45);
+      const thresh = autoThresh;
       const looksLikeSpeech = isMixer
         ? (m.voiceRatio >= 0.35 && m.flatness <= 0.44)
         : (m.voiceRatio >= 0.42 && m.flatness <= 0.36);
@@ -6847,16 +6991,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
       el('vadStatus').textContent = isPlayingWalkie
         ? 'VAD: рация'
-        : isVoice ? 'VAD: РЕЧЬ' : (isLoud ? 'VAD: шум/муз.' : 'VAD: фон');
+        : isVoice ? 'VAD: РЕЧЬ' : (isLoud ? 'VAD: шум/муз.' : `VAD: фон ${Math.round(ambientFloorPct)}%`);
 
-      const now = Date.now();
       if (cfg.recognitionEngine === 'DIRECT_WHISPER' && cfg.workerUrl && !directBusy && !isPlayingWalkie) {
         if (workletReady && workletNode) handleWorkletWhisperVad(isVoice, now);
         else if (processedStream) handleDirectWhisperVad(isVoice, now);
       }
 
       el('vuFill').style.width = currentVuPct + '%';
-      el('vuThresh').style.left = (Number(cfg.vadThreshold) || 45) + '%';
+      el('vuThresh').style.left = thresh + '%';
       if (el('listenMiniVuFill')) el('listenMiniVuFill').style.width = currentVuPct + '%';
       if (el('vuDbVal')) el('vuDbVal').textContent = `${currentDbVal} dB`;
       const curLine = getCurrentLine();
@@ -6958,6 +7101,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     highlightActiveLineWords();
   }
 
+  function collapseStutters(str) {
+    const words = String(str || '').trim().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (const w of words) {
+      const nw = normalizeText(w);
+      if (out.length && nw && normalizeText(out[out.length - 1]) === nw) continue;
+      out.push(w);
+    }
+    return out.join(' ');
+  }
+
+  function getRoomContextAliases() {
+    if (!cfg.contextAliases || typeof cfg.contextAliases !== 'object') cfg.contextAliases = {};
+    return cfg.contextAliases[state.code] || {};
+  }
+
   function startSpeechRecognition() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -6968,6 +7127,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     recognition.lang = 'ru-RU';
     recognition.continuous = true;
     recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
 
     recognition.onstart = () => {
       srFailCount = 0;
@@ -6976,21 +7136,49 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     recognition.onresult = (event) => {
       if (isPlayingWalkie || isIntercomDictating) return;
       srFailCount = 0;
-      let latest = '', isFinal = false;
+      const altTexts = ['', '', ''];
+      let isFinal = false;
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        const chunk = event.results[i][0].transcript.trim();
-        if (chunk) {
-          latest += (latest ? ' ' : '') + chunk;
-          if (event.results[i].isFinal) isFinal = true;
+        const res = event.results[i];
+        if (res.isFinal) isFinal = true;
+        for (let a = 0; a < 3; a++) {
+          const item = res[a] || res[0];
+          const chunk = item && item.transcript ? item.transcript.trim() : '';
+          if (chunk) altTexts[a] += (altTexts[a] ? ' ' : '') + chunk;
         }
       }
-      if (!latest) return;
-      el('heardPill').textContent = `«${latest.slice(-58)}»`;
-      tokenize(latest).forEach((t) => lastHeardTokenSet.add(t));
-      highlightActiveLineWords();
-      if (isFinal) pushFinalTranscript(latest);
-      else liveInterim = latest;
-      evaluateLocalMatch(latest, isFinal);
+      const cleanedAlts = altTexts.map((t) => collapseStutters(t)).filter(Boolean);
+      if (!cleanedAlts.length) return;
+
+      // Выбираем лучшую из 3 гипотез относительно текущей + 4 следующих строк сценария
+      const curIdx = getLineIndexById(state.currentLineId);
+      const localSlice = state.script.slice(curIdx, Math.min(state.script.length, curIdx + 5));
+      let winningPhrase = cleanedAlts[0];
+      let bestAltIdx = 0;
+      let bestAltSc = -1;
+      for (let a = 0; a < cleanedAlts.length; a++) {
+        const toks = tokenize(cleanedAlts[a]);
+        if (!toks.length) continue;
+        let maxLineSc = 0;
+        for (const l of localSlice) {
+          const lt = l._tokens || tokenize(l.text);
+          if (!lt.length) continue;
+          const sc = scoreOverlapWeighted(toks, lt);
+          if (sc > maxLineSc) maxLineSc = sc;
+        }
+        if (maxLineSc > bestAltSc + 0.01) {
+          bestAltSc = maxLineSc;
+          winningPhrase = cleanedAlts[a];
+          bestAltIdx = a;
+        }
+      }
+
+      el('heardPill').textContent = `«${winningPhrase.slice(-58)}»`;
+      tokenize(winningPhrase).forEach((t) => lastHeardTokenSet.add(t));
+      highlightActiveLineWords(winningPhrase);
+      if (isFinal) pushFinalTranscript(winningPhrase);
+      else liveInterim = winningPhrase;
+      evaluateLocalMatch(winningPhrase, isFinal, bestAltIdx);
     };
 
     recognition.onerror = (ev) => {
@@ -7123,7 +7311,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const slice = state.script.slice(curIdx, curIdx + 6);
     const speakers = [...new Set(slice.map((l) => l.speaker).filter(Boolean))].join(', ');
     const lines = slice.map((l) => (l.text || '').slice(0, 70)).join(' ');
-    return `${speakers ? speakers + ': ' : ''}${lines}`.slice(0, 220);
+    const aliases = getRoomContextAliases();
+    const aliasHint = slice.flatMap((l) => (aliases[l.id] || []).slice(0, 3)).slice(0, 8).join(', ');
+    return `${speakers ? speakers + ': ' : ''}${lines}${aliasHint ? ' (' + aliasHint + ')' : ''}`.slice(0, 240);
   }
 
   function scoreOverlapWeighted(heardTokens, lineTokens) {
@@ -7174,7 +7364,44 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     };
   }
 
-  function evaluateLocalMatch(latestPhrase, isFinal) {
+  function loadShowLogForRoom() {
+    try {
+      const all = JSON.parse(localStorage.getItem(LS_SHOWLOG_KEY) || '{}');
+      showLogEvents = Array.isArray(all[state.code]) ? all[state.code] : [];
+    } catch { showLogEvents = []; }
+  }
+  function flushShowLog() {
+    if (logPersistTimerId) { clearTimeout(logPersistTimerId); logPersistTimerId = null; }
+    try {
+      const all = JSON.parse(localStorage.getItem(LS_SHOWLOG_KEY) || '{}');
+      all[state.code] = showLogEvents.slice(-1500);
+      safeLsSet(LS_SHOWLOG_KEY, JSON.stringify(all));
+    } catch {}
+  }
+  function logShowEvent(type, detail = '', meta = {}) {
+    if (!showLogEnabled) return;
+    const now = Date.now();
+    const curIdx = getLineIndexById(state.currentLineId);
+    const st = getStageForIndex(curIdx);
+    const stageShort = st.headerLine ? String(st.headerLine.text || '').split('\n')[0].slice(0, 32) : '';
+    const relSec = showRunning ? Math.floor((showElapsedCarry + (now - showStartedAt)) / 1000) : Math.floor(showElapsedCarry / 1000);
+    showLogEvents.push({
+      ts: now,
+      iso: new Date(now).toISOString(),
+      relSec,
+      type,
+      actor: cfg.userName || 'Оператор',
+      role: cfg.role || 'ALL',
+      lineId: state.currentLineId,
+      stage: stageShort,
+      detail: String(detail || '').slice(0, 180),
+      meta: meta || {},
+    });
+    if (showLogEvents.length > 1500) showLogEvents = showLogEvents.slice(-1500);
+    if (!logPersistTimerId) logPersistTimerId = setTimeout(flushShowLog, 1500);
+  }
+
+  function evaluateLocalMatch(latestPhrase, isFinal, altIdx = 0) {
     if (isIntercomDictating) return;
     const now = Date.now();
     if (state.controlMode === 'PAUSED' || now < state.aiCooldownUntil) return;
@@ -7229,7 +7456,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       return { sc: maxSc, hits: maxHits };
     };
 
-    // Контур 1: локальное следование (уважает cfg.forwardOnlyAi и cfg.autoThreshold!)
+    // Контур 1: локальное следование (учитывает contextAliases, forwardOnlyAi, autoThreshold и конец строки)
+    const aliasesMap = getRoomContextAliases();
     const start = cfg.forwardOnlyAi ? curIdx : Math.max(0, curIdx - 3);
     const end = Math.min(state.script.length - 1, curIdx + 16);
     const curToks = curLine._tokens || tokenize(curLine.text);
@@ -7240,12 +7468,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const cand = state.script[i];
       if (!cand || state.skippedLines.includes(cand.id)) continue;
       if (i > curIdx && isSilentMetaLine(cand) && cand.blockType !== 'MUSIC') continue;
-      const lineToks = cand._tokens || tokenize(cand.text);
+      const baseToks = cand._tokens || tokenize(cand.text);
+      const aliasToks = Array.isArray(aliasesMap[cand.id]) ? aliasesMap[cand.id] : [];
+      const lineToks = aliasToks.length ? baseToks.concat(aliasToks) : baseToks;
       const allowSingle = lineToks.length === 1 && lineToks[0].length >= 6 && wordWeight(lineToks[0]) >= 1.55;
       if (lineToks.length < 2 && !allowSingle) continue;
       const ev = bestMultiHorizon(lineToks);
       let sc = ev.sc;
-      if (i === curIdx + 1) sc += 0.04;
+      if (i === curIdx + 1) {
+        sc += 0.04;
+        // Бесшовный handoff с конца прочитанной строки (>=78% слов)
+        if (activeLineCompletionRatio >= 0.78) sc += 0.16;
+      }
       if (sc > best.score) best = { id: cand.id, idx: i, score: sc, hits: ev.hits };
     }
 
@@ -7257,7 +7491,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const dist = best.idx - curIdx;
     let isQualified = false;
     if (dist === 1) {
-      isQualified = best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= 2 || (best.hits === 1 && best.score >= 0.72));
+      const handoffOk = activeLineCompletionRatio >= 0.78 && best.hits >= 1 && best.score >= 0.44;
+      isQualified = handoffOk || (best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= 2 || (best.hits === 1 && best.score >= 0.72)));
     } else if (dist >= 2 && dist <= 6) {
       isQualified = (best.score >= Math.max(0.48, 0.54 + strictAdd) && best.hits >= 2) ||
                     (best.score >= Math.max(0.46, 0.50 + strictAdd) && best.hits >= 3);
@@ -7300,7 +7535,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           el('matchRadarBadge').className = 'match-radar-badge hit';
           el('matchRadarBadge').textContent = `→ Q${String(best.id).padStart(3, '0')} (${Math.round(best.score * 100)}%)`;
         }
-        applyAiDecision(best.id, best.score, reason);
+        applyAiDecision(best.id, best.score, reason, altIdx, latestPhrase);
       } else {
         state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'MANUAL_LOCK', ts: now };
         renderBanners();
@@ -7330,7 +7565,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const stInfo = getStageForIndex(bestGlobal.idx);
         const stName = stInfo.headerLine ? String(stInfo.headerLine.text || '').split('\n')[0].slice(0, 34) : `#${bestGlobal.id}`;
         if (state.controlMode === 'AI_AUTO') {
-          applyAiDecision(bestGlobal.id, bestGlobal.score, `Этап «${stName}»`);
+          applyAiDecision(bestGlobal.id, bestGlobal.score, `Этап «${stName}»`, altIdx, latestPhrase);
           return;
         }
         radarSuggestedLineId = bestGlobal.id;
@@ -7345,8 +7580,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
     }
 
-    if (latestTokens.length >= 2 && best.score < 0.48 && el('heardPill')) {
-      el('heardPill').textContent = `🎙 «${latestPhrase.slice(-46)}» · импровизация, жду ключевую фразу`;
+    if (latestTokens.length >= 2 && best.score < 0.48) {
+      if (el('heardPill')) el('heardPill').textContent = `🎙 «${latestPhrase.slice(-46)}» · импровизация, жду ключевую фразу`;
+      if (isFinal && now - lastImprovLogTs > 8000) {
+        lastImprovLogTs = now;
+        logShowEvent('IMPROV_HOLD', `Импровизация: «${latestPhrase.slice(-80)}»`, { floor: Math.round(ambientFloorPct) });
+      }
     }
 
     if (best.score < 0.45 && isFinal && cfg.workerUrl && now - lastMatchedTs > 15000 && now - lastTier2Ts > 12000 && primaryTokens.length >= 2) {
@@ -7355,12 +7594,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
-  function applyAiDecision(lineId, confidence, reason) {
+  function applyAiDecision(lineId, confidence, reason, altIdx = 0, heard = '') {
     if (state.controlMode !== 'AI_AUTO' || Date.now() < state.aiCooldownUntil || lineId === state.currentLineId) return;
+    const fromId = state.currentLineId;
     // Оставляем только свежие 2 сек буфера, чтобы исключить пинг-понг назад
     const cutTs = Date.now() - 2000;
     finalTranscriptBuffer = finalTranscriptBuffer.filter((item) => item.ts >= cutTs);
     jumpToLine(lineId, false);
+    lastAiAdvanceMeta = { ts: Date.now(), lineId, fromLineId: fromId, heard: String(heard || lastRecognizedPhrase || '').slice(-120) };
+    logShowEvent('AI_ADVANCE', `Q${String(fromId).padStart(3, '0')} → Q${String(lineId).padStart(3, '0')} (${Math.round(confidence * 100)}%, ${reason})`, {
+      fromLineId: fromId,
+      toLineId: lineId,
+      score: Math.round(confidence * 100) / 100,
+      altIdx,
+      heard: String(heard || lastRecognizedPhrase || '').slice(-120),
+      hallFloor: Math.round(ambientFloorPct),
+    });
     toast(`ИИ → #${lineId} (${Math.round(confidence * 100)}%): ${reason}`, 2200);
   }
 
@@ -7863,6 +8112,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     };
     applyIncomingMsgAck(msgId, ackBy);
     if (bcChannel) bcChannel.postMessage({ type: 'msg_ack', payload: { msgId, ackBy } });
+    logShowEvent('INTERCOM_ACK', `Подтверждено сообщение (${msgId.slice(0, 6)})`);
     if (cfg.appMode === 'TEAM') {
       if (mqttConnected && mqttTopicBase) {
         mqttPublish(`${mqttTopicBase}/evt`, { type: 'msg_ack', sender_cid: CLIENT_ID, msgId, ackBy }, false);
@@ -7966,6 +8216,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   async function dispatchMessage(msg, forwardTelegram = true) {
     if (!Array.isArray(msg.acked_by)) msg.acked_by = [];
     receiveIncomingMessage(msg, false);
+    if (msg.kind !== 'SYSTEM') logShowEvent('INTERCOM_MSG', `→ ${DEPT_LABELS[msg.target_role] || msg.target_role}: ${String(msg.text_content || '').slice(0, 60)}`);
     if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
     if (cfg.appMode === 'SOLO') return;
     if (mqttConnected && mqttTopicBase) {
@@ -8256,8 +8507,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return wrapLineWordsHtml(text);
   }
 
-  function highlightActiveLineWords() {
-    const activeTextEl = document.querySelector('#scriptContainer .line-card.active .line-text');
+  function highlightActiveLineWords(livePhrase = '') {
+    const activeCard = document.querySelector('#scriptContainer .line-card.active');
+    const activeTextEl = activeCard ? activeCard.querySelector('.line-text') : null;
     if (!activeTextEl) return;
     let spans = activeTextEl.querySelectorAll('span.w[data-wi]');
     if (!spans.length) {
@@ -8266,36 +8518,49 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       activeTextEl.innerHTML = wrapLineWordsHtml(curLine.text);
       spans = activeTextEl.querySelectorAll('span.w[data-wi]');
     }
-    if (!spans.length || !lastHeardTokenSet.size) return;
+    if (!spans.length) return;
 
-    const startIdx = Math.max(0, activeLineReadWordIdx);
-    const maxLookahead = Math.min(spans.length - 1, startIdx + 12);
-    let nextCursor = activeLineReadWordIdx;
+    // Сопоставляем ВСЕ слова строки (включая короткие и предлоги), перешагивая до 3 запинаний
+    const orderedWords = normalizeText(livePhrase || getRollingTranscript(5000)).split(' ').filter(Boolean);
+    if (!orderedWords.length && !lastHeardTokenSet.size) return;
 
-    for (let i = startIdx; i <= maxLookahead; i++) {
-      const norm = normalizeText(spans[i].textContent);
-      if (norm.length < 2) continue;
-      let hit = lastHeardTokenSet.has(norm);
-      if (!hit && norm.length >= 5) {
-        const stem = norm.slice(0, 4);
-        for (const h of lastHeardTokenSet) {
-          if (h.length >= 5 && (h.startsWith(stem) || norm.startsWith(h.slice(0, 4)))) {
-            hit = true;
-            break;
-          }
+    const tailWords = orderedWords.slice(-10);
+    const tailPhons = tailWords.map(phoneticRu);
+    const matchWord = (norm) => {
+      if (!norm) return false;
+      const pNorm = phoneticRu(norm);
+      if (tailWords.includes(norm) || (pNorm.length >= 3 && tailPhons.includes(pNorm))) return true;
+      if (lastHeardTokenSet.has(norm)) return true;
+      if (norm.length >= 4) {
+        const maxD = norm.length >= 7 ? 2 : 1;
+        for (let k = 0; k < tailWords.length; k++) {
+          const tw = tailWords[k];
+          if (tw.length >= 4 && (levenshteinSmall(norm, tw) <= maxD || levenshteinSmall(pNorm, tailPhons[k]) <= maxD)) return true;
+          if (norm.length >= 5 && tw.length >= 5 && (tw.startsWith(norm.slice(0, 4)) || norm.startsWith(tw.slice(0, 4)))) return true;
         }
       }
-      if (hit && i >= nextCursor) {
+      return false;
+    };
+
+    const startIdx = Math.max(0, activeLineReadWordIdx);
+    const maxLookahead = Math.min(spans.length - 1, startIdx + 4);
+    let nextCursor = activeLineReadWordIdx;
+    for (let i = startIdx; i <= maxLookahead; i++) {
+      const norm = normalizeText(spans[i].textContent);
+      if (matchWord(norm) && i >= nextCursor) {
         nextCursor = i;
       }
     }
 
     if (nextCursor > activeLineReadWordIdx) {
       activeLineReadWordIdx = nextCursor;
+      activeLineCompletionRatio = (activeLineReadWordIdx + 1) / Math.max(1, spans.length);
       for (let i = 0; i < spans.length; i++) {
         spans[i].classList.toggle('word-spoken', i < activeLineReadWordIdx);
         spans[i].classList.toggle('word-cursor', i === activeLineReadWordIdx);
       }
+      const fillEl = activeCard.querySelector('.line-read-fill');
+      if (fillEl) fillEl.style.width = `${Math.round(activeLineCompletionRatio * 100)}%`;
     }
   }
 
@@ -8391,6 +8656,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
+  function estimateLeadSeconds(fromIdx, toIdx) {
+    let sec = 0;
+    for (let i = fromIdx; i < toIdx; i++) {
+      const l = state.script[i];
+      if (!l || state.skippedLines.includes(l.id)) continue;
+      if ((l.blockType === 'MUSIC' || l.blockType === 'GAME') && l.durationSec) {
+        if (i === fromIdx) sec += Math.max(0, l.durationSec - Math.floor((Date.now() - state.blockStartedAt) / 1000));
+        else sec += l.durationSec;
+      } else {
+        const base = 6;
+        sec += i === fromIdx ? Math.max(2, Math.round(base * (1 - Math.min(0.85, activeLineCompletionRatio)))) : base;
+      }
+    }
+    return Math.max(2, sec);
+  }
+
   function renderCueHud() {
     const nowCard = el('cueHudNow');
     const nowKicker = el('cueHudNowKicker');
@@ -8423,7 +8704,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const dKey = safeDept(c.dept);
         const row = document.createElement('div');
         row.className = 'cue-card-item';
-        const prefix = c.missed ? `[#Q${String(c.fromLineId).padStart(3, '0')}] ` : '';
+        const prefix = c.missed ? `[Q${String(c.fromLineId).padStart(3, '0')}] ` : '';
         row.innerHTML = `<span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(prefix + c.text)}</span><button type="button" class="success">✓</button>`;
         row.querySelector('button').onclick = () => toggleCueFlag('ACK', c.id);
         nowList.appendChild(row);
@@ -8438,35 +8719,64 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       nowList.appendChild(idle);
     }
 
-    // 2. ПРИГОТОВИТЬСЯ (ищем ближайшую предстоящую метку вперёд до 15 строк)
-    let upcoming = null;
+    // 2. ЗАБЛАГОВРЕМЕННОЕ ПРЕДУПРЕЖДЕНИЕ (до 15 строк вперёд, до 3 разных цехов при ALL)
+    const upcomingItems = [];
+    const seenDepts = new Set();
+    let firstSteps = 0;
+    let firstLineIdx = -1;
+    let firstLineId = 0;
     for (let k = curIdx + 1, steps = 0; k < state.script.length && steps < 15; k++) {
       const cand = state.script[k];
       if (!cand || state.skippedLines.includes(cand.id)) continue;
       steps++;
       const matched = (cand.cues || []).filter(matchDept);
-      if (matched.length) {
-        upcoming = { line: cand, steps, cues: matched };
-        break;
+      for (const cue of matched) {
+        if (deptFilter === 'ALL' && seenDepts.has(cue.dept)) continue;
+        seenDepts.add(cue.dept);
+        if (!upcomingItems.length) {
+          firstSteps = steps;
+          firstLineIdx = k;
+          firstLineId = cand.id;
+        }
+        upcomingItems.push({ cue, line: cand, lineIdx: k, steps });
+        if (upcomingItems.length >= (deptFilter === 'ALL' ? 3 : 2)) break;
       }
+      if (upcomingItems.length >= (deptFilter === 'ALL' ? 3 : 2)) break;
     }
 
     nextList.innerHTML = '';
-    if (upcoming) {
-      nextCard.className = 'cue-card next';
-      const distLbl = upcoming.steps === 1 ? 'след. строка' : `через ${upcoming.steps} стр.`;
-      nextKicker.textContent = `ПРИГОТОВИТЬСЯ · Q${String(upcoming.line.id).padStart(3, '0')} (${distLbl})`;
-      upcoming.cues.slice(0, 2).forEach((c) => {
-        const dKey = safeDept(c.dept);
-        const ready = state.standbyReady.includes(c.id);
+    if (upcomingItems.length) {
+      const etaSec = estimateLeadSeconds(curIdx, firstLineIdx);
+      const stInfo = getStageForIndex(firstLineIdx);
+      const stageShort = stInfo.headerLine ? String(stInfo.headerLine.text || '').split('\n')[0].slice(0, 26) : '';
+      const isImminent = firstSteps <= 3 || etaSec <= 18;
+      nextCard.className = isImminent ? 'cue-card next' : 'cue-card empty';
+      nextKicker.innerHTML = isImminent
+        ? `<span class="cue-dot-amber"></span>ПРИГОТОВИТЬСЯ · ~${etaSec}с${stageShort ? ' · ' + escapeHtml(stageShort) : ''}`
+        : `СКОРО · ~${etaSec}с (${firstSteps} стр.)${stageShort ? ' · ' + escapeHtml(stageShort) : ''}`;
+      if (!isImminent) nextKicker.style.color = 'var(--text-dim)';
+      else nextKicker.style.color = '';
+
+      upcomingItems.forEach(({ cue, line, lineIdx, steps }) => {
+        const dKey = safeDept(cue.dept);
+        const ready = state.standbyReady.includes(cue.id);
         const row = document.createElement('div');
-        row.className = 'cue-card-item';
-        row.innerHTML = `<span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(c.text)}</span><button type="button" class="${ready ? 'success' : ''}">${ready ? '✓ Готов' : 'Готов'}</button>`;
-        row.querySelector('button').onclick = () => toggleCueFlag('STANDBY', c.id);
+        row.style.cssText = 'display:flex;flex-direction:column;';
+        const triggerSrc = line.text && !isSilentMetaLine(line) ? line.text : (state.script[Math.max(0, lineIdx - 1)]?.text || '');
+        const triggerSnippet = String(triggerSrc || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+        row.innerHTML = `
+          <div class="cue-card-item">
+            <span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(cue.text)}${steps > firstSteps ? ` <span style="color:var(--text-muted);font-size:11px;">(Q${String(line.id).padStart(3, '0')})</span>` : ''}</span>
+            <button type="button" class="${ready ? 'success' : ''}">${ready ? '✓ Готов' : 'Готов'}</button>
+          </div>
+          ${triggerSnippet ? `<div class="cue-trigger-hint">Включать на словах: «${escapeHtml(triggerSnippet)}${triggerSrc.length > 48 ? '…' : ''}»</div>` : ''}
+        `;
+        row.querySelector('button').onclick = () => toggleCueFlag('STANDBY', cue.id);
         nextList.appendChild(row);
       });
     } else {
       nextCard.className = 'cue-card empty';
+      nextKicker.style.color = '';
       nextKicker.textContent = 'ПРИГОТОВИТЬСЯ';
       const idle = document.createElement('div');
       idle.className = 'cue-card-item';
@@ -8532,6 +8842,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const line = state.script[idx];
         const textEl = card.querySelector('.line-text');
         if (line && textEl) textEl.textContent = line.text || '';
+        const fill = card.querySelector('.line-read-fill');
+        if (fill) fill.style.width = '0%';
       } else if (!wasActive && isNowActive) {
         const line = state.script[idx];
         const textEl = card.querySelector('.line-text');
@@ -8610,6 +8922,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         <div class="line-text">${idx === curIdx ? wrapLineWordsHtml(line.text) : escapeHtml(line.text)}</div>
         ${line.exitPhrase ? `<div class="exit-hint">Якорь выхода: «${escapeHtml(line.exitPhrase)}»</div>` : ''}
         ${cuesHtml ? `<div class="cues-row">${cuesHtml}</div>` : ''}
+        <div class="line-read-bar"><div class="line-read-fill"></div></div>
       `;
 
       card.addEventListener('click', (e) => {
@@ -9379,7 +9692,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const totalMin = Math.floor(totalMs / 60000);
     const totalSec = Math.floor((totalMs % 60000) / 1000);
     const lines = [
-      `StageSync Pro v7.0 — Отчёт мероприятия`,
+      `StageSync Pro v8.0 — Отчёт мероприятия`,
       `Мероприятие: ${state.title} (комната ${state.code})`,
       `Дата формирования: ${new Date().toLocaleString('ru-RU')}`,
       `Длительность по таймеру шоу: ${String(totalMin).padStart(2, '0')}:${String(totalSec).padStart(2, '0')}`,
@@ -9409,7 +9722,127 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast('Отчёт мероприятия скачан.');
   }
-  if (el('exportReportBtn')) el('exportReportBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); exportShowReport(); };
+  function downloadJsonLog() {
+    const payload = {
+      app: 'StageSync Pro v8.0',
+      room: state.code,
+      title: state.title,
+      exportedAt: new Date().toISOString(),
+      audioProfile: cfg.audioProfile,
+      contextAliases: getRoomContextAliases(),
+      events: showLogEvents,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stagesync-log-${state.code}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('JSON-лог для улучшения ИИ скачан.');
+  }
+
+  function learnContextFromLogs() {
+    const corrections = showLogEvents.filter((e) => e.meta && e.meta.isAiCorrection && e.meta.heard && e.meta.targetLineId !== undefined);
+    if (!corrections.length) {
+      toast('Пока нет поправок ИИ с записанной речью для обучения.', 3200);
+      return;
+    }
+    if (!cfg.contextAliases || typeof cfg.contextAliases !== 'object') cfg.contextAliases = {};
+    if (!cfg.contextAliases[state.code]) cfg.contextAliases[state.code] = {};
+    const roomAliases = cfg.contextAliases[state.code];
+    let added = 0;
+    corrections.forEach((ev) => {
+      const lid = ev.meta.targetLineId;
+      const line = state.script.find((l) => l.id === lid);
+      const existingLineSet = new Set(tokenize(line ? line.text : ''));
+      if (!Array.isArray(roomAliases[lid])) roomAliases[lid] = [];
+      const curSet = new Set(roomAliases[lid]);
+      tokenize(ev.meta.heard).slice(-8).forEach((tok) => {
+        if (tok.length >= 3 && !existingLineSet.has(tok) && !curSet.has(tok) && roomAliases[lid].length < 18) {
+          roomAliases[lid].push(tok);
+          curSet.add(tok);
+          added++;
+        }
+      });
+    });
+    saveCfg();
+    logShowEvent('CONTEXT_LEARNED', `Выучено новых фраз контекста: ${added}`);
+    renderAnalyticsModal();
+    toast(added ? `Контекст комнаты обновлён (+${added} фраз для следующих показов).` : 'Все фразы из поправок уже изучены.', 3800);
+  }
+
+  function renderAnalyticsModal() {
+    const aiAdv = showLogEvents.filter((e) => e.type === 'AI_ADVANCE');
+    const manJmp = showLogEvents.filter((e) => e.type === 'MANUAL_JUMP');
+    const corrs = showLogEvents.filter((e) => e.meta && e.meta.isAiCorrection);
+    const acks = showLogEvents.filter((e) => e.type === 'CUE_ACK' && typeof e.meta?.reactionMs === 'number');
+    const clips = showLogEvents.filter((e) => e.type === 'CLIP').length;
+    const improvs = showLogEvents.filter((e) => e.type === 'IMPROV_HOLD').length;
+
+    const acc = aiAdv.length ? Math.max(0, Math.round(((aiAdv.length - Math.min(aiAdv.length, corrs.length)) / aiAdv.length) * 100)) : null;
+    const totalSteps = aiAdv.length + manJmp.length;
+    const autoPct = totalSteps ? Math.round((aiAdv.length / totalSteps) * 100) : null;
+    const avgReact = acks.length ? (acks.reduce((s, e) => s + e.meta.reactionMs, 0) / acks.length / 1000).toFixed(1) : null;
+
+    if (el('kpiAiAcc')) el('kpiAiAcc').textContent = acc !== null ? `${acc}%` : '—';
+    if (el('kpiAutonomy')) el('kpiAutonomy').textContent = autoPct !== null ? `${autoPct}%` : '—';
+    if (el('kpiCrewReact')) el('kpiCrewReact').textContent = avgReact !== null ? `${avgReact}с` : '—';
+    if (el('kpiHallStats')) el('kpiHallStats').textContent = `${Math.round(ambientFloorPct)}% / ${improvs}${clips ? ` · ${clips}!` : ''}`;
+
+    const issuesBox = el('analyticsIssuesBox');
+    if (issuesBox) {
+      if (corrs.length) {
+        issuesBox.innerHTML = corrs.slice(-6).reverse().map((c) => {
+          const lid = c.meta?.targetLineId ?? c.lineId;
+          const h = c.meta?.heard ? ` — «${escapeHtml(c.meta.heard.slice(-52))}»` : '';
+          return `<div>• <b>Q${String(lid).padStart(3, '0')}</b>${h}</div>`;
+        }).join('');
+      } else {
+        issuesBox.textContent = 'Пока поправок нет — ИИ идёт точно по сценарию.';
+      }
+    }
+    const aliases = getRoomContextAliases();
+    const aliasCount = Object.values(aliases).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
+    if (el('analyticsAliasCount')) el('analyticsAliasCount').textContent = `Выученных фраз контекста: ${aliasCount}`;
+
+    const tl = el('analyticsTimeline');
+    if (tl) {
+      tl.innerHTML = '';
+      if (!showLogEvents.length) {
+        tl.innerHTML = '<div class="hint" style="padding:10px;text-align:center;">Событий пока нет — начните концерт или включите микрофон.</div>';
+      } else {
+        showLogEvents.slice(-40).reverse().forEach((ev) => {
+          const row = document.createElement('div');
+          const cls = ev.type === 'CLIP' || ev.type === 'SYNC_LOST' ? ' err' : (ev.type === 'IMPROV_HOLD' || ev.meta?.isAiCorrection ? ' warn' : '');
+          row.className = 'log-row' + cls;
+          const t = new Date(ev.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          row.innerHTML = `<span class="log-ts">${t}</span><span class="log-type">${escapeHtml(ev.type)}</span><span>${escapeHtml(ev.actor)}: ${escapeHtml(ev.detail)}</span>`;
+          tl.appendChild(row);
+        });
+      }
+    }
+    if (el('logRecToggleBtn')) {
+      el('logRecToggleBtn').className = showLogEnabled ? 'success' : '';
+      el('logRecToggleBtn').textContent = showLogEnabled ? '● REC Запись лога' : '○ Запись на паузе';
+    }
+  }
+
+  function openAnalyticsModal() {
+    renderAnalyticsModal();
+    openModal('analyticsModal');
+  }
+  if (el('exportReportBtn')) el('exportReportBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); el('toolsDrawerBtn').classList.remove('active-pill'); openAnalyticsModal(); };
+  if (el('downloadTxtReportBtn')) el('downloadTxtReportBtn').onclick = exportShowReport;
+  if (el('downloadJsonLogBtn')) el('downloadJsonLogBtn').onclick = downloadJsonLog;
+  if (el('learnContextBtn')) el('learnContextBtn').onclick = learnContextFromLogs;
+  if (el('logRecToggleBtn')) el('logRecToggleBtn').onclick = () => { showLogEnabled = !showLogEnabled; renderAnalyticsModal(); };
+  if (el('clearLogBtn')) el('clearLogBtn').onclick = () => {
+    if (!confirm('Очистить записанный лог текущей комнаты?')) return;
+    showLogEvents = [];
+    flushShowLog();
+    renderAnalyticsModal();
+  };
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -9931,6 +10364,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   const boot = () => {
     applyFontScale();
     applyLayoutPrefs();
+    loadShowLogForRoom();
     bindColResizer(el('resizerLeft'), 'left');
     bindColResizer(el('resizerRight'), 'right');
     setDeptFilter(deptFilter);
