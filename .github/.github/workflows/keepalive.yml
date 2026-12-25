@@ -1,0 +1,61 @@
+name: Supabase Keepalive & Audio Cleanup
+
+on:
+  schedule:
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-and-cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase & cleanup >24h walkie-talkie audio via Storage API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          BASE_URL="${SUPABASE_URL%/}"
+          if [ -z "$BASE_URL" ]; then
+            echo "Добавьте SUPABASE_URL в Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
+
+          KEY="${SUPABASE_SERVICE_ROLE_KEY:-$SUPABASE_ANON_KEY}"
+          if [ -z "$KEY" ]; then
+            echo "Добавьте SUPABASE_SERVICE_ROLE_KEY (рекомендуется) или SUPABASE_ANON_KEY в Actions Secrets"
+            exit 1
+          fi
+
+          curl -sf "$BASE_URL/rest/v1/rooms?select=code&limit=1" \
+            -H "apikey: $KEY" \
+            -H "Authorization: Bearer $KEY" > /dev/null
+          echo "Supabase ping OK"
+
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY не задан — пропуск очистки Storage >24ч"
+            exit 0
+          fi
+
+          PATHS_JSON=$(curl -sf -X POST "$BASE_URL/rest/v1/rpc/pop_expired_walkie_paths" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+
+          COUNT=$(echo "$PATHS_JSON" | jq 'length')
+          echo "Expired audio paths to remove: $COUNT"
+
+          if [ "$COUNT" -gt 0 ]; then
+            # Удаляем через Storage API батчами по 100 файлов (физически чистит S3 и storage.objects)
+            for ((i=0; i<COUNT; i+=100)); do
+              BATCH=$(echo "$PATHS_JSON" | jq -c "{prefixes: .[$i:$((i+100))]}")
+              curl -sf -X DELETE "$BASE_URL/storage/v1/object/walkie-audio" \
+                -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+                -H "Content-Type: application/json" \
+                -d "$BATCH" > /dev/null
+            done
+            echo "Storage cleanup completed ($COUNT files)"
+          fi
