@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v3.0 — Pro Broadcast Console (Solo & Team)</title>
+  <title>StageSync Pro v3.5 — Live Hall AI &amp; Zero-Config Sync</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
     :root {
@@ -80,80 +81,90 @@
     }
 
     body.solo-mode .team-only { display: none !important; }
-    body.solo-mode .workspace { grid-template-columns: 255px 1fr; }
+    body.solo-mode .workspace { grid-template-columns: 1fr; }
+    @media (min-width: 1500px) {
+      body.solo-mode .workspace { grid-template-columns: 255px 1fr; }
+    }
     body.solo-mode .dock { grid-template-columns: 1fr auto; }
 
     body.role-crew .override-group { display: none !important; }
     body.role-crew .vu-wrap { display: none !important; }
     body.role-crew .dock { grid-template-columns: 1fr auto; }
 
-    /* BROADCAST TRANSPORT TOPBAR */
+    /* ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48-50px) */
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 6px 14px; min-height: 50px;
+      gap: 8px; padding: 5px 12px; min-height: 48px;
       background: var(--surface-0);
       border-bottom: 1px solid var(--border);
-      flex-wrap: wrap; z-index: 30;
+      flex-wrap: nowrap; z-index: 40;
     }
-    .brand-group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .logo {
-      width: 32px; height: 32px; border-radius: var(--r-sm);
-      background: var(--surface-2);
-      border: 1px solid var(--border-strong);
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border-strong);
       display: grid; place-items: center; flex-shrink: 0;
     }
     .brand-title {
-      font-weight: 700; font-size: 14px; letter-spacing: -0.02em;
-      white-space: nowrap; display: flex; align-items: center; gap: 7px;
+      font-weight: 700; font-size: 13.5px; letter-spacing: -0.02em;
+      white-space: nowrap; display: flex; align-items: center; gap: 6px; min-width: 0;
     }
-    .ver-pill {
-      font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-      padding: 2px 6px; border-radius: 5px;
-      background: rgba(10,132,255,0.16); border: 1px solid rgba(10,132,255,0.35); color: #8bc8ff;
+    .stage-phase-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; color: var(--text);
+      background: var(--surface-1); border: 1px solid var(--border-strong);
+      padding: 4px 9px; border-radius: var(--r-sm); cursor: pointer;
+      max-width: 250px; min-width: 0;
     }
-    .transport-center {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
+    .stage-phase-chip:hover { background: var(--surface-2); border-color: var(--blue); }
+    .stage-phase-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .transport-center { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .show-clocks {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-family: var(--mono); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
       color: var(--text); background: var(--surface-1);
-      border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 4px 10px;
-      cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+      border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 4px 8px;
+      cursor: pointer;
     }
     .show-clocks:hover { border-color: var(--blue); background: var(--surface-2); }
-    .show-clocks .elapsed { color: var(--green); font-size: 12.5px; }
+    .show-clocks .elapsed { color: var(--green); font-size: 12px; }
     .progress-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      font-family: var(--mono); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+      display: inline-flex; align-items: center;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
       color: #a8d4ff; background: rgba(10, 132, 255, 0.12);
       border: 1px solid rgba(10, 132, 255, 0.3);
-      padding: 4px 10px; border-radius: var(--r-sm);
+      padding: 4px 8px; border-radius: var(--r-sm);
     }
     .room-pill {
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 5px;
       font-size: 11.5px; font-weight: 600; color: var(--text-dim);
       background: var(--surface-1); border: 1px solid var(--border);
-      padding: 3px 9px; border-radius: 999px; cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      padding: 3px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap;
     }
     .room-pill:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .profile-chip {
       display: inline-flex; align-items: center; gap: 5px;
       font-size: 11.5px; font-weight: 600; color: var(--text);
       background: var(--surface-1); border: 1px solid var(--border-strong);
-      padding: 5px 10px; border-radius: var(--r-sm); cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      padding: 4px 9px; border-radius: var(--r-sm); cursor: pointer;
     }
     .profile-chip:hover { background: var(--surface-2); }
 
     .listen-hw-btn {
-      font-weight: 700; letter-spacing: 0.02em;
-      background: var(--surface-2); border: 1px solid var(--border-strong);
+      font-weight: 700; letter-spacing: 0.01em; position: relative; overflow: hidden;
+      background: var(--surface-2); border: 1px solid var(--border-strong); padding: 5px 10px;
     }
     .listen-hw-btn .listen-led {
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--red); flex-shrink: 0;
+    }
+    .listen-hw-btn .listen-mini-vu {
+      width: 24px; height: 5px; border-radius: 999px;
+      background: var(--surface-3); overflow: hidden; display: none;
+    }
+    .listen-hw-btn.listening .listen-mini-vu { display: inline-block; }
+    .listen-hw-btn .listen-mini-vu > i {
+      display: block; height: 100%; width: 0%; background: var(--green); transition: width 0.05s linear;
     }
     .listen-hw-btn.listening {
       background: rgba(48, 209, 88, 0.16);
@@ -162,6 +173,77 @@
     .listen-hw-btn.listening .listen-led {
       background: var(--green); box-shadow: 0 0 8px var(--green);
     }
+
+    /* ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] */
+    .tools-drawer {
+      display: none; padding: 8px 14px; gap: 7px; flex-wrap: wrap; align-items: center;
+      background: var(--surface-1); border-bottom: 1px solid var(--border-strong); z-index: 35;
+    }
+    .tools-drawer.open { display: flex; }
+
+    /* ПОЛОСА 2 — ЕДИНАЯ 44px ПОЛОСА ЭФИРНЫХ КОМАНД */
+    .live-cue-strip {
+      display: flex; flex-direction: column;
+      background: var(--surface-1); border-bottom: 1px solid var(--border);
+    }
+    .banners {
+      display: flex; align-items: center; gap: 8px; padding: 4px 12px;
+      min-height: 44px; overflow-x: auto; scrollbar-width: none;
+    }
+    .banners::-webkit-scrollbar { display: none; }
+    .banners:empty { display: none; }
+    .banner {
+      margin: 0; padding: 5px 10px; border-radius: var(--r-sm);
+      display: inline-flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 12.5px; font-weight: 600; flex-shrink: 0;
+      background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .banner.suggest { background: rgba(255,159,10,0.12); border-color: rgba(255,159,10,0.45); border-left: 3px solid var(--amber); color: #ffd58a; }
+    .banner.cue-go { background: rgba(48,209,88,0.14); border-color: rgba(48,209,88,0.48); border-left: 3px solid var(--green); color: #c4ffd4; font-size: 13px; }
+    .banner.cue-standby { background: rgba(10,132,255,0.12); border-color: rgba(10,132,255,0.4); border-left: 3px solid var(--blue); color: #b5daff; }
+    .banner.cue-standby.ready-done { border-color: rgba(48,209,88,0.5); border-left-color: var(--green); background: rgba(48,209,88,0.1); }
+    .banner.warn-net { background: rgba(255,69,58,0.16); border-color: rgba(255,69,58,0.55); border-left: 3px solid var(--red); color: #ffc2be; }
+    .banner.block-timer {
+      background: rgba(191,90,242,0.14); border-color: rgba(191,90,242,0.42);
+      border-left: 3px solid var(--violet); color: #ebd0ff; font-variant-numeric: tabular-nums;
+      gap: 10px;
+    }
+    .block-progress-track { width: 88px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .block-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--violet); transition: width 0.35s linear, background-color 0.2s ease; }
+    .block-progress-fill.warn-exit { background: var(--amber); }
+    .block-warn-tag { display: none; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: rgba(255,159,10,0.22); border: 1px solid var(--amber); color: #ffd485; }
+    .block-warn-tag.visible { display: inline-flex; }
+    .ready-summary {
+      font-size: 11.5px; padding: 4px 8px; border-radius: var(--r-sm);
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim);
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* СУБ-СТРОКА МИКРОФОНА 26px (ТОЛЬКО ПРИ isListening) */
+    .mic-live-subbar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      height: 26px; padding: 0 12px; background: var(--surface-0);
+      border-top: 1px solid var(--border); font-size: 11.5px;
+    }
+    body.is-listening .mic-live-subbar { display: flex; }
+    .mic-sub-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .mic-sub-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .heard-pill {
+      font-size: 11.5px; color: var(--text); min-width: 0; max-width: 420px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .match-radar-badge {
+      font-size: 11.5px; font-weight: 600; color: var(--text-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .match-radar-badge.hit { color: #8ff5a8; }
+    .match-radar-badge.stage-found { color: #ffd58a; }
+    .radar-jump-btn { display: none; font-size: 11px; padding: 2px 8px; border-radius: 5px; min-height: 20px; }
+    .radar-jump-btn.visible { display: inline-flex; }
+    .vu-db-val { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--text-dim); }
+    .vu-bar { width: 64px; height: 5px; background: var(--surface-2); border-radius: 999px; overflow: hidden; position: relative; }
+    .vu-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--amber), var(--red)); transition: width 0.05s linear; }
+    .vu-thresh { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.85; }
 
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
     .dot.online { background: var(--green); }
@@ -207,138 +289,26 @@
     button.danger-solid { background: var(--red); border-color: rgba(255,255,255,0.18); color: #fff; }
     button.active-pill { background: rgba(10,132,255,0.22); border-color: rgba(10,132,255,0.6); color: #8bc8ff; }
 
-    .control-strip {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 5px 14px;
-      background: var(--surface-0);
-      border-bottom: 1px solid var(--border); flex-wrap: wrap;
-    }
     .mode-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 9px;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 8px;
       border-radius: 6px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
     }
     .mode-AI_AUTO { background: rgba(48,209,88,0.14); border: 1px solid rgba(48,209,88,0.42); color: #7ef098; }
     .mode-MANUAL_LOCK { background: rgba(255,159,10,0.14); border: 1px solid rgba(255,159,10,0.42); color: #ffc566; }
     .mode-PAUSED { background: rgba(255,69,58,0.18); border: 1px solid rgba(255,69,58,0.48); color: #ff8a82; }
-    .badge-soft { background: var(--surface-1); border: 1px solid var(--border); color: var(--text-dim); }
+    .badge-soft { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); }
     .badge-clip { background: rgba(255,69,58,0.3); border: 1px solid var(--red); color: #fff; }
     .badge-talking { background: rgba(255,69,58,0.22); border: 1px solid rgba(255,69,58,0.7); color: #ffb3ae; animation: pulseRec 1s infinite; }
 
-    /* LIVE STAGE RADAR */
-    .radar-bar {
-      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: 10px; padding: 7px 14px;
-      background: var(--surface-1);
-      border-bottom: 1px solid var(--border);
-    }
-    .radar-card {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 7px 11px; border-radius: var(--r-md);
-      background: var(--surface-0); border: 1px solid var(--border);
-      min-width: 0;
-    }
-    .stage-phase-main { min-width: 0; flex: 1; }
-    .stage-phase-title {
-      font-size: 13px; font-weight: 700; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .stage-phase-next {
-      font-size: 11.5px; color: var(--text-muted); margin-top: 2px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .stage-type-led {
-      font-family: var(--mono); font-size: 10.5px; font-weight: 800;
-      padding: 3px 8px; border-radius: 6px; flex-shrink: 0;
-      background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-dim);
-    }
-    .stage-type-led.MUSIC { background: rgba(191,90,242,0.18); border-color: rgba(191,90,242,0.5); color: #e8c7ff; }
-    .stage-type-led.GAME { background: rgba(52,199,89,0.18); border-color: rgba(52,199,89,0.5); color: #a3f7b7; }
-    .stage-type-led.DIALOGUE { background: rgba(10,132,255,0.14); border-color: rgba(10,132,255,0.4); color: #a8d4ff; }
-
-    .voice-radar-col { display: flex; flex-direction: column; gap: 5px; width: 100%; min-width: 0; }
-    .voice-radar-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .vu-leds { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
-    .vu-led {
-      width: 5px; height: 12px; border-radius: 2px;
-      background: var(--surface-3); transition: background-color 0.05s linear;
-    }
-    .vu-led.on-green { background: var(--green); }
-    .vu-led.on-amber { background: var(--amber); }
-    .vu-led.on-red { background: var(--red); }
-    .vu-db-val {
-      font-family: var(--mono); font-size: 11px; font-weight: 700;
-      color: var(--text-dim); min-width: 48px; text-align: right; flex-shrink: 0;
-    }
-    .voice-radar-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-    .match-radar-badge {
-      font-size: 11.5px; font-weight: 600; color: var(--text-dim);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
-    }
-    .match-radar-badge.hit { color: #8ff5a8; }
-    .match-radar-badge.stage-found { color: #ffd58a; }
-    .radar-jump-btn {
-      display: none; font-size: 11px; padding: 3px 9px; border-radius: 6px;
-      min-height: 26px; flex-shrink: 0;
-    }
-    .radar-jump-btn.visible { display: inline-flex; }
-
-    .vu-wrap { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-dim); flex-wrap: wrap; }
-    .vu-bar { width: 84px; height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; position: relative; }
-    .vu-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--amber), var(--red)); transition: width 0.05s linear; }
-    .vu-thresh { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.85; }
-    .heard-pill {
-      font-size: 12px; color: var(--text); flex: 1; min-width: 0;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      padding: 3px 8px; border-radius: 6px;
-      background: var(--surface-1); border: 1px solid var(--border);
-    }
-
-    /* BANNERS / ETHER MONITOR */
-    .banners { display: flex; flex-direction: column; gap: 6px; padding: 0 14px; max-height: 240px; overflow-y: auto; }
-    .banner {
-      margin-top: 6px; padding: 9px 12px; border-radius: var(--r-md);
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 600;
-      background: var(--surface-2); border: 1px solid var(--border);
-    }
-    .banner.suggest { background: rgba(255,159,10,0.12); border-color: rgba(255,159,10,0.45); border-left: 3px solid var(--amber); color: #ffd58a; }
-    .banner.cue-go { background: rgba(48,209,88,0.14); border-color: rgba(48,209,88,0.48); border-left: 3px solid var(--green); color: #c4ffd4; font-size: 13.5px; }
-    .banner.cue-standby { background: rgba(10,132,255,0.12); border-color: rgba(10,132,255,0.4); border-left: 3px solid var(--blue); color: #b5daff; }
-    .banner.cue-standby.ready-done { border-color: rgba(48,209,88,0.5); border-left-color: var(--green); background: rgba(48,209,88,0.1); }
-    .banner.warn-net { background: rgba(255,69,58,0.16); border-color: rgba(255,69,58,0.55); border-left: 3px solid var(--red); color: #ffc2be; }
-    .banner.block-timer {
-      background: rgba(191,90,242,0.12); border-color: rgba(191,90,242,0.42);
-      border-left: 3px solid var(--violet); color: #ebd0ff;
-      font-variant-numeric: tabular-nums; flex-direction: column; align-items: stretch; gap: 8px;
-    }
-    .block-timer-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .block-warn-tag {
-      display: none; font-size: 11px; font-weight: 800; padding: 2px 7px;
-      border-radius: 6px; background: rgba(255,159,10,0.22); border: 1px solid var(--amber); color: #ffd485;
-    }
-    .block-warn-tag.visible { display: inline-flex; }
-    .block-progress-track {
-      width: 100%; height: 6px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); overflow: hidden;
-    }
-    .block-progress-fill {
-      height: 100%; width: 0%; border-radius: 999px;
-      background: var(--violet); transition: width 0.35s linear, background-color 0.2s ease;
-    }
-    .block-progress-fill.warn-exit { background: var(--amber); }
-
-    .ready-summary {
-      font-size: 11.5px; padding: 5px 10px; border-radius: var(--r-sm);
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim);
-      margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    }
-
-    /* 3-PANEL PRO STUDIO WORKSPACE */
+    /* АДАПТИВНАЯ СЕТКА (на 981-1499px сценарий занимает ~72% ширины и ~80% высоты) */
     .workspace {
       flex: 1; display: grid;
-      grid-template-columns: 255px minmax(0, 1.5fr) minmax(300px, 0.85fr);
-      gap: 10px; padding: 10px 14px; overflow: hidden; min-height: 0;
+      grid-template-columns: minmax(0, 1.8fr) minmax(290px, 0.7fr);
+      gap: 10px; padding: 8px 12px; overflow: hidden; min-height: 0;
+    }
+    @media (min-width: 1500px) {
+      .workspace { grid-template-columns: 255px minmax(0, 1.6fr) minmax(300px, 0.75fr); }
     }
     .panel {
       position: relative;
@@ -454,7 +424,7 @@
     }
     .block-pill.skipped { opacity: 0.5; text-decoration: line-through; }
 
-    .script-scroll { flex: 1; overflow-y: auto; padding: 10px 12px 32px; scroll-behavior: smooth; }
+    .script-scroll { position: relative; flex: 1; overflow-y: auto; padding: 10px 12px 32px; scroll-behavior: smooth; }
     .line-card {
       position: relative; border: 1px solid var(--border); border-left: 3px solid transparent;
       border-radius: var(--r-md);
@@ -674,12 +644,10 @@
       .mini-btn { min-height: 36px; min-width: 36px; }
     }
 
-    @media (max-width: 1239px) {
-      .workspace { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr); }
-      body.solo-mode .workspace { grid-template-columns: 1fr; }
+    @media (max-width: 1499px) {
       .stages-toggle-btn { display: inline-flex; }
       #stagesRail {
-        display: none; position: fixed; left: 10px; top: 110px; bottom: 76px;
+        display: none; position: fixed; left: 10px; top: 98px; bottom: 72px;
         width: 280px; z-index: 80; box-shadow: var(--shadow);
       }
       #stagesRail.open { display: flex; }
@@ -687,9 +655,9 @@
 
     @media (max-width: 980px) {
       .desktop-secondary { display: none !important; }
-      .mobile-menu-btn { display: inline-flex; }
       .mobile-only-btn { display: inline-flex; }
-      .radar-bar { grid-template-columns: 1fr; padding: 6px 10px; gap: 6px; }
+      .topbar { flex-wrap: wrap; padding: 6px 10px; }
+      .stage-phase-chip { max-width: 165px; }
       button, .btn, select { min-height: 44px; }
       .topbar-actions button { min-width: 44px; min-height: 44px; }
       .seg-btn { min-height: 38px; }
@@ -746,117 +714,98 @@
 </head>
 <body>
 <div class="app-shell">
-  <!-- TOPBAR -->
+  <!-- ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48-50px) -->
   <header class="topbar">
     <div class="brand-group">
       <div class="logo" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
           <path d="M3 12h3l2.2-6 3.5 12 2.8-8 1.9 2H21" stroke="#30d158" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
-      <div>
-        <div class="brand-title">
-          <span>StageSync Pro</span>
-          <span class="ver-pill">v3.0</span>
-          <div class="room-pill" id="roomPillBtn" title="Нажмите, чтобы открыть ссылку и PIN комнаты">
-            <span class="dot local" id="connDot"></span>
-            <span id="connLabel">Solo · STG101</span>
-          </div>
-          <span class="room-pill" id="batteryBadge" style="display:none;"></span>
-        </div>
+      <div class="brand-title">
+        <span>StageSync</span>
+        <button type="button" class="room-pill" id="roomPillBtn" title="Ссылка, QR-код и PIN комнаты">
+          <span class="dot local" id="connDot"></span>
+          <span id="connLabel">Solo</span>
+        </button>
+        <button type="button" class="stage-phase-chip" id="stagePhaseCard" title="Открыть/закрыть список этапов">
+          <span id="stagePhaseTitle">Этап 01/15</span>
+        </button>
+        <span class="room-pill" id="batteryBadge" style="display:none;"></span>
       </div>
     </div>
 
     <div class="transport-center">
-      <span class="show-clocks" id="showClocksBtn" title="Нажмите, чтобы запустить/поставить на паузу таймер шоу (2× клик — сброс)">
+      <span class="show-clocks" id="showClocksBtn" title="Таймер шоу (клик — старт/пауза, 2× — сброс)">
         <span id="showClock">00:00:00</span>
         <span class="elapsed" id="showElapsed">+00:00</span>
       </span>
-      <span class="progress-pill" id="showProgressPill" title="Прогресс по сценарию">Q001 / 203 · 0%</span>
+      <span class="progress-pill" id="showProgressPill" title="Прогресс по сценарию">Q001/203</span>
     </div>
 
     <div class="topbar-actions">
-      <div class="seg-switch" title="Переключение: 1 телефон/ПК (Solo) или Команда на нескольких устройствах">
-        <button class="seg-btn" id="btnModeSolo">Solo</button>
-        <button class="seg-btn active" id="btnModeTeam">Team</button>
-      </div>
-      <button id="unlockAudioBtn" class="warn" title="Включает звук уведомлений + Wake Lock (экран не гаснет)">🔊 Эфир</button>
-      <button id="listenBtn" class="listen-hw-btn"><span class="listen-led"></span><span>🎙 СЛУШАТЬ</span></button>
+      <button id="listenBtn" class="listen-hw-btn">
+        <span class="listen-led"></span>
+        <span>🎙 Слушать</span>
+        <span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>
+      </button>
       <button type="button" class="profile-chip team-only desktop-secondary" id="profileChipBtn" title="Быстрая смена имени, роли и PIN">👤 Оператор</button>
-      <button id="audioRackBtn" class="desktop-secondary" title="Настройка пульта, карты захвата (каналы 1..16, Gain) и шума">🎛 Пульт</button>
       <button id="pocketLockBtn" title="Замок от случайных нажатий в кармане">🔒</button>
-      <button id="silentToggleBtn" title="Автозвук в гарнитуру или тихий режим">🎧</button>
-      <button id="eventsBtn" class="desktop-secondary">📁 События</button>
-      <button id="scriptBtn" class="desktop-secondary">📄 Сценарий</button>
-      <button id="settingsBtn" class="desktop-secondary">⚙️ Облако</button>
-      <button id="mobileMenuBtn" class="mobile-menu-btn" title="Меню настроек">☰</button>
+      <button id="toolsDrawerBtn" title="Панель инструментов и настроек">☰</button>
     </div>
   </header>
 
-  <!-- MOBILE MENU DRAWER -->
-  <div class="mobile-menu-drawer" id="mobileMenuDrawer">
-    <button id="mobAudioRackBtn">🎛 Звук / Пульт</button>
-    <button id="mobCalibrateBtn">🎚 Шум (3с)</button>
-    <button id="mobCheckAiBtn">✨ Сверить ИИ</button>
-    <button id="mobEventsBtn">📁 События / PIN</button>
-    <button id="mobScriptBtn">📄 Сценарий</button>
-    <button id="mobSettingsBtn">⚙️ Облако</button>
-    <button id="mobShareBtn" class="team-only">🔗 Ссылка</button>
+  <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] -->
+  <div class="tools-drawer" id="toolsDrawer">
+    <div class="seg-switch" title="Переключение: 1 телефон/ПК (Solo) или Команда на нескольких устройствах">
+      <button class="seg-btn" id="btnModeSolo">Solo</button>
+      <button class="seg-btn active" id="btnModeTeam">Team</button>
+    </div>
+    <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
+    <span class="mode-badge badge-soft" id="versionBadge">v1</span>
+    <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge">Слушатель: —</span>
+    <button id="unlockAudioBtn" class="warn" title="Включает звук уведомлений + Wake Lock">🔊 Эфир</button>
+    <button id="silentToggleBtn" title="Автозвук в гарнитуру или тихий режим">🎧</button>
+    <button id="audioRackBtn">🎛 Пульт</button>
+    <button id="soundcheckToolsBtn">🧪 Саундчек</button>
+    <button id="calibrateNoiseBtn">🎚 Шум (3с)</button>
+    <button id="checkAiNowBtn">✨ Сверить ИИ</button>
+    <button id="scriptBtn">📄 Сценарий</button>
+    <button id="eventsBtn">📁 События / PIN</button>
+    <button id="settingsBtn">⚙️ Облако</button>
+    <button id="shareToolsBtn" class="team-only">🔗 Ссылка / QR</button>
+    <div class="font-scale-group" title="Размер шрифта сценария">
+      <button type="button" id="fontDecBtn">A−</button>
+      <span id="fontScaleVal">15.5px</span>
+      <button type="button" id="fontIncBtn">A+</button>
+    </div>
+    <button id="forwardOnlyBtn" class="active-pill">ИИ: вперёд</button>
+    <button id="followScrollBtn" class="active-pill">Автоскролл</button>
+    <button id="addLineQuickBtn">+ Строка</button>
+    <button id="resetCuesBtn">Сброс меток</button>
   </div>
 
-  <!-- LIVE STAGE RADAR -->
-  <div class="radar-bar">
-    <div class="radar-card" id="stagePhaseCard">
-      <div class="stage-phase-main">
-        <div class="stage-phase-title" id="stagePhaseTitle">ЭТАП 01/01 · Инициализация сценария</div>
-        <div class="stage-phase-next" id="stagePhaseNext">Далее: —</div>
+  <!-- ПОЛОСА 2 — ЕДИНАЯ 44px ПОЛОСА ЭФИРНЫХ КОМАНД -->
+  <div class="live-cue-strip" id="liveCueStrip">
+    <div class="banners" id="bannersArea"></div>
+    <div class="mic-live-subbar" id="micLiveSubbar">
+      <div class="mic-sub-left">
+        <span class="heard-pill" id="heardPill">🎙 Слушаю…</span>
+        <span class="match-radar-badge" id="matchRadarBadge"></span>
+        <button class="warn radar-jump-btn" id="radarJumpBtn">Перейти</button>
       </div>
-      <span class="stage-type-led DIALOGUE" id="stagePhaseType">DIALOGUE</span>
-    </div>
-
-    <div class="radar-card" id="voiceRadarCard">
-      <div class="voice-radar-col">
-        <div class="voice-radar-top">
-          <div class="vu-leds" id="vuLeds" aria-hidden="true">
-            <div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div>
-            <div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div>
-            <div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div>
-            <div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div><div class="vu-led"></div>
-          </div>
-          <span class="vu-db-val" id="vuDbVal">-60 dB</span>
-          <span class="heard-pill" id="heardPill">Микрофон выключен</span>
+      <div class="mic-sub-right">
+        <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;">🔴 В эфире</span>
+        <span class="mode-badge badge-clip" id="clipBadge" style="display:none;">CLIP!</span>
+        <span id="vadStatus" style="color:var(--text-dim);">VAD: —</span>
+        <span class="vu-db-val" id="vuDbVal">-60 dB</span>
+        <div class="vu-bar">
+          <div class="vu-fill" id="vuFill"></div>
+          <div class="vu-thresh" id="vuThresh" style="left:45%;"></div>
         </div>
-        <div class="voice-radar-bottom">
-          <span class="match-radar-badge" id="matchRadarBadge">🎙 Готов к прослушиванию речи</span>
-          <button class="warn radar-jump-btn" id="radarJumpBtn">Перейти</button>
-        </div>
       </div>
     </div>
   </div>
-
-  <!-- CONTROL STRIP -->
-  <div class="control-strip">
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-      <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
-      <span class="mode-badge badge-soft" id="versionBadge">v1</span>
-      <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge" title="В команде слушать сцену может только 1 главный микрофон">Слушатель: —</span>
-      <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;">🔴 В эфире</span>
-      <span class="mode-badge badge-clip" id="clipBadge" style="display:none;">CLIP!</span>
-    </div>
-    <div class="vu-wrap">
-      <span id="audioProfilePill" style="font-weight:700;color:#8be1ff;">🎙 Зал</span>
-      <span id="vadStatus">VAD: —</span>
-      <div class="vu-bar">
-        <div class="vu-fill" id="vuFill"></div>
-        <div class="vu-thresh" id="vuThresh" style="left:45%;"></div>
-      </div>
-      <button id="calibrateNoiseBtn" class="desktop-secondary" style="font-size:11.5px;padding:4px 9px;" title="Замерить фоновый шум зала за 3 сек (85-й перцентиль dBFS)">🎚 Шум (3с)</button>
-      <button id="checkAiNowBtn" class="desktop-secondary" style="font-size:11.5px;padding:4px 9px;" title="Сверить текущее место через Worker ИИ">✨ Сверить ИИ</button>
-    </div>
-  </div>
-
-  <!-- DYNAMIC BANNERS -->
-  <div class="banners" id="bannersArea"></div>
 
   <!-- MAIN WORKSPACE -->
   <main class="workspace">
@@ -884,25 +833,12 @@
           <button id="stagesRailToggleBtn" class="stages-toggle-btn" title="Список этапов">☰ Этапы</button>
           <button id="scriptSearchToggleBtn" title="Поиск по сценарию">🔍</button>
           <button id="blocksToggleBtn">☰ Блоки</button>
-          <button id="scriptOptsBtn" title="Масштаб текста и опции сценария">⚙ Опции</button>
         </div>
       </div>
 
       <div class="script-search-bar" id="scriptSearchBar">
         <input type="search" id="scriptSearchInput" placeholder="Поиск по тексту, спикеру или меткам..." />
         <button id="scriptSearchClearBtn" title="Очистить поиск">✕</button>
-      </div>
-
-      <div class="script-opts-drawer" id="scriptOptsDrawer">
-        <div class="font-scale-group" title="Размер шрифта сценария">
-          <button type="button" id="fontDecBtn">A−</button>
-          <span id="fontScaleVal">15.5px</span>
-          <button type="button" id="fontIncBtn">A+</button>
-        </div>
-        <button id="forwardOnlyBtn" class="active-pill" title="ИИ не перескакивает назад на уже пройденные реплики">ИИ: вперёд</button>
-        <button id="followScrollBtn" class="active-pill">Автоскролл</button>
-        <button id="addLineQuickBtn">+ Строка</button>
-        <button id="resetCuesBtn">Сброс меток</button>
       </div>
 
       <div class="blocks-drawer" id="blocksDrawer"></div>
@@ -1151,6 +1087,10 @@
     <div class="field">
       <label>Готовая ссылка</label>
       <input type="text" id="shareUrlBox" readonly />
+    </div>
+    <div id="shareQrWrap" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0;">
+      <img id="shareQrImg" alt="QR-код комнаты" width="180" height="180" style="border-radius:12px;background:#fff;padding:6px;display:none;" />
+      <div id="shareQrFallback" class="hint" style="display:none;">QR-код доступен при наличии интернета</div>
     </div>
     <div class="modal-footer">
       <button onclick="closeModal('shareModal')">Закрыть</button>
@@ -4006,9 +3946,19 @@
   let vuRafId = null;
   let currentVuPct = 0;
   let currentDbVal = -60;
+  let lastVadIsMusic = false;
   let lastHeardTokenSet = new Set();
   let radarSuggestedLineId = null;
   let leaseTimerId = null;
+
+  let peerInstance = null;
+  let peerConns = new Map();
+  let peerHostConn = null;
+  let peerRetryTimer = null;
+  let isPeerConnected = false;
+  let isPeerHost = false;
+  let onlinePeersCount = 1;
+  let supaPresenceCount = 1;
   let recognition = null;
   let srFailCount = 0;
   let srLastStartTs = 0;
@@ -4254,10 +4204,11 @@
     document.body.classList.toggle('solo-mode', isSolo);
     el('btnModeSolo').classList.toggle('active', isSolo);
     el('btnModeTeam').classList.toggle('active', !isSolo);
-    el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
     updatePermUI();
-    if (isSolo) updateConnectionUI('local', '1 устр. (Solo)');
-    else if (isCloudOnline) updateConnectionUI('online', 'Онлайн');
+    if (isSolo) updateConnectionUI('local', 'Solo');
+    else if (isCloudOnline) updateConnectionUI('online', `Онлайн (${supaPresenceCount})`);
+    else if (isPeerConnected) updateConnectionUI('online', `P2P (${onlinePeersCount})`);
     else updateConnectionUI(networkOnline ? 'local' : 'offline', networkOnline ? 'Локально' : 'Офлайн');
   }
 
@@ -4325,6 +4276,7 @@
       toast(`Микрофон перехвачен устройством «${row.listener_name || 'Коллега'}» — ваш слушатель остановлен.`, 5000);
     }
 
+    const prevLineId = state.currentLineId;
     state.title = row.title ?? state.title;
     if (row.room_pin !== undefined) state.roomPin = String(row.room_pin || '');
     else if (row.roomPin !== undefined) state.roomPin = String(row.roomPin || '');
@@ -4350,10 +4302,13 @@
 
     persistLocalSnapshot();
     renderAll();
+    if (prevLineId !== state.currentLineId && source !== 'init') {
+      scrollToActiveCue(true);
+    }
     if (source !== 'init') checkAndTriggerCues(false);
   }
 
-  async function pushRoomState(patch = {}) {
+  function buildCompactRoomPayload(patch = {}, includeScript = false) {
     const payload = {
       code: state.code,
       room_pin: state.roomPin || '',
@@ -4368,24 +4323,45 @@
       listener_name: state.listenerName,
       listener_lease_until: state.listenerLeaseUntil,
       skipped_lines: state.skippedLines,
-      script_json: state.script,
       fired_cues: state.firedCues,
       acked_cues: state.ackedCues,
       standby_ready: state.standbyReady,
       updated_by: cfg.userName || cfg.role,
       ...patch,
     };
+    if (includeScript) payload.script_json = state.script;
+    return payload;
+  }
+
+  function broadcastPeerPacket(pkt) {
+    if (isPeerHost) {
+      peerConns.forEach((conn) => {
+        if (conn && conn.open) {
+          try { conn.send(pkt); } catch {}
+        }
+      });
+    } else if (peerHostConn && peerHostConn.open) {
+      try { peerHostConn.send(pkt); } catch {}
+    }
+  }
+
+  async function pushRoomState(patch = {}, includeScript = false) {
+    const payload = buildCompactRoomPayload(patch, includeScript);
 
     persistLocalSnapshot();
     if (bcChannel) bcChannel.postMessage({ type: 'room_state', payload });
     if (cfg.appMode === 'SOLO') return;
 
+    if (isPeerConnected) {
+      broadcastPeerPacket({ type: 'room_state', payload });
+    }
     if (supaChannel && isCloudOnline) {
       supaChannel.send({ type: 'broadcast', event: 'room_state', payload }).catch(() => {});
     }
     if (supabaseClient && isCloudOnline && networkOnline) {
       try {
-        const { error } = await supabaseClient.from('rooms').upsert(payload, { onConflict: 'code' });
+        const dbPayload = includeScript ? payload : { ...payload, script_json: state.script };
+        const { error } = await supabaseClient.from('rooms').upsert(dbPayload, { onConflict: 'code' });
         if (error) console.warn('Supabase upsert error:', error.message);
       } catch (e) { console.warn('Supabase upsert failed:', e); }
     }
@@ -4403,6 +4379,7 @@
     persistLocalSnapshot();
     if (bcChannel) bcChannel.postMessage({ type: 'lease', payload: leasePatch });
     if (cfg.appMode === 'SOLO') return;
+    if (isPeerConnected) broadcastPeerPacket({ type: 'lease', payload: leasePatch });
 
     if (supaChannel && isCloudOnline) {
       supaChannel.send({ type: 'broadcast', event: 'lease', payload: leasePatch }).catch(() => {});
@@ -4497,7 +4474,123 @@
     return supabaseClient;
   }
 
+  function cleanupPeerSync() {
+    if (peerRetryTimer) { clearTimeout(peerRetryTimer); peerRetryTimer = null; }
+    peerConns.forEach((c) => { try { c.close(); } catch {} });
+    peerConns.clear();
+    if (peerHostConn) { try { peerHostConn.close(); } catch {} peerHostConn = null; }
+    if (peerInstance) { try { peerInstance.destroy(); } catch {} peerInstance = null; }
+    isPeerConnected = false;
+    isPeerHost = false;
+    onlinePeersCount = 1;
+  }
+
+  function handlePeerPacket(pkt, fromConn) {
+    if (!pkt || !pkt.type) return;
+    if (pkt.type === 'room_state' && pkt.payload) {
+      applyRemoteRoomState(pkt.payload, 'cloud');
+      if (isPeerHost && fromConn) {
+        peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
+      }
+    } else if (pkt.type === 'lease' && pkt.payload) {
+      state.listenerId = pkt.payload.listener_id || '';
+      state.listenerName = pkt.payload.listener_name || '';
+      state.listenerLeaseUntil = Number(pkt.payload.listener_lease_until || 0);
+      renderLeaseBadge();
+      if (isPeerHost && fromConn) {
+        peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
+      }
+    } else if (pkt.type === 'message' && pkt.payload) {
+      receiveIncomingMessage(pkt.payload, true);
+      if (isPeerHost && fromConn) {
+        peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
+      }
+    } else if (pkt.type === 'talking' && pkt.payload) {
+      showTalkingIndicator(pkt.payload);
+      if (isPeerHost && fromConn) {
+        peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
+      }
+    } else if (pkt.type === 'peers_count') {
+      onlinePeersCount = Math.max(1, Number(pkt.count) || 1);
+      if (isPeerConnected) updateConnectionUI('online', `P2P (${onlinePeersCount})`);
+    }
+  }
+
+  function startPeerSync() {
+    cleanupPeerSync();
+    if (cfg.appMode !== 'TEAM' || !window.Peer || !networkOnline) return;
+    const pin = (state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '');
+    const hostId = `stagesync-v35-${state.code}-${pin}`;
+    const wantHost = canControlShow();
+
+    const connectAsClient = () => {
+      if (cfg.appMode !== 'TEAM' || cfg.supabaseUrl) return;
+      isPeerHost = false;
+      const clientPeer = new window.Peer();
+      peerInstance = clientPeer;
+      clientPeer.on('open', () => {
+        const conn = clientPeer.connect(hostId, { reliable: true });
+        peerHostConn = conn;
+        conn.on('open', () => {
+          isPeerConnected = true;
+          updateConnectionUI('online', `P2P (${onlinePeersCount})`);
+          renderBanners();
+        });
+        conn.on('data', (pkt) => handlePeerPacket(pkt, conn));
+        conn.on('close', () => {
+          isPeerConnected = false;
+          updateConnectionUI('offline', 'P2P переподкл…');
+          if (peerRetryTimer) clearTimeout(peerRetryTimer);
+          peerRetryTimer = setTimeout(() => { if (!cfg.supabaseUrl && cfg.appMode === 'TEAM') startPeerSync(); }, 3000);
+        });
+      });
+      clientPeer.on('error', () => {
+        isPeerConnected = false;
+        if (peerRetryTimer) clearTimeout(peerRetryTimer);
+        peerRetryTimer = setTimeout(() => { if (!cfg.supabaseUrl && cfg.appMode === 'TEAM') startPeerSync(); }, 3000);
+      });
+    };
+
+    if (wantHost) {
+      const hostPeer = new window.Peer(hostId);
+      peerInstance = hostPeer;
+      hostPeer.on('open', () => {
+        isPeerHost = true;
+        isPeerConnected = true;
+        onlinePeersCount = 1;
+        updateConnectionUI('online', 'P2P (1)');
+        renderBanners();
+      });
+      hostPeer.on('connection', (conn) => {
+        peerConns.set(conn.peer, conn);
+        const broadcastCount = () => {
+          onlinePeersCount = 1 + peerConns.size;
+          updateConnectionUI('online', `P2P (${onlinePeersCount})`);
+          broadcastPeerPacket({ type: 'peers_count', count: onlinePeersCount });
+        };
+        conn.on('open', () => {
+          broadcastCount();
+          conn.send({ type: 'room_state', payload: buildCompactRoomPayload({}, true) });
+        });
+        conn.on('data', (pkt) => handlePeerPacket(pkt, conn));
+        conn.on('close', () => {
+          peerConns.delete(conn.peer);
+          broadcastCount();
+        });
+      });
+      hostPeer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id') {
+          try { hostPeer.destroy(); } catch {}
+          connectAsClient();
+        }
+      });
+    } else {
+      connectAsClient();
+    }
+  }
+
   async function connectSync() {
+    cleanupPeerSync();
     if (bcChannel) bcChannel.close();
     if ('BroadcastChannel' in window) {
       bcChannel = new BroadcastChannel('stagesync-pro-v2-' + state.code);
@@ -4611,7 +4704,14 @@
         if (Array.isArray(msgs)) state.messages = msgs.map(normalizeMsgRow);
 
         supaChannel = client
-          .channel('room:' + state.code, { config: { broadcast: { self: false } } })
+          .channel('room:' + state.code, { config: { broadcast: { self: false }, presence: { key: CLIENT_ID } } })
+          .on('presence', { event: 'sync' }, () => {
+            try {
+              const pState = supaChannel.presenceState();
+              supaPresenceCount = Math.max(1, Object.keys(pState || {}).length);
+              if (isCloudOnline) updateConnectionUI('online', `Онлайн (${supaPresenceCount})`);
+            } catch {}
+          })
           .on('broadcast', { event: 'room_state' }, ({ payload }) => applyRemoteRoomState(payload, 'cloud'))
           .on('broadcast', { event: 'lease' }, ({ payload }) => {
             if (!payload) return;
@@ -4635,10 +4735,11 @@
             { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_code=eq.${state.code}` },
             (payload) => receiveIncomingMessage(normalizeMsgRow(payload.new), true)
           )
-          .subscribe((status) => {
+          .subscribe(async (status) => {
             if (status === 'SUBSCRIBED') {
               isCloudOnline = true;
-              updateConnectionUI('online', 'Онлайн');
+              try { await supaChannel.track({ cid: CLIENT_ID, name: cfg.userName || cfg.role, role: cfg.role }); } catch {}
+              updateConnectionUI('online', `Онлайн (${supaPresenceCount})`);
               flushOfflineQueue();
               renderBanners();
             } else if (status === 'CLOSED' || status === 'TIMED_OUT' || status === 'CHANNEL_ERROR') {
@@ -4658,6 +4759,12 @@
     }
 
     isCloudOnline = false;
+    if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && networkOnline) {
+      if (!window.Peer) {
+        await new Promise((r) => setTimeout(r, 700));
+      }
+      startPeerSync();
+    }
     applyAppModeUI();
     renderAll();
   }
@@ -5111,26 +5218,49 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       gainNode.connect(clipAnalyserNode);
       activeAudioNodes.push(clipAnalyserNode);
 
-      // Ветка 2: полосовой фильтр -> VAD (ДО компрессора)
-      const hp = audioCtx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = isMixer ? 90 : cfg.audioProfile === 'HEADSET' ? 110 : 170;
-
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = isMixer ? 5200 : cfg.audioProfile === 'HEADSET' ? 4500 : 3800;
-
-      gainNode.connect(hp);
-      hp.connect(lp);
-      activeAudioNodes.push(hp, lp);
+      // Ветка 2: концертный полосовой фильтр -> VAD (ДО компрессора)
+      let vadIn = gainNode;
+      if (cfg.audioProfile === 'HALL_MIC') {
+        const hp1 = audioCtx.createBiquadFilter();
+        hp1.type = 'highpass';
+        hp1.frequency.value = 220;
+        const hp2 = audioCtx.createBiquadFilter();
+        hp2.type = 'highpass';
+        hp2.frequency.value = 220;
+        const presence = audioCtx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.frequency.value = 2400;
+        presence.gain.value = 5;
+        presence.Q.value = 1.2;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 4200;
+        gainNode.connect(hp1);
+        hp1.connect(hp2);
+        hp2.connect(presence);
+        presence.connect(lp);
+        activeAudioNodes.push(hp1, hp2, presence, lp);
+        vadIn = lp;
+      } else {
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = isMixer ? 90 : 110;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = isMixer ? 5200 : 4500;
+        gainNode.connect(hp);
+        hp.connect(lp);
+        activeAudioNodes.push(hp, lp);
+        vadIn = lp;
+      }
 
       vadAnalyserNode = audioCtx.createAnalyser();
       vadAnalyserNode.fftSize = 1024;
-      lp.connect(vadAnalyserNode);
+      vadIn.connect(vadAnalyserNode);
       activeAudioNodes.push(vadAnalyserNode);
 
       // Ветка 3: опциональный компрессор -> запись
-      let outNode = lp;
+      let outNode = vadIn;
       if (cfg.compressorEnabled) {
         const comp = audioCtx.createDynamicsCompressor();
         comp.threshold.value = -24;
@@ -5164,7 +5294,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             directBusy = true;
             try {
               const audioBase64 = await blobToBase64(wavBlob);
-              const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru' }, 10000);
+              const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru', prompt: getWhisperContextPrompt() }, 10000);
               if (res && res.text && res.text.trim().length >= 3) {
                 const phrase = res.text.trim();
                 el('heardPill').textContent = `🎛 «${phrase.slice(-58)}»`;
@@ -5186,6 +5316,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
 
       isListening = true;
+      document.body.classList.add('is-listening');
       srFailCount = 0;
       lastMatchedTs = Date.now();
       if (state.controlMode === 'PAUSED' && canControlShow()) {
@@ -5196,7 +5327,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (cfg.appMode === 'TEAM') claimListenerLease();
 
       el('listenBtn').className = 'listen-hw-btn listening';
-      el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 СЛУШАЮ</span>';
+      el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 Слушаю</span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
       const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
       el('heardPill').textContent = `${profileName} (${chSel}) · активен`;
       if (el('matchRadarBadge')) {
@@ -5225,6 +5356,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function stopListening(releaseLease = true) {
     isListening = false;
+    document.body.classList.remove('is-listening');
+    lastVadIsMusic = false;
     if (vadIntervalId) { clearInterval(vadIntervalId); vadIntervalId = null; }
     if (vuRafId) { cancelAnimationFrame(vuRafId); vuRafId = null; }
     if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
@@ -5245,8 +5378,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     currentVuPct = 0;
     currentDbVal = -60;
     el('listenBtn').className = 'listen-hw-btn';
-    el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 СЛУШАТЬ</span>';
+    el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 Слушать</span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
     el('vuFill').style.width = '0%';
+    if (el('listenMiniVuFill')) el('listenMiniVuFill').style.width = '0%';
     if (el('vuDbVal')) el('vuDbVal').textContent = '-60 dB';
     document.querySelectorAll('#vuLeds .vu-led').forEach((led) => { led.className = 'vu-led'; });
     if (el('matchRadarBadge')) {
@@ -5343,10 +5477,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const isMixer = cfg.audioProfile === 'MIXER_LINE';
       const looksLikeSpeech = isMixer
         ? (m.voiceRatio >= 0.35 && m.flatness <= 0.44)
-        : (m.voiceRatio >= 0.44 && m.flatness <= 0.34);
+        : (m.voiceRatio >= 0.42 && m.flatness <= 0.36);
 
       const isLoud = m.levelPct >= thresh;
       const isVoice = isLoud && looksLikeSpeech && !isPlayingWalkie;
+      lastVadIsMusic = !isMixer && isLoud && !looksLikeSpeech;
 
       el('vadStatus').textContent = isPlayingWalkie
         ? 'VAD: рация'
@@ -5366,8 +5501,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         state.controlMode === 'AI_AUTO' &&
         now >= state.aiCooldownUntil &&
         cfg.workerUrl &&
-        now - lastMatchedTs > recoverMs &&
-        now - lastRecoverTs > 22000
+        ((now - lastMatchedTs > recoverMs && now - lastRecoverTs > 22000) ||
+         (isVoice && now - lastMatchedTs > 12000 && now - lastRecoverTs > 14000))
       ) {
         lastRecoverTs = now;
         runTier2AiCheck(true);
@@ -5378,16 +5513,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (!isListening) return;
       el('vuFill').style.width = currentVuPct + '%';
       el('vuThresh').style.left = (Number(cfg.vadThreshold) || 45) + '%';
+      if (el('listenMiniVuFill')) el('listenMiniVuFill').style.width = currentVuPct + '%';
       if (el('vuDbVal')) el('vuDbVal').textContent = `${currentDbVal} dB`;
-      const leds = document.querySelectorAll('#vuLeds .vu-led');
-      const litCount = Math.round((currentVuPct / 100) * leds.length);
-      leds.forEach((led, idx) => {
-        if (idx < litCount) {
-          led.className = 'vu-led ' + (idx >= 14 ? 'on-red' : idx >= 10 ? 'on-amber' : 'on-green');
-        } else {
-          led.className = 'vu-led';
-        }
-      });
       vuRafId = requestAnimationFrame(drawVu);
     };
     vuRafId = requestAnimationFrame(drawVu);
@@ -5437,7 +5564,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             directBusy = true;
             try {
               const audioBase64 = await blobToBase64(blob);
-              const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru' }, 10000);
+              const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru', prompt: getWhisperContextPrompt() }, 10000);
               if (res && res.text && res.text.trim().length >= 3) {
                 const phrase = res.text.trim();
                 el('heardPill').textContent = `🎛 «${phrase.slice(-58)}»`;
@@ -5544,41 +5671,72 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return finals.join(' ').trim();
   }
 
+  function phoneticRu(word) {
+    let s = String(word || '').toLowerCase()
+      .replace(/ё/g, 'е')
+      .replace(/([а-яa-z])\1+/g, '$1')
+      .replace(/б/g, 'п')
+      .replace(/в/g, 'ф')
+      .replace(/г/g, 'к')
+      .replace(/д/g, 'т')
+      .replace(/ж/g, 'ш')
+      .replace(/з/g, 'с')
+      .replace(/о/g, 'а')
+      .replace(/[ея]/g, 'и');
+    return s;
+  }
+
+  function levenshteinSmall(a, b) {
+    if (a === b) return 0;
+    const al = a.length, bl = b.length;
+    if (Math.abs(al - bl) > 2) return 99;
+    const dp = Array.from({ length: al + 1 }, (_, i) => i);
+    for (let j = 1; j <= bl; j++) {
+      let prev = dp[0];
+      dp[0] = j;
+      for (let i = 1; i <= al; i++) {
+        const tmp = dp[i];
+        dp[i] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]);
+        prev = tmp;
+      }
+    }
+    return dp[al];
+  }
+
+  function matchTokenStrength(tok, heardTokens, heardPhons) {
+    if (heardTokens.includes(tok)) return 1;
+    const pTok = phoneticRu(tok);
+    if (pTok.length >= 3 && heardPhons.includes(pTok)) return 0.9;
+    const maxDist = tok.length >= 7 ? 2 : tok.length >= 4 ? 1 : 0;
+    if (maxDist > 0) {
+      for (let i = 0; i < heardTokens.length; i++) {
+        const h = heardTokens[i];
+        const hp = heardPhons[i];
+        if (levenshteinSmall(tok, h) <= maxDist || levenshteinSmall(pTok, hp) <= maxDist) return 0.82;
+        if (tok.length >= 5 && h.length >= 5 && (h.startsWith(tok.slice(0, 4)) || tok.startsWith(h.slice(0, 4)))) return 0.75;
+      }
+    }
+    return 0;
+  }
+
   function countMatchedTokens(heardTokens, lineTokens) {
     if (!heardTokens.length || !lineTokens.length) return 0;
-    const hSet = new Set(heardTokens);
+    const heardPhons = heardTokens.map(phoneticRu);
     let hits = 0;
     for (const tok of lineTokens) {
-      if (hSet.has(tok)) hits++;
-      else if (tok.length >= 5) {
-        const stem = tok.slice(0, 4);
-        for (const h of hSet) {
-          if (h.length >= 5 && (h.startsWith(stem) || tok.startsWith(h.slice(0, 4)))) {
-            hits++;
-            break;
-          }
-        }
-      }
+      if (matchTokenStrength(tok, heardTokens, heardPhons) >= 0.75) hits++;
     }
     return hits;
   }
 
   function scoreWindowOverlap(heardTokens, winTokens) {
-    const hSet = new Set(heardTokens);
+    const heardPhons = heardTokens.map(phoneticRu);
     let weightedHits = 0, totalLineWeight = 0;
     for (const tok of winTokens) {
       const w = wordWeight(tok);
       totalLineWeight += w;
-      if (hSet.has(tok)) weightedHits += w;
-      else if (tok.length >= 5) {
-        const stem = tok.slice(0, 4);
-        for (const h of hSet) {
-          if (h.length >= 5 && (h.startsWith(stem) || tok.startsWith(h.slice(0, 4)))) {
-            weightedHits += w * 0.75;
-            break;
-          }
-        }
-      }
+      const strength = matchTokenStrength(tok, heardTokens, heardPhons);
+      if (strength > 0) weightedHits += w * strength;
     }
     let bigramBonus = 0;
     if (winTokens.length >= 2 && heardTokens.length >= 2) {
@@ -5592,6 +5750,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const recall = weightedHits / Math.max(0.01, totalLineWeight);
     const precision = Math.min(1, weightedHits / Math.max(heardTokens.length, 3));
     return Math.min(1, recall * 0.78 + precision * 0.14 + bigramBonus);
+  }
+
+  function getWhisperContextPrompt() {
+    const curIdx = getLineIndexById(state.currentLineId);
+    const slice = state.script.slice(curIdx, curIdx + 6);
+    const speakers = [...new Set(slice.map((l) => l.speaker).filter(Boolean))].join(', ');
+    const lines = slice.map((l) => (l.text || '').slice(0, 70)).join(' ');
+    return `${speakers ? speakers + ': ' : ''}${lines}`.slice(0, 220);
   }
 
   function scoreOverlapWeighted(heardTokens, lineTokens) {
@@ -5689,8 +5855,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       return { sc: maxSc, hits: maxHits };
     };
 
-    // Контур 1: локальное плавное следование (curIdx .. curIdx + 16)
-    const start = cfg.forwardOnlyAi ? curIdx : Math.max(0, curIdx - 2);
+    // Контур 1: локальное плавное следование + умный шаг назад (curIdx - 3 .. curIdx + 16)
+    const start = Math.max(0, curIdx - 3);
     const end = Math.min(state.script.length - 1, curIdx + 16);
     const curToks = tokenize(curLine.text);
     const curEval = curToks.length ? bestMultiHorizon(curToks) : { sc: 0, hits: 0 };
@@ -5705,17 +5871,27 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (lineToks.length < 2 && !allowSingle) continue;
       const ev = bestMultiHorizon(lineToks);
       let sc = ev.sc;
-      if (i > curIdx && i <= curIdx + 3) sc += 0.05;
-      if (i < curIdx) sc -= 0.1;
+      if (i === curIdx + 1) sc += 0.04;
       if (sc > best.score) best = { id: cand.id, idx: i, score: sc, hits: ev.hits };
     }
 
     if (best.score >= 0.48) lastMatchedTs = now;
+    if (lastVadIsMusic) return;
+
     const strictAdd = cfg.strictHallMode ? 0.07 : 0;
     const dist = best.idx - curIdx;
-    const localThresh = dist >= 1 && dist <= 3 ? (0.56 + strictAdd) : (0.64 + strictAdd);
+    let isQualified = false;
+    if (dist === 1) {
+      isQualified = best.score >= (0.56 + strictAdd) && (best.hits >= 2 || (best.hits === 1 && best.score >= 0.78));
+    } else if (dist >= 2 && dist <= 3) {
+      isQualified = best.score >= (0.70 + strictAdd) && best.hits >= 3;
+    } else if (dist >= 4) {
+      isQualified = best.score >= (0.72 + strictAdd) && best.hits >= 3;
+    } else if (dist < 0 && dist >= -3) {
+      isQualified = best.score >= 0.78 && best.hits >= 3;
+    }
 
-    if (best.id !== state.currentLineId && best.score >= localThresh && (best.hits >= 2 || best.score >= 0.78)) {
+    if (best.id !== state.currentLineId && isQualified) {
       if (state.controlMode === 'AI_AUTO') {
         const needTwoKeys = dist >= 5 || (cfg.strictHallMode && dist >= 3);
         if (needTwoKeys) {
@@ -5731,11 +5907,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             renderBanners();
           }
         } else {
+          const reason = dist < 0 ? 'Умный откат на реплику' : 'Совпадение реплики';
           if (el('matchRadarBadge')) {
             el('matchRadarBadge').className = 'match-radar-badge hit';
-            el('matchRadarBadge').textContent = `🎯 Совпадение ${Math.round(best.score * 100)}% → #${best.id} (Автопереход)`;
+            el('matchRadarBadge').textContent = `🎯 ${Math.round(best.score * 100)}% → #${best.id}`;
           }
-          applyAiDecision(best.id, best.score, 'Совпадение реплики');
+          applyAiDecision(best.id, best.score, reason);
         }
       } else {
         state.activeSuggestion = { lineId: best.id, confidence: best.score, reason: 'MANUAL_LOCK', ts: now };
@@ -5877,9 +6054,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         audioBase64 = await blobToBase64(snip.blob);
         audioMime = snip.mime;
         try {
-          const stt = await workerPost('/api/transcribe', { audioBase64, language: 'ru' }, 10000);
+          const stt = await workerPost('/api/transcribe', { audioBase64, language: 'ru', prompt: getWhisperContextPrompt() }, 10000);
           if (stt.text) transcript = stt.text;
         } catch {}
+      }
+    } else if (isRecover && (processedStream || micStream)) {
+      const snip = await captureShortAudioSnippet(3500);
+      if (snip && snip.blob.size > 1000) {
+        audioBase64 = await blobToBase64(snip.blob);
+        audioMime = snip.mime;
       }
     }
 
@@ -5889,8 +6072,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         current_line_id: state.currentLineId,
         block_type: curLine ? curLine.blockType : 'DIALOGUE',
         candidates,
-        audioBase64: !transcript && audioBase64 ? audioBase64 : undefined,
-        audioMime: !transcript && audioMime ? audioMime : undefined,
+        audioBase64: audioBase64 || undefined,
+        audioMime: audioMime || undefined,
       }, 14000);
 
       if (reqVersion !== state.stateVersion || Date.now() < state.aiCooldownUntil) return;
@@ -5924,6 +6107,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function broadcastTalking(active) {
     const payload = { active, name: cfg.userName || cfg.role, cid: CLIENT_ID };
     if (bcChannel) bcChannel.postMessage({ type: 'talking', payload });
+    if (isPeerConnected) broadcastPeerPacket({ type: 'talking', payload });
     if (supaChannel && isCloudOnline) supaChannel.send({ type: 'broadcast', event: 'talking', payload }).catch(() => {});
   }
 
@@ -6114,6 +6298,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     receiveIncomingMessage(msg, false);
     if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
     if (cfg.appMode === 'SOLO') return;
+    if (isPeerConnected) broadcastPeerPacket({ type: 'message', payload: msg });
 
     if (supabaseClient && isCloudOnline && networkOnline) {
       try {
@@ -6244,20 +6429,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function renderStageRadar() {
     const curIdx = getLineIndexById(state.currentLineId);
-    const curLine = state.script[curIdx];
     const st = getStageForIndex(curIdx);
     const numStr = `${String(st.stageNum).padStart(2, '0')}/${String(st.totalStages).padStart(2, '0')}`;
     const titleStr = st.headerLine ? st.headerLine.text : state.title;
-    if (el('stagePhaseTitle')) el('stagePhaseTitle').textContent = `ЭТАП ${numStr} · ${titleStr}`;
-    if (el('stagePhaseNext')) {
-      el('stagePhaseNext').textContent = st.nextHeaderLine ? `Далее: ${st.nextHeaderLine.text}` : 'Финальный этап сценария';
-    }
-    const typeEl = el('stagePhaseType');
-    if (typeEl) {
-      const bt = (curLine && curLine.blockType) || 'DIALOGUE';
-      typeEl.className = `stage-type-led ${bt}`;
-      typeEl.textContent = bt;
-    }
+    if (el('stagePhaseTitle')) el('stagePhaseTitle').textContent = `Этап ${numStr} · ${titleStr}`;
   }
 
   function renderStagesRail() {
@@ -6294,7 +6469,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!container) return;
     const activeEl = container.querySelector('.line-card.active');
     if (!activeEl) return;
-    const targetTop = Math.max(0, activeEl.offsetTop - container.clientHeight * 0.28);
+    const activeRect = activeEl.getBoundingClientRect();
+    const contRect = container.getBoundingClientRect();
+    const targetTop = Math.max(0, container.scrollTop + (activeRect.top - contRect.top) - container.clientHeight * 0.24);
     container.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
     if (el('jumpBackActiveBtn')) el('jumpBackActiveBtn').classList.remove('visible');
   }
@@ -6446,11 +6623,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const div = document.createElement('div');
       div.className = 'banner block-timer';
       div.innerHTML = `
-        <div class="block-timer-top">
-          <span>${curLine.blockType === 'MUSIC' ? '🎵 MUSIC' : '🎮 GAME'} · Шум игнорируется · <b id="blockTimerVal">${formatBlockTimerStr(curLine)}</b>${curLine.exitPhrase ? ` · Якорь: «${escapeHtml(curLine.exitPhrase)}»` : ''} <span class="block-warn-tag" id="blockWarnTag">Скоро выход!</span></span>
-          <button class="primary" id="nextBlockQuickBtn">След. блок →</button>
-        </div>
+        <span>${curLine.blockType === 'MUSIC' ? '🎵' : '🎮'} <b id="blockTimerVal">${formatBlockTimerStr(curLine)}</b> <span class="block-warn-tag" id="blockWarnTag">Скоро выход!</span></span>
         <div class="block-progress-track"><div class="block-progress-fill" id="blockProgressFill"></div></div>
+        <button class="primary" id="nextBlockQuickBtn">След. →</button>
       `;
       area.appendChild(div);
       div.querySelector('#nextBlockQuickBtn').onclick = () => stepLine(1);
@@ -6464,7 +6639,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         .forEach((c) => {
           const div = document.createElement('div');
           div.className = 'banner cue-go';
-          div.innerHTML = `<span>🟢 ВЫПОЛНИТЬ · [${DEPT_LABELS[c.dept] || c.dept}] ${escapeHtml(c.text)}</span><button class="success" data-ack="${c.id}">✓ Выполнено</button>`;
+          div.innerHTML = `<span>🟢 GO [${DEPT_LABELS[c.dept] || c.dept}]: ${escapeHtml(c.text)}</span><button class="success" data-ack="${c.id}">✓</button>`;
           div.querySelector('[data-ack]').onclick = () => toggleCueFlag('ACK', c.id);
           area.appendChild(div);
         });
@@ -6473,25 +6648,21 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const nextLine = getNextActiveLine(curIdx);
     if (nextLine && nextLine.cues && nextLine.cues.length) {
       if (cfg.role === 'DIRECTOR' || cfg.role === 'ALL' || cfg.appMode === 'SOLO') {
-        const readyItems = nextLine.cues.map((c) => {
-          const ok = state.standbyReady.includes(c.id);
-          return `${DEPT_LABELS[c.dept] || c.dept} ${ok ? '✓' : '⏳'}`;
-        });
         const okCount = nextLine.cues.filter((c) => state.standbyReady.includes(c.id)).length;
         const sumDiv = document.createElement('div');
         sumDiv.className = 'ready-summary';
-        sumDiv.textContent = `STANDBY готовность (${okCount}/${nextLine.cues.length}): ${readyItems.join(' · ')}`;
+        sumDiv.textContent = `STANDBY ${okCount}/${nextLine.cues.length}`;
         area.appendChild(sumDiv);
       }
 
       nextLine.cues
         .filter((c) => deptFilter === 'ALL' || c.dept === deptFilter)
-        .slice(0, 3)
+        .slice(0, 2)
         .forEach((c) => {
           const ready = state.standbyReady.includes(c.id);
           const div = document.createElement('div');
           div.className = 'banner cue-standby' + (ready ? ' ready-done' : '');
-          div.innerHTML = `<span>⏳ ДАЛЕЕ (${DEPT_LABELS[c.dept] || c.dept}): ${escapeHtml(c.text)}</span><button class="${ready ? 'success' : ''}" data-ready="${c.id}">${ready ? '✓ Готов' : 'Готов?'}</button>`;
+          div.innerHTML = `<span>⏳ Далее (${DEPT_LABELS[c.dept] || c.dept}): ${escapeHtml(c.text)}</span><button class="${ready ? 'success' : ''}" data-ready="${c.id}">${ready ? '✓ Готов' : 'Готов'}</button>`;
           div.querySelector('[data-ready]').onclick = () => toggleCueFlag('STANDBY', c.id);
           area.appendChild(div);
         });
@@ -6706,7 +6877,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     state.stateVersion += 1;
     rebuildWordWeights();
     renderAll();
-    pushRoomState();
+    pushRoomState({}, true);
     return newLine;
   }
 
@@ -6851,14 +7022,35 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return url;
   }
 
+  function updateShareQr(url) {
+    const img = el('shareQrImg');
+    const fb = el('shareQrFallback');
+    if (!img || !fb) return;
+    if (!networkOnline) {
+      img.style.display = 'none';
+      fb.style.display = 'block';
+      return;
+    }
+    fb.style.display = 'none';
+    img.style.display = 'block';
+    img.onerror = () => { img.style.display = 'none'; fb.style.display = 'block'; };
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+  }
+
   function openShareModal() {
     el('shareRoomDisplay').value = state.code;
     el('sharePinDisplay').value = state.roomPin || cfg.roomPins[state.code] || '(без PIN)';
     el('shareIncludeAccessKey').checked = false;
-    el('shareUrlBox').value = buildShareUrl();
+    const url = buildShareUrl();
+    el('shareUrlBox').value = url;
+    updateShareQr(url);
     openModal('shareModal');
   }
-  el('shareIncludeAccessKey').onchange = () => { el('shareUrlBox').value = buildShareUrl(); };
+  el('shareIncludeAccessKey').onchange = () => {
+    const url = buildShareUrl();
+    el('shareUrlBox').value = url;
+    updateShareQr(url);
+  };
   el('copyShareUrlBtn').onclick = async () => {
     const url = el('shareUrlBox').value;
     try {
@@ -6946,14 +7138,19 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('mobTabCues').onclick = () => setMobileView('CUES');
   el('mobTabWalkie').onclick = () => setMobileView('WALKIE');
 
-  el('mobileMenuBtn').onclick = () => el('mobileMenuDrawer').classList.toggle('open');
-  el('mobAudioRackBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openAudioRackModal(); };
-  el('mobCalibrateBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); startNoiseCalibration(); };
-  el('mobCheckAiBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); runTier2AiCheck(false); };
-  el('mobEventsBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openEventsModal(); };
-  el('mobScriptBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); el('scriptBtn').click(); };
-  el('mobSettingsBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openSettingsModal(); };
-  el('mobShareBtn').onclick = () => { el('mobileMenuDrawer').classList.remove('open'); openShareModal(); };
+  el('toolsDrawerBtn').onclick = () => {
+    const open = el('toolsDrawer').classList.toggle('open');
+    el('toolsDrawerBtn').classList.toggle('active-pill', open);
+  };
+  if (el('stagePhaseCard')) {
+    el('stagePhaseCard').onclick = () => el('stagesRail').classList.toggle('open');
+  }
+  if (el('soundcheckToolsBtn')) {
+    el('soundcheckToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openSoundcheckModal(); };
+  }
+  if (el('shareToolsBtn')) {
+    el('shareToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openShareModal(); };
+  }
 
   // Часы шоу
   el('showClocksBtn').onclick = () => {
@@ -7024,7 +7221,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     cfg.strictHallMode = el('rackStrictMode').checked;
     cfg.compressorEnabled = el('rackCompressor').checked;
     saveCfg();
-    el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
     closeModal('audioRackModal');
     if (isListening) {
       stopListening(false);
@@ -7106,10 +7303,6 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     el('scriptSearchInput').focus();
   };
 
-  el('scriptOptsBtn').onclick = () => {
-    el('scriptOptsDrawer').classList.toggle('open');
-    el('scriptOptsBtn').classList.toggle('active-pill');
-  };
   el('fontDecBtn').onclick = () => {
     cfg.fontScale = Math.max(13, (Number(cfg.fontScale) || 15.5) - 1);
     saveCfg(); applyFontScale();
@@ -7261,7 +7454,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           state.currentLineId = parsed.script[0]?.id ?? 0;
           state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
           state.stateVersion += 1;
-          rebuildWordWeights(); renderAll(); pushRoomState();
+          rebuildWordWeights(); renderAll(); pushRoomState({}, true);
           closeModal('scriptModal'); toast('JSON импортирован.'); return;
         }
       } else if (file.name.endsWith('.docx')) {
@@ -7285,7 +7478,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
     jumpHistory = []; locallyAlertedCues.clear();
     state.stateVersion += 1; state.blockStartedAt = Date.now(); blockWarnedId = '';
-    rebuildWordWeights(); renderAll(); pushRoomState();
+    rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('scriptModal'); toast(`Загружено строк: ${parsed.length}.`);
   };
 
@@ -7293,7 +7486,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
     state.script = JSON.parse(JSON.stringify(DEMO_SCRIPT));
     state.currentLineId = 0; state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
-    state.stateVersion += 1; blockWarnedId = ''; rebuildWordWeights(); renderAll(); pushRoomState();
+    state.stateVersion += 1; blockWarnedId = ''; rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('scriptModal'); toast('Загружен демо-сценарий.');
   };
 
@@ -7346,7 +7539,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     line.exitPhrase = el('editLineExit').value.trim();
     line.cues = editCuesDraft;
     state.stateVersion += 1;
-    rebuildWordWeights(); renderAll(); pushRoomState();
+    rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('lineEditorModal');
   };
   el('addLineAfterBtn').onclick = () => {
@@ -7371,7 +7564,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       state.currentLineId = fallback ? fallback.id : 0;
     }
     state.stateVersion += 1;
-    rebuildWordWeights(); renderAll(); pushRoomState();
+    rebuildWordWeights(); renderAll(); pushRoomState({}, true);
     closeModal('lineEditorModal');
     toast(`Строка #${removedId} удалена.`);
   };

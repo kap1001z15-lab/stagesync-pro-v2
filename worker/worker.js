@@ -86,23 +86,26 @@ function stripJsonFences(text) {
     .trim();
 }
 
-async function runWhisper(env, audioBytes, cleanedBase64, language = 'ru') {
+async function runWhisper(env, audioBytes, cleanedBase64, language = 'ru', prompt = '') {
   if (!env.AI) {
     throw new Error('Binding AI не подключён. В Cloudflare добавьте binding "AI" -> Workers AI.');
   }
   const model = env.WHISPER_MODEL || '@cf/openai/whisper';
+  const cleanPrompt = String(prompt || '').trim().slice(0, 350);
   if (model.includes('large-v3-turbo')) {
-    const res = await env.AI.run(model, {
+    const payload = {
       audio: cleanedBase64,
       task: 'transcribe',
       language,
-    });
+    };
+    if (cleanPrompt) payload.initial_prompt = cleanPrompt;
+    const res = await env.AI.run(model, payload);
     return { text: (res && res.text ? res.text : '').trim(), model };
   }
   const bytes = audioBytes || base64ToUint8Array(cleanedBase64);
-  const res = await env.AI.run(model, {
-    audio: Array.from(bytes),
-  });
+  const payload = { audio: Array.from(bytes) };
+  if (cleanPrompt) payload.initial_prompt = cleanPrompt;
+  const res = await env.AI.run(model, payload);
   return { text: (res && res.text ? res.text : '').trim(), model };
 }
 
@@ -231,6 +234,7 @@ export default {
         let audioBytes = null;
         let cleanedBase64 = '';
         let language = 'ru';
+        let prompt = '';
         let byteSize = 0;
 
         const ct = request.headers.get('Content-Type') || '';
@@ -239,6 +243,7 @@ export default {
           const file = form.get('audio');
           if (!file) return jsonResponse({ error: 'Поле audio обязательно' }, 400, env, origin);
           language = String(form.get('language') || 'ru');
+          prompt = String(form.get('prompt') || '');
           const ab = await file.arrayBuffer();
           byteSize = ab.byteLength;
           if (byteSize === 0) return jsonResponse({ error: 'Пустой аудиофайл' }, 400, env, origin);
@@ -260,6 +265,7 @@ export default {
             return jsonResponse({ error: 'Поле audioBase64 обязательно' }, 400, env, origin);
           }
           language = body.language || 'ru';
+          prompt = String(body.prompt || '');
           cleanedBase64 = stripDataUrlPrefix(body.audioBase64);
           byteSize = estimateBase64Bytes(cleanedBase64);
           if (byteSize === 0) return jsonResponse({ error: 'Пустой аудиофайл' }, 400, env, origin);
@@ -268,7 +274,7 @@ export default {
           }
         }
 
-        const result = await runWhisper(env, audioBytes, cleanedBase64, language);
+        const result = await runWhisper(env, audioBytes, cleanedBase64, language, prompt);
         return jsonResponse(result, 200, env, origin);
       }
 
@@ -292,8 +298,11 @@ export default {
           .join('\n');
 
         const systemInstruction =
-          'Ты — точный помощник помрежа на живом концерте. Сопоставь речь со сцены (возможны опечатки STT, шум зала, смех, импровизация) со строками сценария. ' +
-          'Если сейчас шум, аплодисменты, музыка или свободная импровизация — снижай confidence ниже 0.45. Отвечай строго по схеме JSON.';
+          'Ты — точный суфлёр и ИИ-арбитр помрежа в шумном концертном зале с сильным эхом (реверберацией) и фоновыми криками детей/зрителей. ' +
+          'Учитывай искажения распознавания речи (например, Фрол→тролль/фронт, Ванда→банда, Ледышка→малышка) и перефразы актёров (например, «свиток я потерял» = «Кажется я его забыл»). ' +
+          'Если приложено аудио — слушай прежде всего голос актёров сквозь зал. ' +
+          'Если звучит громкая музыка или танцевальный номер без чётких реплик из сценария — верни scene_state: "music_or_applause" и confidence ниже 0.35. ' +
+          'Отвечай строго по схеме JSON.';
 
         const prompt =
           `Текущая строка: #${currentLineId} (режим блока: ${currentBlockType}).\n` +
