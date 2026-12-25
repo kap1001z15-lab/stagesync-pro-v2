@@ -1,7 +1,7 @@
 {
-  "name": "StageSync Pro v4.0 — Live Stage Sync & Silent Intercom",
+  "name": "StageSync Pro v5.0 — Adaptive Live Stage Sync",
   "short_name": "StageSync",
-  "description": "Синхронизация сценария в реальном времени, тихая рация (голос в текст), QR-вход команды и распределение прав доступа.",
+  "description": "Адаптивная консоль ведения живых концертов с настройкой ширины полей, тихой рацией, офлайн-QR и ИИ-трекером.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",

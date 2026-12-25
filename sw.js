@@ -1,8 +1,9 @@
-const CACHE_NAME = 'stagesync-pro-v4.0';
+const CACHE_NAME = 'stagesync-pro-v5.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './qrcode.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

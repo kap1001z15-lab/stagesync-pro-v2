@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v4.0 — Live Stage Sync &amp; Silent Intercom</title>
+  <title>StageSync Pro v5.0 — Adaptive Live Stage Sync</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script defer src="./qrcode.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
@@ -41,6 +42,12 @@
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
       --mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace;
       --script-font-size: 15.5px;
+      --col-left-w: 250px;
+      --col-right-w: 340px;
+      --script-max-w: 100%;
+      --card-pad-y: 10px;
+      --card-pad-x: 12px;
+      --card-gap: 7px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -303,15 +310,30 @@
     .badge-clip { background: rgba(255,69,58,0.3); border: 1px solid var(--red); color: #fff; }
     .badge-talking { background: rgba(255,69,58,0.22); border: 1px solid rgba(255,69,58,0.7); color: #ffb3ae; animation: pulseRec 1s infinite; }
 
-    /* АДАПТИВНАЯ СЕТКА (на 981-1499px сценарий занимает ~72% ширины и ~80% высоты) */
+    /* АДАПТИВНАЯ СЕТКА С НАСТРАИВАЕМОЙ ШИРИНОЙ ПАНЕЛЕЙ */
     .workspace {
-      flex: 1; display: grid;
-      grid-template-columns: minmax(0, 1.8fr) minmax(290px, 0.7fr);
-      gap: 10px; padding: 8px 12px; overflow: hidden; min-height: 0;
+      flex: 1; display: flex; align-items: stretch;
+      gap: 0; padding: 8px 10px; overflow: hidden; min-height: 0;
     }
-    @media (min-width: 1500px) {
-      .workspace { grid-template-columns: 255px minmax(0, 1.6fr) minmax(300px, 0.75fr); }
+    #stagesRail { width: var(--col-left-w); flex-shrink: 0; }
+    #scriptPanel { flex: 1 1 0; min-width: 260px; }
+    #sidePanel { width: var(--col-right-w); flex-shrink: 0; }
+    .col-resizer {
+      width: 10px; cursor: col-resize; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; user-select: none; -webkit-user-select: none;
     }
+    .col-resizer::after {
+      content: ""; width: 2px; height: 38px; border-radius: 999px;
+      background: var(--border-strong); transition: background 0.15s ease, height 0.15s ease;
+    }
+    .col-resizer:hover::after, .col-resizer.dragging::after {
+      background: var(--blue); height: 64px;
+    }
+    body.solo-mode #resizerRight { display: none !important; }
+    body.hide-left #stagesRail:not(.open), body.hide-left #resizerLeft { display: none !important; }
+    body.hide-right #sidePanel, body.hide-right #resizerRight { display: none !important; }
+    body.hide-inline-cues .line-card .cues-row { display: none !important; }
     .panel {
       position: relative;
       background: var(--surface-1); border: 1px solid var(--border);
@@ -425,7 +447,9 @@
     .line-card {
       position: relative; border: 1px solid var(--border); border-left: 3px solid transparent;
       border-radius: var(--r-md);
-      padding: 10px 12px; margin-bottom: 7px; background: var(--surface-2);
+      padding: var(--card-pad-y) var(--card-pad-x); margin-bottom: var(--card-gap);
+      max-width: var(--script-max-w); margin-left: auto; margin-right: auto;
+      background: var(--surface-2);
       cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease;
     }
     .line-card:hover { background: var(--surface-3); border-color: var(--border-strong); }
@@ -705,13 +729,25 @@
       .mini-btn { min-height: 36px; min-width: 36px; }
     }
 
-    @media (max-width: 1499px) {
+    .ack-chips-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .ack-chip {
+      font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+      background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); color: #86efac;
+    }
+    .msg-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+
+    @media (max-width: 1279px) {
       .stages-toggle-btn { display: inline-flex; }
+      #resizerLeft { display: none !important; }
       #stagesRail {
         display: none; position: fixed; left: 10px; top: 98px; bottom: 72px;
-        width: 280px; z-index: 80; box-shadow: var(--shadow);
+        width: min(290px, 82vw); z-index: 80; box-shadow: var(--shadow);
       }
       #stagesRail.open { display: flex; }
+      body.show-left-laptop #stagesRail {
+        display: flex; position: static; width: var(--col-left-w); box-shadow: none; z-index: auto;
+      }
+      body.show-left-laptop #resizerLeft { display: flex !important; }
     }
 
     @media (max-width: 980px) {
@@ -736,11 +772,11 @@
       .panel-header { padding: 6px 8px; gap: 6px; }
       .script-header-tools #stagesRailToggleBtn { display: none; }
 
-      .workspace { grid-template-columns: 1fr; padding: 6px 8px; gap: 6px; }
+      .workspace { padding: 6px 8px; gap: 0; }
       .script-scroll { padding: 8px 8px 24px; }
-      #sidePanel { display: none; }
+      #sidePanel, #resizerRight { display: none; }
       body.mobile-view-side #scriptPanel { display: none; }
-      body.mobile-view-side #sidePanel { display: flex; }
+      body.mobile-view-side #sidePanel { display: flex; width: 100% !important; }
       body.mobile-view-side .dock { display: none !important; }
       body.solo-mode .mobile-tab-bar { display: none; }
       .mobile-tab-bar { display: flex; }
@@ -754,10 +790,7 @@
       }
       .banner button { min-height: 34px; padding: 4px 9px; flex-shrink: 0; }
 
-      .dock {
-        padding: 6px 8px;
-        gap: 6px;
-      }
+      .dock { padding: 6px 8px; gap: 6px; }
       .override-group { display: flex; width: 100%; gap: 6px; flex-wrap: nowrap; }
       .override-group button { min-height: 44px; }
       #prevLineBtn { min-width: 44px; padding: 6px 10px; }
@@ -768,6 +801,12 @@
 
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .heard-pill { max-width: 170px; }
+    }
+    @media (min-width: 641px) and (max-width: 980px) {
+      body.tablet-split #scriptPanel { display: flex !important; }
+      body.tablet-split #sidePanel { display: flex !important; width: var(--col-right-w) !important; }
+      body.tablet-split #resizerRight { display: flex !important; }
+      body.tablet-split .mobile-tab-bar { display: none; }
     }
     @media (max-width: 540px) {
       .listen-hw-btn .listen-label { display: none; }
@@ -812,6 +851,7 @@
         <span class="elapsed" id="showElapsed">+00:00</span>
       </span>
       <span class="progress-pill" id="showProgressPill" title="Прогресс по сценарию">Q001/203</span>
+      <span class="progress-pill" id="showEtaPill" title="Ориентировочное время финала">Финал ~ —</span>
     </div>
 
     <div class="topbar-actions">
@@ -820,6 +860,7 @@
         <span>🎙 <span class="listen-label">Слушать</span></span>
         <span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>
       </button>
+      <button type="button" class="desktop-secondary" id="layoutBtn" title="Настроить ширину колонок и плотность экрана">🎛 Вид</button>
       <button type="button" class="profile-chip team-only desktop-secondary" id="profileChipBtn" title="Быстрая смена имени, роли и PIN">👤 Оператор</button>
       <button id="pocketLockBtn" title="Замок от случайных нажатий в кармане">🔒</button>
       <button id="toolsDrawerBtn" title="Панель инструментов и настроек">☰</button>
@@ -830,6 +871,7 @@
   <div class="tools-drawer" id="toolsDrawer">
     <div class="mobile-tools-status">
       <span class="progress-pill" id="mobileProgressPill">Q001 / 203</span>
+      <span class="progress-pill" id="mobileEtaInline">Финал ~ —</span>
       <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
     </div>
     <div class="seg-switch" title="Переключение: 1 телефон/ПК (Solo) или Команда на нескольких устройствах">
@@ -851,6 +893,9 @@
     <button id="eventsBtn">📁 События / PIN</button>
     <button id="settingsBtn">⚙️ Облако</button>
     <button id="shareToolsBtn" class="team-only">🔗 Команда / QR</button>
+    <button id="layoutToolsBtn">🎛 Вид и ширина</button>
+    <button id="exportReportBtn">📊 Отчёт шоу</button>
+    <button id="installPwaBtn">📲 Установить</button>
     <div class="font-scale-group" title="Размер шрифта сценария">
       <button type="button" id="fontDecBtn">A−</button>
       <span id="fontScaleVal">15.5px</span>
@@ -894,6 +939,7 @@
       </div>
       <div class="stages-rail-scroll" id="stagesRailList"></div>
     </aside>
+    <div class="col-resizer" id="resizerLeft" role="separator" aria-orientation="vertical" title="Потяните для изменения ширины (2× клик — сброс)"></div>
 
     <!-- SCRIPT PANEL -->
     <section class="panel" id="scriptPanel">
@@ -920,6 +966,7 @@
       <div class="script-scroll" id="scriptContainer"></div>
       <button type="button" class="jump-back-active-btn" id="jumpBackActiveBtn">↓ К активной строке</button>
     </section>
+    <div class="col-resizer team-only" id="resizerRight" role="separator" aria-orientation="vertical" title="Потяните для изменения ширины (2× клик — сброс)"></div>
 
     <!-- SIDE PANEL (Hidden in Solo Mode) -->
     <section class="panel team-only" id="sidePanel">
@@ -1135,9 +1182,15 @@
         <input type="text" id="inputRoomPin" placeholder="4 цифры (напр. 4821)" maxlength="12" />
       </div>
     </div>
-    <div class="field">
-      <label>Название мероприятия</label>
-      <input type="text" id="inputEventTitle" placeholder="Гала-концерт..." />
+    <div class="grid-2">
+      <div class="field">
+        <label>Название мероприятия</label>
+        <input type="text" id="inputEventTitle" placeholder="Гала-концерт..." />
+      </div>
+      <div class="field">
+        <label>Мастер-PIN режиссёра (защита управления)</label>
+        <input type="text" id="inputDirectorPin" placeholder="4 цифры (необязательно)" maxlength="12" />
+      </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
       <button class="primary" id="joinRoomBtn">Открыть / Подключить</button>
@@ -1177,6 +1230,10 @@
         <input type="text" id="sharePinDisplay" readonly />
       </div>
     </div>
+    <div class="field" id="shareDirectorPinRow" style="display:none;">
+      <label>Мастер-PIN режиссёра (не входит в QR-ссылку команды)</label>
+      <input type="text" id="shareDirectorPinDisplay" readonly />
+    </div>
     <label id="shareKeyToggleWrap" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
       <input type="checkbox" id="shareIncludeAccessKey" style="width:auto;" />
       Вшить ACCESS_KEY Worker в ссылку (для своей команды)
@@ -1186,8 +1243,9 @@
       <input type="text" id="shareUrlBox" readonly />
     </div>
     <div id="shareQrWrap" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0;">
+      <div id="shareQrSvg" style="display:none;background:#fff;padding:10px;border-radius:12px;"></div>
       <img id="shareQrImg" alt="QR-код комнаты" width="190" height="190" style="border-radius:12px;background:#fff;padding:8px;display:none;" />
-      <div id="shareQrFallback" class="hint" style="display:none;">QR-код доступен при наличии интернета</div>
+      <div id="shareQrFallback" class="hint" style="display:none;">QR-код недоступен</div>
     </div>
     <div class="modal-footer">
       <button onclick="closeModal('shareModal')">Закрыть</button>
@@ -1241,11 +1299,16 @@
         📂 .docx / .txt / .json
         <input type="file" id="scriptFileInput" accept=".docx,.txt,.md,.json" hidden />
       </label>
+      <button id="localAutoTagBtn">⚡ Авторазметка цехов</button>
       <button id="aiAutoTagBtn">✨ ИИ-авторазметка</button>
       <button id="insertTemplateBtn">📋 Шаблон</button>
       <button id="exportJsonBtn">💾 Экспорт JSON</button>
       <button id="loadDemoBtn">🎄 Сценарий спектакля</button>
     </div>
+    <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
+      <input type="checkbox" id="autoTagOnApply" checked style="width:auto;" />
+      Автоматически расставить метки (Свет / Звук / Видео / Закулисье) при применении обычного текста
+    </label>
     <div class="field">
       <label>Вставьте текст из Google Docs / Word</label>
       <textarea id="scriptPasteArea" rows="12"></textarea>
@@ -1419,10 +1482,110 @@
         </div>
         <button class="success" id="scSimGoBtn">Симуляция GO</button>
       </div>
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">6. Тест распознавания речи (репетиция)</div>
+          <div class="sc-status" id="scSpeechStatus">Включите «🎙 Слушать» и произнесите фразу из сценария</div>
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button onclick="closeModal('soundcheckModal')">Закрыть</button>
       <button class="primary" id="scRunAllBtn">▶ Запустить всё</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LAYOUT & COLUMN WIDTH CUSTOMIZER -->
+<div class="modal-backdrop" id="layoutModal">
+  <div class="modal modal-sm">
+    <h3>🎛 Вид, адаптация и ширина полей</h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" data-layout-preset="standard">Стандарт</button>
+      <button type="button" data-layout-preset="max_script">Максимум сценария</button>
+      <button type="button" data-layout-preset="walkie_focus">Фокус на рации</button>
+    </div>
+    <div class="field">
+      <label>Ширина левой панели этапов: <span id="layLeftWidthVal">250px</span></label>
+      <input type="range" id="layLeftWidth" min="170" max="440" step="10" value="250" style="width:100%;" />
+      <label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-weight:500;color:var(--text);">
+        <input type="checkbox" id="layShowLeft" checked style="width:auto;" />
+        Показывать панель этапов на широких экранах
+      </label>
+    </div>
+    <div class="field">
+      <label>Ширина правой панели (Рация и метки): <span id="layRightWidthVal">340px</span></label>
+      <input type="range" id="layRightWidth" min="240" max="580" step="10" value="340" style="width:100%;" />
+      <label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-weight:500;color:var(--text);">
+        <input type="checkbox" id="layShowRight" checked style="width:auto;" />
+        Показывать правую панель (на ПК)
+      </label>
+    </div>
+    <div class="field">
+      <label>Макс. ширина карточки сценария: <span id="layScriptMaxWVal">Во всю ширину</span></label>
+      <input type="range" id="layScriptMaxW" min="600" max="1400" step="40" value="1400" style="width:100%;" />
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Шрифт сценария: <span id="layFontScaleVal">15.5px</span></label>
+        <input type="range" id="layFontScale" min="13" max="24" step="0.5" value="15.5" style="width:100%;" />
+      </div>
+      <div class="field">
+        <label>Плотность карточек</label>
+        <select id="layDensity">
+          <option value="compact">Компактная</option>
+          <option value="normal" selected>Обычная</option>
+          <option value="spacious">Свободная</option>
+        </select>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);margin-bottom:6px;">
+      <input type="checkbox" id="layShowInlineCues" checked style="width:auto;" />
+      Показывать метки цехов внутри строк сценария
+    </label>
+    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);margin-bottom:6px;">
+      <input type="checkbox" id="layTabletSplit" style="width:auto;" />
+      На планшетах (641–980px) держать Рацию открытой сбоку
+    </label>
+    <div class="hint">На ПК можно также тянуть разделители прямо между колонками (двойной клик сбрасывает).</div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" id="layResetBtn">↺ Сбросить</button>
+      <button type="button" class="primary" onclick="closeModal('layoutModal')">Готово</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: FIRST LAUNCH WELCOME -->
+<div class="modal-backdrop" id="welcomeModal">
+  <div class="modal modal-sm">
+    <h3>👋 Добро пожаловать в StageSync Pro</h3>
+    <div class="callout">Выберите, как вы работаете сегодня — настройку можно изменить в любой момент.</div>
+    <button type="button" class="primary" id="welcDirectorBtn" style="width:100%;min-height:48px;margin-bottom:12px;">
+      🎬 Вести мероприятие (Режиссёр / Главный пульт)
+    </button>
+    <div style="border-top:1px solid var(--border);padding-top:12px;">
+      <div style="font-size:12.5px;font-weight:700;color:var(--text-dim);margin-bottom:8px;">📱 Или войти в готовую команду:</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Код комнаты</label>
+          <input type="text" id="welcRoomCode" placeholder="STG101" style="text-transform:uppercase;" />
+        </div>
+        <div class="field">
+          <label>Ваш никнейм</label>
+          <input type="text" id="welcUserName" placeholder="Иван" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Ваш цех / группа</label>
+        <select id="welcRole">
+          <option value="SOUND">Звук (просмотр)</option>
+          <option value="LIGHT">Свет (просмотр)</option>
+          <option value="VIDEO">Видео / LED (просмотр)</option>
+          <option value="BACKSTAGE">Закулисье (просмотр)</option>
+          <option value="ALL" selected>Наблюдатель (все цеха)</option>
+        </select>
+      </div>
+      <button type="button" id="welcJoinBtn" style="width:100%;min-height:44px;">Войти в команду →</button>
     </div>
   </div>
 </div>
@@ -3857,6 +4020,18 @@
     allowControlOverride: false,
     onboardedRooms: {},
     roomPins: {},
+    directorPins: {},
+    welcomed: false,
+    layout: {
+      leftWidth: 250,
+      rightWidth: 340,
+      scriptMaxW: 1400,
+      density: 'normal',
+      showLeft: true,
+      showRight: true,
+      showInlineCues: true,
+      tabletSplit: false,
+    },
     audioProfile: 'HALL_MIC',
     micDeviceId: '',
     audioChannel: 'SUM',
@@ -3903,6 +4078,8 @@
         ...parsed,
         onboardedRooms: parsed.onboardedRooms || {},
         roomPins: parsed.roomPins || {},
+        directorPins: parsed.directorPins || {},
+        layout: { ...DEFAULT_CFG.layout, ...(parsed.layout || {}) },
         fontScale: Number(parsed.fontScale) || 15.5,
       };
       if (!parsed.v4SilentMigrated) {
@@ -3995,6 +4172,7 @@
   let state = {
     code: roomCode,
     roomPin: cfg.roomPins[roomCode] || '',
+    directorPin: (cfg.directorPins && cfg.directorPins[roomCode]) || '',
     title: 'Новогодний спектакль · Волшебная деревня Деда Мороза',
     currentLineId: 0,
     controlMode: 'AI_AUTO',
@@ -4067,6 +4245,10 @@
   const myJoinedAt = Date.now();
   let unreadWalkieCount = 0;
   let incomingAlertTimer = null;
+  let activeIncomingMsgId = '';
+  let deferredInstallPrompt = null;
+  let lastRecognizedPhrase = '';
+  const stageTimings = new Map();
   let dictationActive = false;
   let dictationRec = null;
   let dictationPausedStageSr = false;
@@ -4118,6 +4300,91 @@
     if (cfg.appMode === 'SOLO') return true;
     if (cfg.role === 'DIRECTOR') return true;
     return Boolean(cfg.allowControlOverride);
+  }
+
+  function verifyDirectorPinIfNeeded(actionLabel = 'переключение в роль Режиссёра') {
+    const reqPin = (state.directorPin || (cfg.directorPins && cfg.directorPins[state.code]) || '').trim();
+    if (!reqPin) return true;
+    const entered = prompt(`Защита мастер-PIN (${actionLabel}).\nВведите PIN режиссёра:`);
+    if (entered === null) return false;
+    if (entered.trim() === reqPin) return true;
+    toast('Неверный мастер-PIN режиссёра.', 3800);
+    return false;
+  }
+
+  function applyLayoutPrefs() {
+    const lay = { ...DEFAULT_CFG.layout, ...(cfg.layout || {}) };
+    cfg.layout = lay;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--col-left-w', Math.max(170, Math.min(440, Number(lay.leftWidth) || 250)) + 'px');
+    rootStyle.setProperty('--col-right-w', Math.max(240, Math.min(580, Number(lay.rightWidth) || 340)) + 'px');
+    const maxW = Number(lay.scriptMaxW) || 1400;
+    rootStyle.setProperty('--script-max-w', maxW >= 1360 ? '100%' : `${Math.max(600, maxW)}px`);
+
+    const d = lay.density || 'normal';
+    if (d === 'compact') {
+      rootStyle.setProperty('--card-pad-y', '6px');
+      rootStyle.setProperty('--card-pad-x', '10px');
+      rootStyle.setProperty('--card-gap', '4px');
+    } else if (d === 'spacious') {
+      rootStyle.setProperty('--card-pad-y', '14px');
+      rootStyle.setProperty('--card-pad-x', '16px');
+      rootStyle.setProperty('--card-gap', '11px');
+    } else {
+      rootStyle.setProperty('--card-pad-y', '10px');
+      rootStyle.setProperty('--card-pad-x', '12px');
+      rootStyle.setProperty('--card-gap', '7px');
+    }
+
+    document.body.classList.toggle('hide-left', lay.showLeft === false);
+    document.body.classList.toggle('hide-right', lay.showRight === false);
+    document.body.classList.toggle('hide-inline-cues', lay.showInlineCues === false);
+    document.body.classList.toggle('tablet-split', Boolean(lay.tabletSplit));
+  }
+
+  function bindColResizer(resizerEl, side) {
+    if (!resizerEl) return;
+    resizerEl.addEventListener('pointerdown', (e) => {
+      if (window.innerWidth <= 980 && !document.body.classList.contains('tablet-split')) return;
+      e.preventDefault();
+      try { resizerEl.setPointerCapture(e.pointerId); } catch {}
+      resizerEl.classList.add('dragging');
+      const startX = e.clientX;
+      const lay = cfg.layout || { ...DEFAULT_CFG.layout };
+      const startW = side === 'left' ? (Number(lay.leftWidth) || 250) : (Number(lay.rightWidth) || 340);
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        if (side === 'left') {
+          const w = Math.max(170, Math.min(440, Math.round(startW + dx)));
+          lay.leftWidth = w;
+          document.documentElement.style.setProperty('--col-left-w', w + 'px');
+        } else {
+          const w = Math.max(240, Math.min(580, Math.round(startW - dx)));
+          lay.rightWidth = w;
+          document.documentElement.style.setProperty('--col-right-w', w + 'px');
+        }
+      };
+      const onUp = () => {
+        resizerEl.classList.remove('dragging');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        cfg.layout = lay;
+        saveCfg();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+    resizerEl.addEventListener('dblclick', () => {
+      cfg.layout = cfg.layout || { ...DEFAULT_CFG.layout };
+      if (side === 'left') cfg.layout.leftWidth = 250;
+      else cfg.layout.rightWidth = 340;
+      saveCfg();
+      applyLayoutPrefs();
+      toast('Ширина панели сброшена.');
+    });
   }
 
   function applyFontScale() {
@@ -4433,6 +4700,8 @@
     state.title = row.title ?? state.title;
     if (row.room_pin !== undefined) state.roomPin = String(row.room_pin || '');
     else if (row.roomPin !== undefined) state.roomPin = String(row.roomPin || '');
+    if (row.director_pin !== undefined) state.directorPin = String(row.director_pin || '');
+    else if (row.directorPin !== undefined) state.directorPin = String(row.directorPin || '');
     state.currentLineId = Number(row.current_line_id ?? row.currentLineId ?? state.currentLineId);
     state.controlMode = row.control_mode ?? row.controlMode ?? state.controlMode;
     state.stateVersion = incomingVer || state.stateVersion;
@@ -4465,6 +4734,7 @@
     const payload = {
       code: state.code,
       room_pin: state.roomPin || '',
+      director_pin: state.directorPin || '',
       title: state.title,
       current_line_id: state.currentLineId,
       control_mode: state.controlMode,
@@ -4745,6 +5015,11 @@
       if (isPeerHost && fromConn) {
         peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
       }
+    } else if (pkt.type === 'msg_ack' && pkt.msgId && pkt.ackBy) {
+      applyIncomingMsgAck(pkt.msgId, pkt.ackBy);
+      if (isPeerHost && fromConn) {
+        peerConns.forEach((c) => { if (c !== fromConn && c.open) try { c.send(pkt); } catch {} });
+      }
     } else if (pkt.type === 'peers_count') {
       onlinePeersCount = Math.max(1, Number(pkt.count) || 1);
       if (isPeerConnected) updateConnectionUI('online', `Онлайн · ${onlinePeersCount}`);
@@ -4760,7 +5035,7 @@
     return Boolean(window.Peer);
   }
 
-  function startPeerSync() {
+  function startPeerSync(forceHost = false) {
     cleanupPeerSync();
     if (cfg.appMode !== 'TEAM' || !window.Peer || !networkOnline) {
       applyAppModeUI();
@@ -4768,7 +5043,7 @@
     }
     const pin = (state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '');
     const hostId = `stagesync-v4-${state.code}-${pin}`;
-    const wantHost = canControlShow();
+    const wantHost = forceHost || canControlShow();
     const peerOpts = {
       config: {
         iceServers: [
@@ -4890,6 +5165,7 @@
           renderLeaseBadge();
         }
         if (type === 'message') receiveIncomingMessage(payload, true);
+        if (type === 'msg_ack' && payload) applyIncomingMsgAck(payload.msgId, payload.ackBy);
         if (type === 'talking') showTalkingIndicator(payload);
       };
     }
@@ -5006,6 +5282,9 @@
           })
           .on('broadcast', { event: 'room_state' }, ({ payload }) => applyRemoteRoomState(payload, 'cloud'))
           .on('broadcast', { event: 'perm_update' }, ({ payload }) => applyIncomingPermUpdate(payload))
+          .on('broadcast', { event: 'msg_ack' }, ({ payload }) => {
+            if (payload && payload.msgId && payload.ackBy) applyIncomingMsgAck(payload.msgId, payload.ackBy);
+          })
           .on('broadcast', { event: 'lease' }, ({ payload }) => {
             if (!payload) return;
             if (isListening && payload.listener_id && payload.listener_id !== CLIENT_ID && Number(payload.listener_lease_until) > Date.now()) {
@@ -5074,6 +5353,7 @@
       audio_url: r.audio_url || '',
       audio_mime: r.audio_mime || '',
       duration_ms: r.duration_ms || 0,
+      acked_by: Array.isArray(r.acked_by) ? r.acked_by : [],
       created_at: r.created_at || new Date().toISOString(),
     };
   }
@@ -5157,6 +5437,10 @@
       state.blockStartedAt = Date.now();
       blockWarnedId = '';
       lastHeardTokenSet.clear();
+      const stInfo = getStageForIndex(idx);
+      if (stInfo.headerLine && !stageTimings.has(stInfo.headerLine.id)) {
+        stageTimings.set(stInfo.headerLine.id, { title: stInfo.headerLine.text, enteredAt: Date.now() });
+      }
     }
     radarSuggestedLineId = null;
     if (el('radarJumpBtn')) el('radarJumpBtn').classList.remove('visible');
@@ -5889,6 +6173,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function pushFinalTranscript(phrase) {
     const now = Date.now();
+    lastRecognizedPhrase = phrase;
+    if (el('scSpeechStatus')) el('scSpeechStatus').textContent = `✓ Услышано: «${phrase.slice(-60)}»`;
     finalTranscriptBuffer.push({ text: phrase, ts: now });
     finalTranscriptBuffer = finalTranscriptBuffer.filter((item) => now - item.ts < 45000);
     liveInterim = '';
@@ -6622,6 +6908,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const box = el('incomingMsgAlert');
     if (!box) return;
     clearTimeout(incomingAlertTimer);
+    activeIncomingMsgId = msg.id || '';
     const targetLabel = DEPT_LABELS[msg.target_role] || msg.target_role;
     const senderRoleLabel = DEPT_LABELS[msg.sender_role] || msg.sender_role;
     el('incomingMsgHead').textContent = `${msg.priority === 'URGENT' ? '🚨 СРОЧНО · ' : ''}${msg.sender_name} (${senderRoleLabel}) → ${targetLabel}`;
@@ -6636,7 +6923,37 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function hideIncomingMsgAlert() {
     clearTimeout(incomingAlertTimer);
+    activeIncomingMsgId = '';
     if (el('incomingMsgAlert')) el('incomingMsgAlert').classList.remove('open');
+  }
+
+  function applyIncomingMsgAck(msgId, ackBy) {
+    if (!msgId || !ackBy || !ackBy.cid) return;
+    const msg = state.messages.find((m) => m.id === msgId);
+    if (!msg) return;
+    if (!Array.isArray(msg.acked_by)) msg.acked_by = [];
+    if (msg.acked_by.some((a) => a.cid === ackBy.cid)) return;
+    msg.acked_by.push(ackBy);
+    persistLocalSnapshot();
+    renderSideFeed();
+  }
+
+  function acknowledgeMessage(msgId) {
+    if (!msgId) return;
+    const ackBy = {
+      cid: CLIENT_ID,
+      name: (cfg.userName || 'Участник').trim(),
+      role: cfg.role || 'ALL',
+      ts: Date.now(),
+    };
+    applyIncomingMsgAck(msgId, ackBy);
+    if (bcChannel) bcChannel.postMessage({ type: 'msg_ack', payload: { msgId, ackBy } });
+    if (cfg.appMode === 'TEAM') {
+      if (isPeerConnected) broadcastPeerPacket({ type: 'msg_ack', msgId, ackBy });
+      if (supaChannel && isCloudOnline) {
+        supaChannel.send({ type: 'broadcast', event: 'msg_ack', payload: { msgId, ackBy } }).catch(() => {});
+      }
+    }
   }
 
   async function sendVoiceMessage(blob, durationMs) {
@@ -6728,6 +7045,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   async function dispatchMessage(msg, forwardTelegram = true) {
+    if (!Array.isArray(msg.acked_by)) msg.acked_by = [];
     receiveIncomingMessage(msg, false);
     if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
     if (cfg.appMode === 'SOLO') return;
@@ -6867,6 +7185,41 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return result;
   }
 
+  function autoTagParsedLinesLocally(lines) {
+    if (!Array.isArray(lines)) return lines;
+    const rules = [
+      { re: /(?:затемнени|гаснет свет|свет\s+выкл|выруб|прожектор|светов|стробоскоп|подсветк|залив|вспышк)/i, dept: 'LIGHT', label: 'Световая метка' },
+      { re: /(?:фонограмм|звучит музык|включ\w*\s+музык|трек|минус|песн|фанфар|отбивк|звуковой эффект|sfx|аплодисмент)/i, dept: 'SOUND', label: 'Звук / фонограмма' },
+      { re: /(?:на экран|видео|футаж|ролик|заставк|проекц|led|слайд)/i, dept: 'VIDEO', label: 'Видео / экран' },
+      { re: /(?:выходит|выход\s+[а-яё]|занавес|уходит со сцены|за кулис|реквизит|коллектив\s+выход)/i, dept: 'BACKSTAGE', label: 'Выход / закулисье' },
+    ];
+    let added = 0;
+    lines.forEach((l) => {
+      if (!Array.isArray(l.cues)) l.cues = [];
+      const txt = `${l.text || ''} ${l.speaker || ''}`;
+      if (l.blockType === 'DIALOGUE') {
+        if (/(?:звучит\s+(?:музыка|песня|фонограмма)|танцевальный\s+номер|^номер\s+\d+)/i.test(txt) && l.isHeader) {
+          l.blockType = 'MUSIC';
+          if (!l.durationSec) l.durationSec = 150;
+        } else if (/(?:интерактив|игра\s+с\s+залом|конкурс)/i.test(txt) && l.isHeader) {
+          l.blockType = 'GAME';
+        }
+      }
+      rules.forEach((r) => {
+        if (r.re.test(l.text || '') && !l.cues.some((c) => c.dept === r.dept)) {
+          const snippet = (l.text || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+          l.cues.push({
+            id: `loc-${l.id}-${r.dept}-${Math.random().toString(36).slice(2, 5)}`,
+            dept: r.dept,
+            text: snippet ? `${r.label}: ${snippet}` : r.label,
+          });
+          added++;
+        }
+      });
+    });
+    return { lines, added };
+  }
+
   function renderStageRadar() {
     const curIdx = getLineIndexById(state.currentLineId);
     const st = getStageForIndex(curIdx);
@@ -6957,6 +7310,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const progText = `Q${String(curIdx + 1).padStart(3, '0')} / ${totalLines} · ${pct}%`;
     el('showProgressPill').textContent = progText;
     if (el('mobileProgressPill')) el('mobileProgressPill').textContent = progText;
+    updateShowEtaDisplay();
 
     renderLeaseBadge();
     updatePermUI();
@@ -6972,6 +7326,29 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderScript();
     renderSideFeed();
     updatePocketOverlayContent();
+  }
+
+  function updateShowEtaDisplay() {
+    const curIdx = getLineIndexById(state.currentLineId);
+    let remSec = 0;
+    for (let i = curIdx; i < state.script.length; i++) {
+      const l = state.script[i];
+      if (!l || state.skippedLines.includes(l.id)) continue;
+      if ((l.blockType === 'MUSIC' || l.blockType === 'GAME') && l.durationSec) {
+        if (i === curIdx) {
+          const elapsed = Math.max(0, Math.floor((Date.now() - state.blockStartedAt) / 1000));
+          remSec += Math.max(0, l.durationSec - elapsed);
+        } else {
+          remSec += l.durationSec;
+        }
+      } else {
+        remSec += 6;
+      }
+    }
+    const etaDate = new Date(Date.now() + remSec * 1000);
+    const etaStr = `Финал ~ ${etaDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+    if (el('showEtaPill')) el('showEtaPill').textContent = etaStr;
+    if (el('mobileEtaInline')) el('mobileEtaInline').textContent = etaStr;
   }
 
   function formatBlockTimerStr(curLine) {
@@ -7019,6 +7396,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     area.innerHTML = '';
     const curIdx = getLineIndexById(state.currentLineId);
     const curLine = state.script[curIdx];
+
+    if (cfg.appMode === 'TEAM' && !cfg.supabaseUrl && peerStatus === 'waiting_host' && networkOnline) {
+      const div = document.createElement('div');
+      div.className = 'banner suggest';
+      div.innerHTML = `<span>⏳ Главный пульт ещё не открыл комнату ${escapeHtml(state.code)} (или отключился).</span><button class="primary" id="takeoverHostBtn">⚡ Подхватить эфир</button>`;
+      area.appendChild(div);
+      div.querySelector('#takeoverHostBtn').onclick = () => {
+        if (!verifyDirectorPinIfNeeded('подхват эфира ведущим')) return;
+        cfg.role = 'DIRECTOR';
+        cfg.allowControlOverride = true;
+        saveCfg();
+        updatePermUI();
+        startPeerSync(true);
+        toast('Вы перехватили роль главного пульта.');
+      };
+    }
 
     if (cfg.appMode === 'TEAM' && cfg.supabaseUrl && (!networkOnline || !isCloudOnline)) {
       const div = document.createElement('div');
@@ -7192,6 +7585,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         div.className = 'msg-card' + (m.priority === 'URGENT' ? ' urgent' : '') + (m.kind === 'SYSTEM' ? ' system' : '');
         const t = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         const durBadge = m.kind === 'VOICE' ? `<span class="voice-dur-badge">🎙 ${formatDurationBadge(m.duration_ms)}</span>` : '';
+        const acks = Array.isArray(m.acked_by) ? m.acked_by : [];
+        const ackChipsHtml = acks.length
+          ? `<div class="ack-chips-row">${acks.map((a) => `<span class="ack-chip">✓ ${escapeHtml(DEPT_LABELS[a.role] || a.role)} (${escapeHtml(a.name)})</span>`).join('')}</div>`
+          : '';
+        const iAcked = acks.some((a) => a.cid === CLIENT_ID);
+        const canAckBtn = m.kind !== 'SYSTEM' && !iAcked;
         div.innerHTML = `
           <div class="msg-head">
             <span><b>${escapeHtml(m.sender_name)}</b> → ${DEPT_LABELS[m.target_role] || m.target_role}${durBadge}</span>
@@ -7199,7 +7598,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           </div>
           <div>${m.priority === 'URGENT' ? '🚨 ' : ''}${escapeHtml(m.text_content)}</div>
           ${m.audio_url ? `<audio controls preload="none" src="${escapeHtml(m.audio_url)}"></audio>` : ''}
+          ${ackChipsHtml}
+          ${canAckBtn ? `<div class="msg-actions-row"><span></span><button type="button" class="mini-btn" data-msg-ack="${escapeHtml(m.id)}">✓ Принял</button></div>` : ''}
         `;
+        const ackBtn = div.querySelector('[data-msg-ack]');
+        if (ackBtn) ackBtn.onclick = () => acknowledgeMessage(m.id);
         feed.appendChild(div);
       });
     } else {
@@ -7324,6 +7727,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     el('inputRoomCode').value = state.code;
     el('inputRoomPin').value = state.roomPin || cfg.roomPins[state.code] || '';
     el('inputEventTitle').value = state.title;
+    if (el('inputDirectorPin')) el('inputDirectorPin').value = state.directorPin || (cfg.directorPins && cfg.directorPins[state.code]) || '';
     renderSavedEventsList();
     openModal('eventsModal');
   }
@@ -7388,6 +7792,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     el('scCloudStatus').textContent = cfg.appMode === 'SOLO'
       ? 'Режим Solo (облако не требуется)'
       : `Supabase: ${isCloudOnline ? 'Онлайн' : 'Офлайн'} · Worker: ${cfg.workerUrl ? 'задан' : 'не задан'}`;
+    if (el('scSpeechStatus')) {
+      el('scSpeechStatus').textContent = lastRecognizedPhrase
+        ? `✓ Последняя фраза: «${lastRecognizedPhrase.slice(-60)}»`
+        : 'Включите «🎙 Слушать» и произнесите фразу из сценария';
+    }
     openModal('soundcheckModal');
   }
 
@@ -7451,9 +7860,32 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function updateShareQr(url) {
+    const svgBox = el('shareQrSvg');
     const img = el('shareQrImg');
     const fb = el('shareQrFallback');
-    if (!img || !fb) return;
+    if (!fb) return;
+
+    if (typeof window.qrcode === 'function' && svgBox) {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(url, 'Byte');
+        qr.make();
+        svgBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        const svgEl = svgBox.querySelector('svg');
+        if (svgEl) {
+          svgEl.setAttribute('width', '190');
+          svgEl.setAttribute('height', '190');
+          svgEl.style.display = 'block';
+        }
+        svgBox.style.display = 'inline-flex';
+        if (img) img.style.display = 'none';
+        fb.style.display = 'none';
+        return;
+      } catch {}
+    }
+
+    if (svgBox) svgBox.style.display = 'none';
+    if (!img) { fb.style.display = 'block'; return; }
     if (!networkOnline) {
       img.style.display = 'none';
       fb.style.display = 'block';
@@ -7515,6 +7947,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function openShareModal() {
     el('shareRoomDisplay').value = state.code;
     el('sharePinDisplay').value = state.roomPin || cfg.roomPins[state.code] || '(без PIN)';
+    if (el('shareDirectorPinRow') && el('shareDirectorPinDisplay')) {
+      const showDirPin = canControlShow() && Boolean(state.directorPin);
+      el('shareDirectorPinRow').style.display = showDirPin ? 'block' : 'none';
+      el('shareDirectorPinDisplay').value = state.directorPin || '';
+    }
     el('shareIncludeAccessKey').checked = false;
     if (el('shareKeyToggleWrap')) el('shareKeyToggleWrap').style.display = cfg.accessKey ? 'flex' : 'none';
     if (el('syncStatusInfo')) {
@@ -7560,12 +7997,16 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   el('onbConfirmBtn').onclick = async () => {
     const name = el('onbUserName').value.trim() || 'Участник';
-    const role = el('onbRole').value || 'ALL';
+    let role = el('onbRole').value || 'ALL';
+    if (role === 'DIRECTOR' && !verifyDirectorPinIfNeeded('вход в роли Режиссёра')) {
+      role = 'ALL';
+    }
     const pin = el('onbRoomPin').value.trim();
     const key = el('onbAccessKey').value.trim();
     cfg.userName = name;
     cfg.role = role;
     cfg.allowControlOverride = role === 'DIRECTOR';
+    cfg.welcomed = true;
     if (pin) { cfg.roomPins[state.code] = pin; state.roomPin = pin; }
     if (key) cfg.accessKey = key;
     cfg.onboardedRooms[state.code] = true;
@@ -7589,6 +8030,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('saveProfileBtn').onclick = async () => {
     const name = el('profUserName').value.trim() || 'Оператор';
     const role = el('profRole').value || 'ALL';
+    if (role === 'DIRECTOR' && cfg.role !== 'DIRECTOR' && !verifyDirectorPinIfNeeded('роль Режиссёра')) {
+      el('profRole').value = cfg.role || 'ALL';
+      return;
+    }
     const pin = el('profRoomPin').value.trim();
     const pinChanged = pin !== (state.roomPin || cfg.roomPins[state.code] || '');
     cfg.userName = name;
@@ -7755,9 +8200,182 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
   updateSilentBtnUI();
 
+  function syncLayoutModalUI() {
+    const lay = { ...DEFAULT_CFG.layout, ...(cfg.layout || {}) };
+    if (el('layLeftWidth')) {
+      el('layLeftWidth').value = lay.leftWidth;
+      el('layLeftWidthVal').textContent = `${lay.leftWidth}px`;
+      el('layShowLeft').checked = lay.showLeft !== false;
+      el('layRightWidth').value = lay.rightWidth;
+      el('layRightWidthVal').textContent = `${lay.rightWidth}px`;
+      el('layShowRight').checked = lay.showRight !== false;
+      el('layScriptMaxW').value = lay.scriptMaxW || 1400;
+      el('layScriptMaxWVal').textContent = (lay.scriptMaxW || 1400) >= 1360 ? 'Во всю ширину' : `${lay.scriptMaxW}px`;
+      el('layFontScale').value = cfg.fontScale || 15.5;
+      el('layFontScaleVal').textContent = `${cfg.fontScale || 15.5}px`;
+      el('layDensity').value = lay.density || 'normal';
+      el('layShowInlineCues').checked = lay.showInlineCues !== false;
+      el('layTabletSplit').checked = Boolean(lay.tabletSplit);
+    }
+  }
+
+  function openLayoutModal() {
+    syncLayoutModalUI();
+    openModal('layoutModal');
+  }
+
+  if (el('layoutBtn')) el('layoutBtn').onclick = openLayoutModal;
+  if (el('layoutToolsBtn')) el('layoutToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openLayoutModal(); };
+
+  if (el('layLeftWidth')) {
+    const updateLay = (mutator) => {
+      cfg.layout = { ...DEFAULT_CFG.layout, ...(cfg.layout || {}) };
+      mutator(cfg.layout);
+      saveCfg();
+      applyLayoutPrefs();
+      syncLayoutModalUI();
+    };
+    el('layLeftWidth').oninput = (e) => updateLay((l) => { l.leftWidth = Number(e.target.value) || 250; });
+    el('layShowLeft').onchange = (e) => updateLay((l) => { l.showLeft = e.target.checked; });
+    el('layRightWidth').oninput = (e) => updateLay((l) => { l.rightWidth = Number(e.target.value) || 340; });
+    el('layShowRight').onchange = (e) => updateLay((l) => { l.showRight = e.target.checked; });
+    el('layScriptMaxW').oninput = (e) => updateLay((l) => { l.scriptMaxW = Number(e.target.value) || 1400; });
+    el('layFontScale').oninput = (e) => {
+      cfg.fontScale = Number(e.target.value) || 15.5;
+      saveCfg();
+      applyFontScale();
+      syncLayoutModalUI();
+    };
+    el('layDensity').onchange = (e) => updateLay((l) => { l.density = e.target.value; });
+    el('layShowInlineCues').onchange = (e) => updateLay((l) => { l.showInlineCues = e.target.checked; });
+    el('layTabletSplit').onchange = (e) => updateLay((l) => { l.tabletSplit = e.target.checked; });
+    el('layResetBtn').onclick = () => {
+      cfg.layout = { ...DEFAULT_CFG.layout };
+      cfg.fontScale = 15.5;
+      saveCfg();
+      applyFontScale();
+      applyLayoutPrefs();
+      syncLayoutModalUI();
+      toast('Настройки ширины и вида сброшены.');
+    };
+    document.querySelectorAll('[data-layout-preset]').forEach((btn) => {
+      btn.onclick = () => {
+        const p = btn.dataset.layoutPreset;
+        updateLay((l) => {
+          if (p === 'standard') Object.assign(l, DEFAULT_CFG.layout);
+          else if (p === 'max_script') Object.assign(l, { showLeft: false, showRight: false, scriptMaxW: 1120, density: 'normal' });
+          else if (p === 'walkie_focus') Object.assign(l, { showLeft: false, showRight: true, rightWidth: 460, scriptMaxW: 1400, density: 'compact' });
+        });
+      };
+    });
+  }
+
+  function exportShowReport() {
+    const totalMs = showElapsedCarry + (showRunning ? Date.now() - showStartedAt : 0);
+    const totalMin = Math.floor(totalMs / 60000);
+    const totalSec = Math.floor((totalMs % 60000) / 1000);
+    const lines = [
+      `StageSync Pro v5.0 — Отчёт мероприятия`,
+      `Мероприятие: ${state.title} (комната ${state.code})`,
+      `Дата формирования: ${new Date().toLocaleString('ru-RU')}`,
+      `Длительность по таймеру шоу: ${String(totalMin).padStart(2, '0')}:${String(totalSec).padStart(2, '0')}`,
+      `Текущая строка: Q${String(getLineIndexById(state.currentLineId) + 1).padStart(3, '0')} / ${state.script.length}`,
+      `Снятые строки: ${state.skippedLines.length ? state.skippedLines.join(', ') : 'нет'}`,
+      ``,
+      `--- Фактическое время прохождения этапов ---`,
+    ];
+    if (stageTimings.size) {
+      stageTimings.forEach((v, id) => {
+        lines.push(`${new Date(v.enteredAt).toLocaleTimeString('ru-RU')} — #${id} ${v.title}`);
+      });
+    } else {
+      lines.push('(Переходов по этапам ещё не зафиксировано)');
+    }
+    lines.push('', `--- Лог сообщений рации (${state.messages.length}) ---`);
+    state.messages.forEach((m) => {
+      const acks = (m.acked_by || []).map((a) => `${DEPT_LABELS[a.role] || a.role}:${a.name}`).join(', ');
+      lines.push(`[${new Date(m.created_at).toLocaleTimeString('ru-RU')}] ${m.sender_name} -> ${DEPT_LABELS[m.target_role] || m.target_role}: ${m.text_content}${acks ? ` [Приняли: ${acks}]` : ''}`);
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stagesync-report-${state.code}.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Отчёт мероприятия скачан.');
+  }
+  if (el('exportReportBtn')) el('exportReportBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); exportShowReport(); };
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (el('installPwaBtn')) el('installPwaBtn').classList.add('primary');
+  });
+  if (el('installPwaBtn')) {
+    el('installPwaBtn').onclick = async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice.catch(() => {});
+        deferredInstallPrompt = null;
+        el('installPwaBtn').classList.remove('primary');
+      } else {
+        const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        toast(isIos
+          ? 'На iPhone/iPad: нажмите «Поделиться» (квадрат со стрелкой) → «На экран Домой».'
+          : 'Нажмите в меню браузера «Установить приложение» / «Добавить на главный экран».', 5500);
+      }
+    };
+  }
+
+  function maybeShowWelcome() {
+    if (cfg.welcomed || joinedViaShareLink || hadRoomParam) return;
+    if (el('welcRoomCode')) el('welcRoomCode').value = state.code || 'STG101';
+    if (el('welcUserName')) el('welcUserName').value = cfg.userName === 'Оператор' ? '' : (cfg.userName || '');
+    openModal('welcomeModal');
+  }
+  if (el('welcDirectorBtn')) {
+    el('welcDirectorBtn').onclick = () => {
+      cfg.welcomed = true;
+      cfg.role = 'DIRECTOR';
+      cfg.allowControlOverride = true;
+      saveCfg();
+      closeModal('welcomeModal');
+      updatePermUI();
+      renderAll();
+      toast('Режим режиссёра активен. Можете нажать «🎙 Слушать» или загрузить сценарий.');
+    };
+  }
+  if (el('welcJoinBtn')) {
+    el('welcJoinBtn').onclick = async () => {
+      const code = (el('welcRoomCode').value.trim() || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const name = el('welcUserName').value.trim() || 'Участник';
+      const role = el('welcRole').value || 'ALL';
+      cfg.welcomed = true;
+      cfg.appMode = 'TEAM';
+      cfg.userName = name;
+      cfg.role = role;
+      cfg.allowControlOverride = false;
+      saveCfg();
+      roomCode = code;
+      state.code = code;
+      history.replaceState(null, '', `?room=${encodeURIComponent(code)}`);
+      setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
+      closeModal('welcomeModal');
+      await connectSync();
+      broadcastMyHello();
+      toast(`Подключение к комнате ${code} как «${name}».`);
+    };
+  }
+
   el('myRoleSelect').value = cfg.role;
   el('myRoleSelect').onchange = (e) => {
-    cfg.role = e.target.value;
+    const nextRole = e.target.value;
+    if (nextRole === 'DIRECTOR' && cfg.role !== 'DIRECTOR' && !verifyDirectorPinIfNeeded('роль Режиссёра')) {
+      el('myRoleSelect').value = cfg.role;
+      return;
+    }
+    cfg.role = nextRole;
     if (cfg.role !== 'DIRECTOR') cfg.allowControlOverride = false;
     saveCfg();
     setDeptFilter(cfg.role !== 'DIRECTOR' && cfg.role !== 'ALL' ? cfg.role : 'ALL');
@@ -7768,9 +8386,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
   el('overridePermBtn').onclick = () => {
     if (cfg.role === 'DIRECTOR') { toast('У роли Режиссёр управление включено всегда.'); return; }
+    if (!cfg.allowControlOverride && !verifyDirectorPinIfNeeded('ручное управление строками')) return;
     cfg.allowControlOverride = !cfg.allowControlOverride;
     saveCfg();
     updatePermUI();
+    broadcastMyHello();
     toast(cfg.allowControlOverride ? 'Управление строками РАЗРЕШЕНО с этого телефона.' : 'Включён безопасный режим просмотра.');
   };
 
@@ -7896,7 +8516,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       sendTextMessage(chip.dataset.quickMsg);
     };
   }
-  if (el('incomingMsgAckBtn')) el('incomingMsgAckBtn').onclick = hideIncomingMsgAlert;
+  if (el('incomingMsgAckBtn')) el('incomingMsgAckBtn').onclick = () => {
+    if (activeIncomingMsgId) acknowledgeMessage(activeIncomingMsgId);
+    hideIncomingMsgAlert();
+  };
 
   el('urgentToggleBtn').onclick = () => { urgentNext = !urgentNext; el('urgentToggleBtn').className = urgentNext ? 'danger-solid' : ''; };
   el('sendTextBtn').onclick = () => sendTextMessage();
@@ -7909,10 +8532,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     cfg.userName = el('inputUserName').value.trim() || 'Оператор';
     const newCode = (el('inputRoomCode').value.trim() || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const pin = el('inputRoomPin').value.trim();
+    const dPin = el('inputDirectorPin') ? el('inputDirectorPin').value.trim() : '';
     if (pin) cfg.roomPins[newCode] = pin;
     else delete cfg.roomPins[newCode];
+    if (dPin) cfg.directorPins[newCode] = dPin;
+    else delete cfg.directorPins[newCode];
     saveCfg();
-    state.code = newCode; roomCode = newCode; state.roomPin = pin;
+    state.code = newCode; roomCode = newCode; state.roomPin = pin; state.directorPin = dPin;
     state.title = el('inputEventTitle').value.trim() || state.title;
     history.replaceState(null, '', `?room=${encodeURIComponent(state.code)}`);
     closeModal('eventsModal');
@@ -7921,10 +8547,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('newRoomBtn').onclick = async () => {
     const code = randomRoomCode();
     const pin = randomPin();
+    const dPin = (el('inputDirectorPin') && el('inputDirectorPin').value.trim()) || randomPin();
     cfg.roomPins[code] = pin;
+    cfg.directorPins[code] = dPin;
     cfg.role = 'DIRECTOR';
+    cfg.allowControlOverride = true;
     saveCfg();
-    state.code = code; roomCode = code; state.roomPin = pin;
+    state.code = code; roomCode = code; state.roomPin = pin; state.directorPin = dPin;
     state.title = el('inputEventTitle').value.trim() || `Мероприятие ${code}`;
     state.currentLineId = 0; state.stateVersion = 1;
     state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = []; state.messages = [];
@@ -7933,7 +8562,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     closeModal('eventsModal');
     await connectSync();
     await pushRoomState();
-    toast(`Создана комната ${code} (PIN: ${pin})`, 5000);
+    toast(`Создана комната ${code} (PIN: ${pin}, Режиссёр PIN: ${dPin})`, 6000);
   };
 
   el('scriptFileInput').onchange = async (e) => {
@@ -7965,16 +8594,36 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     finally { e.target.value = ''; }
   };
 
+  if (el('localAutoTagBtn')) {
+    el('localAutoTagBtn').onclick = () => {
+      if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+      const parsed = parseRawScriptText(el('scriptPasteArea').value);
+      if (!parsed.length) { toast('Сценарий пуст.'); return; }
+      const { added } = autoTagParsedLinesLocally(parsed);
+      state.script = parsed; state.currentLineId = parsed[0].id;
+      state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
+      jumpHistory = []; locallyAlertedCues.clear();
+      state.stateVersion += 1; state.blockStartedAt = Date.now(); blockWarnedId = '';
+      rebuildWordWeights(); renderAll(); pushRoomState({}, true);
+      closeModal('scriptModal');
+      toast(`Загружено строк: ${parsed.length}. Автоматически добавлено меток: ${added}.`, 4500);
+    };
+  }
+
   el('applyScriptBtn').onclick = () => {
     if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
     const parsed = parseRawScriptText(el('scriptPasteArea').value);
     if (!parsed.length) { toast('Сценарий пуст.'); return; }
+    let added = 0;
+    if (el('autoTagOnApply') && el('autoTagOnApply').checked) {
+      added = autoTagParsedLinesLocally(parsed).added;
+    }
     state.script = parsed; state.currentLineId = parsed[0].id;
     state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
     jumpHistory = []; locallyAlertedCues.clear();
     state.stateVersion += 1; state.blockStartedAt = Date.now(); blockWarnedId = '';
     rebuildWordWeights(); renderAll(); pushRoomState({}, true);
-    closeModal('scriptModal'); toast(`Загружено строк: ${parsed.length}.`);
+    closeModal('scriptModal'); toast(`Загружено строк: ${parsed.length}${added ? ` (+${added} автометок)` : ''}.`);
   };
 
   el('loadDemoBtn').onclick = () => {
@@ -8123,6 +8772,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
     const cur = getCurrentLine();
     updateBlockProgressDom(cur);
+    updateShowEtaDisplay();
     renderLeaseBadge();
   }, 1000);
 
@@ -8132,10 +8782,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   const boot = () => {
     applyFontScale();
+    applyLayoutPrefs();
+    bindColResizer(el('resizerLeft'), 'left');
+    bindColResizer(el('resizerRight'), 'right');
     setDeptFilter(deptFilter);
     applyAppModeUI();
     connectSync();
     maybeShowOnboarding();
+    maybeShowWelcome();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
