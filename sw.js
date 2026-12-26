@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stagesync-pro-v14.0';
+const CACHE_NAME = 'stagesync-pro-v14.1';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -15,7 +15,6 @@ self.addEventListener('install', (event) => {
       Promise.allSettled(SHELL_ASSETS.map((url) => cache.add(url)))
     )
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -60,9 +59,28 @@ self.addEventListener('fetch', (event) => {
 
   const isCdnAsset = url.hostname === 'cdn.jsdelivr.net';
   const isNav = event.request.mode === 'navigate';
+  const isStaticAsset = !isNav && (isCdnAsset || /\.(js|png|jpg|svg|css|woff2)$/i.test(url.pathname));
+
+  if (isStaticAsset) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        const netFetch = fetchWithTimeout(event.request, 4000)
+          .then((response) => {
+            if (response && response.status === 200 && (response.type === 'basic' || (isCdnAsset && response.type === 'cors'))) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return response;
+          })
+          .catch(() => cached || Response.error());
+        return cached || netFetch;
+      })
+    );
+    return;
+  }
 
   event.respondWith(
-    fetchWithTimeout(event.request, 2500)
+    fetchWithTimeout(event.request, isNav ? 3500 : 2500)
       .then((response) => {
         if (
           response &&

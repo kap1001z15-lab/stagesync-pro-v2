@@ -1,12 +1,11 @@
 {
   "bind_host": "0.0.0.0",
   "bind_port": 8765,
-  "auth_token": "stagesync-local-studio-v14",
+  "auth_token": "",
   "allowed_origins": [
     "https://kap1001z15-lab.github.io",
     "http://127.0.0.1",
-    "http://localhost",
-    "null"
+    "http://localhost"
   ],
   "default_ttl_ms": 2500,
   "targets": {
@@ -55,17 +54,25 @@
     {
       "target": "tracks_local",
       "cmd": "fade_stop_all",
-      "params": { "fade_ms": 1500 }
+      "params": {
+        "fade_ms": 1500
+      }
     },
     {
       "target": "mixer_foh",
       "cmd": "channel_mute",
-      "params": { "channel": 1, "mute": false }
+      "params": {
+        "channel": 1,
+        "mute": false
+      }
     },
     {
       "target": "resolume_main",
       "cmd": "column_connect",
-      "params": { "column": 1, "allowRetrigger": false }
+      "params": {
+        "column": 1,
+        "allowRetrigger": false
+      }
     }
   ]
 }

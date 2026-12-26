@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "StageSync Pro v14.0 — Studio Production Ecosystem",
+  "name": "StageSync Pro v14.1 — Studio Production Ecosystem",
   "short_name": "StageSync",
   "description": "Автономная консоль ведения живых концертов с ИИ-трекером речи, синхронизацией команды и автообновлением.",
   "start_url": "./index.html",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#0a0b0e",
-  "theme_color": "#0a0b0e",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
   "lang": "ru",
   "icons": [
     {
