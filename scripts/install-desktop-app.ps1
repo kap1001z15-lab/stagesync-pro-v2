@@ -3,10 +3,11 @@ $AppUrl = 'https://kap1001z15-lab.github.io/stagesync-pro-v2/'
 $IconPath = 'C:\StageSync_Pro\icons\icon.ico'
 
 $BrowserExe = @(
-  "$env:ProgramFiles(x86)\Microsoft\Edge\Application\msedge.exe",
-  "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe",
-  "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-  "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
+  "${env:ProgramFiles}\Google\Chrome\Application\chrome.exe",
+  "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+  "${env:LOCALAPPDATA}\Google\Chrome\Application\chrome.exe",
+  "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+  "${env:ProgramFiles}\Microsoft\Edge\Application\msedge.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 if (-not $BrowserExe) {

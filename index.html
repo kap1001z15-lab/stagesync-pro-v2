@@ -811,6 +811,14 @@
     }
     #authGateModal { z-index: 130; }
     body.auth-locked .incoming-msg-alert { display: none !important; }
+    .app-update-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: calc(6px + var(--safe-top)) 12px 6px;
+      background: rgba(47, 208, 142, 0.14); border-bottom: 1px solid rgba(47, 208, 142, 0.45);
+      font-size: 12.5px; color: #d1fae5; z-index: 60;
+    }
+    .app-update-banner button { min-height: 32px; padding: 3px 10px; font-size: 12px; }
+    .sync-ping-btn { font-size: 11.5px; padding: 4px 9px; min-height: 32px; }
     body.auth-locked .workspace, body.auth-locked .live-cue-strip, body.auth-locked .dock {
       filter: blur(14px); pointer-events: none; user-select: none;
     }
@@ -1021,7 +1029,7 @@
     .field { margin-bottom: 11px; }
     .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; }
     .field input, .field select { width: 100%; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .hint { font-size: 12px; color: var(--text-muted); line-height: 1.45; margin-top: 4px; }
     .callout {
@@ -1163,7 +1171,9 @@
     @media (max-width: 980px), (pointer: coarse) {
       button, .btn, select, .dept-tab, .seg-btn, .stage-phase-chip,
       .room-pill, .topbar-actions button, .mobile-tab-bar button, .banner button,
-      .intercom-send-btn, #pttTargetSelect, #urgentToggleBtn { min-height: 44px; }
+      .intercom-send-btn, #pttTargetSelect, #urgentToggleBtn,
+      .tools-grid-2 button, .tools-more-body button, #quickStartModal label,
+      .app-update-banner button, .sync-ping-btn { min-height: 44px; }
       .topbar-actions button { min-width: 44px; }
       .ptt-btn-full { min-height: 52px; font-size: 14px; }
       .mini-btn { min-height: 40px; min-width: 40px; }
@@ -1208,11 +1218,11 @@
   <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
 </svg>
 <div class="app-shell">
-  <div id="appUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:rgba(47,208,142,0.14);border-bottom:1px solid rgba(47,208,142,0.45);font-size:12.5px;color:#d1fae5;z-index:60;">
-    <span id="appUpdateText">Доступно обновление StageSync Pro</span>
+  <div id="appUpdateBanner" class="app-update-banner">
+    <span id="appUpdateText" style="min-width:0;flex:1;">Доступно обновление StageSync Pro</span>
     <span style="display:flex;gap:6px;flex-shrink:0;">
-      <button type="button" class="primary" id="appUpdateNowBtn" style="min-height:28px;padding:3px 10px;font-size:12px;">Обновить сейчас</button>
-      <button type="button" id="appUpdateLaterBtn" style="min-height:28px;padding:3px 8px;font-size:12px;">Позже</button>
+      <button type="button" class="primary" id="appUpdateNowBtn">Обновить сейчас</button>
+      <button type="button" id="appUpdateLaterBtn">Позже</button>
     </span>
   </div>
   <!-- ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48-50px) -->
@@ -1415,8 +1425,8 @@
           <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-radio"/></svg> Рация <span class="tab-badge" id="tabWalkieBadge">0</span></button>
           <button id="tabCuesBtn" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-zap"/></svg> Метки</button>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <select id="myRoleSelect" title="Роль устройства (автоматически фильтрует сценарий под цех)" style="font-size:11.5px;padding:4px 8px;">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <select id="myRoleSelect" title="Роль устройства (автоматически фильтрует сценарий под цех)" style="font-size:11.5px;padding:4px 8px;min-width:0;max-width:100%;">
             <option value="DIRECTOR">Режиссёр (полные права)</option>
             <option value="ASSISTANT">Помреж (управление)</option>
             <option value="SOUND">Звук (свой цех)</option>
@@ -1425,7 +1435,7 @@
             <option value="BACKSTAGE">Закулисье (свой цех)</option>
             <option value="ALL">Наблюдатель</option>
           </select>
-          <button id="overridePermBtn" style="font-size:11px;padding:4px 7px;" title="Разрешить / запретить управление строками с этого устройства"><svg class="ic"><use href="#ic-shield"/></svg></button>
+          <button id="overridePermBtn" style="font-size:11px;padding:4px 7px;" title="Разрешить / запретить управление строками с этого устройства" aria-label="Разрешить или запретить управление строками с этого устройства"><svg class="ic"><use href="#ic-shield"/></svg></button>
         </div>
       </div>
       <div class="feed-scroll" id="sideFeed"></div>
@@ -1766,9 +1776,9 @@
     <div class="field" style="margin-bottom:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
         <label style="margin:0;">Подключённые участники (<span id="rosterCountLabel">1</span>)</label>
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span id="syncPingSummary" style="font-size:11.5px;color:var(--text-dim);"></span>
-          <button type="button" id="syncPingAllBtn" style="font-size:11.5px;padding:4px 9px;min-height:30px;">📡 Проверить синхронизацию</button>
+          <button type="button" id="syncPingAllBtn" class="sync-ping-btn">📡 Проверить синхронизацию</button>
         </div>
       </div>
       <div class="roster-list" id="crewRosterList"></div>
@@ -2736,7 +2746,7 @@
     messages: [],
   };
 
-  let deptFilter = (cfg.role && cfg.role !== 'DIRECTOR' && cfg.role !== 'ALL') ? cfg.role : 'ALL';
+  let deptFilter = (cfg.role && cfg.role !== 'DIRECTOR' && cfg.role !== 'ASSISTANT' && cfg.role !== 'ALL') ? cfg.role : 'ALL';
   let sideTab = 'WALKIE';
   let mobileView = 'SCRIPT';
   let autoScroll = true;
@@ -4812,7 +4822,7 @@
       if (!Array.isArray(line.cues)) return;
       line.cues.forEach((cue) => {
         const fireKey = `${type}:${cue.id}`;
-        const matchesMyRole = cfg.appMode === 'SOLO' || cfg.role === 'DIRECTOR' || cfg.role === 'ALL' || cfg.role === cue.dept || deptFilter === cue.dept;
+        const matchesMyRole = cfg.appMode === 'SOLO' || cfg.role === 'DIRECTOR' || cfg.role === 'ASSISTANT' || cfg.role === 'ALL' || cfg.role === cue.dept || deptFilter === cue.dept;
 
         if (!locallyAlertedCues.has(fireKey) && matchesMyRole) {
           locallyAlertedCues.add(fireKey);
@@ -6077,6 +6087,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     let best = { id: curLine.id, idx: curIdx, score: curLiveSc, hits: curLiveHits };
 
     for (let i = start; i <= end; i++) {
+      if (i === curIdx) continue;
       const cand = state.script[i];
       if (!cand || state.skippedLines.includes(cand.id)) continue;
       if (i > curIdx && isSilentMetaLine(cand) && cand.blockType !== 'MUSIC') continue;
@@ -8595,7 +8606,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (key) cfg.accessKey = key;
     cfg.onboardedRooms[state.code] = true;
     saveCfg();
-    setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
+    setDeptFilter(role !== 'DIRECTOR' && role !== 'ASSISTANT' && role !== 'ALL' ? role : 'ALL');
     closeModal('onboardingModal');
     const targetSig = `${state.code}|${(state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '')}`;
     if (mqttConnected && mqttRoomSig === targetSig) {
@@ -8633,7 +8644,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (pin) { cfg.roomPins[state.code] = pin; state.roomPin = pin; }
     else { delete cfg.roomPins[state.code]; state.roomPin = ''; }
     saveCfg();
-    setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
+    setDeptFilter(role !== 'DIRECTOR' && role !== 'ASSISTANT' && role !== 'ALL' ? role : 'ALL');
     closeModal('profileModal');
     updatePermUI();
     renderAll();
@@ -9429,7 +9440,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       updateMicSourceChip();
       closeModal('quickStartModal');
       if (!showRunning) { showRunning = true; showStartedAt = Date.now(); }
-      if (!wakeLock) requestWakeLock();
+      if (!wakeLock) wakeLock = await requestWakeLockSafe();
       if (!isListening) await toggleListening(true);
       pushRoomState({}, false);
       renderAll();
@@ -9577,7 +9588,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       roomCode = code;
       state.code = code;
       history.replaceState(null, '', `?room=${encodeURIComponent(code)}`);
-      setDeptFilter(role !== 'DIRECTOR' && role !== 'ALL' ? role : 'ALL');
+      setDeptFilter(role !== 'DIRECTOR' && role !== 'ASSISTANT' && role !== 'ALL' ? role : 'ALL');
       closeModal('welcomeModal');
       await connectSync();
       broadcastMyHello();
@@ -9595,7 +9606,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     cfg.role = nextRole;
     if (cfg.role !== 'DIRECTOR') cfg.allowControlOverride = false;
     saveCfg();
-    setDeptFilter(cfg.role !== 'DIRECTOR' && cfg.role !== 'ALL' ? cfg.role : 'ALL');
+    setDeptFilter(cfg.role !== 'DIRECTOR' && cfg.role !== 'ASSISTANT' && cfg.role !== 'ALL' ? cfg.role : 'ALL');
     updatePermUI();
     renderAll();
     broadcastMyHello();
