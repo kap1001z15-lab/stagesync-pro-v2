@@ -71,3 +71,6 @@
 [2026-12-27 00:25:08] gdrive CLI unavailable in background shell — GitHub & local ZIP/bundle synced; Drive sync runs via Antigravity session.
 [2026-12-27 00:25:08] Backup cycle complete.
 [2026-12-27 00:55:03] Changes detected (fingerprint: fbac107853608d8b34781d0b21fd0d9d171672514128f83869ed7e05ac268dcb). Starting backup...
+[2026-12-27 00:55:09] GitHub push deferred/failed: To https://github.com/kap1001z15-lab/stagesync-pro-v2.git  ! [remote rejected] main -> main (cannot lock ref 'refs/heads/main': is at 311253f5b94e2c1f5a587d438b3f65f1ad218e41 but expected f207bec03e31c4190ac20abb4c9f1276c100777d) error: failed to push some refs to 'https://github.com/kap1001z15-lab/stagesync-pro-v2.git'
+[2026-12-27 00:55:09] gdrive CLI unavailable in background shell — GitHub & local ZIP/bundle synced; Drive sync runs via Antigravity session.
+[2026-12-27 00:55:09] Backup cycle complete.
