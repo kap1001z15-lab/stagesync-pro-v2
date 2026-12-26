@@ -11,6 +11,7 @@ $LogFile = Join-Path $BackupDir 'sync.log'
 $DRIVE_CODE_ID = '1LnL05JhZk7dZRydGGLm_13I14WuJl91U'
 $DRIVE_SCRIPTS_ID = '1HC0ZvsxrqKaCFcJx2iL_RVon2ZjB0cV8'
 $DRIVE_BACKUP_ID = '1_12igmpt_J_IhHonUkQjB-J8oYak4aI_'
+$DRIVE_TRAINING_ID = '1N4OtsFhzYif-psfDD9SW-vCbdkGKeanR'
 
 if (!(Test-Path $BackupDir)) { New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null }
 
@@ -25,7 +26,7 @@ foreach ($rel in @('index.html', 'manifest.json', 'sw.js', 'README.md', 'RECOVER
   $fp = Join-Path $ProjectDir $rel
   if (Test-Path $fp) { $trackedFiles += Get-Item $fp }
 }
-foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', '.github\workflows')) {
+foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', 'training_data', '.github\workflows')) {
   $sp = Join-Path $ProjectDir $sub
   if (Test-Path $sp) { $trackedFiles += Get-ChildItem -Path $sp -File -Recurse }
 }
@@ -123,6 +124,15 @@ if ($gdriveCmd) {
   Sync-DriveFile $latestZip $DRIVE_BACKUP_ID 'StageSync_Pro_latest.zip'
   Sync-DriveFile $bundlePath $DRIVE_BACKUP_ID 'StageSync_Pro_repo.bundle'
   Sync-DriveFile (Join-Path $ProjectDir 'RECOVERY_PASSPORT.md') $DRIVE_BACKUP_ID 'RECOVERY_PASSPORT.md'
+  $trainDir = Join-Path $ProjectDir 'training_data'
+  if (Test-Path $trainDir) {
+    Get-ChildItem -Path $trainDir -File | Where-Object { $_.Extension -in '.webm','.mp4','.jsonl','.json' } | ForEach-Object {
+      $tKey = "training:$($_.Name)"
+      if (-not $state.driveIds.ContainsKey($tKey) -or $_.Extension -in '.jsonl','.json') {
+        Sync-DriveFile $_.FullName $DRIVE_TRAINING_ID $tKey
+      }
+    }
+  }
 } else {
   Write-SyncLog "gdrive CLI unavailable in background shell — GitHub & local ZIP/bundle synced; Drive sync runs via Antigravity session."
 }

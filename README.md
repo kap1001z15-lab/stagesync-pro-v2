@@ -1,4 +1,4 @@
-# StageSync Pro v10.0 — Studio Production Suite (0 ₽/мес)
+# StageSync Pro v11.0 — Hyper-Responsive Acoustic & Telemetry Edition (0 ₽/мес)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](LICENSE)
 [![Live PWA](https://img.shields.io/badge/Live%20PWA-GitHub%20Pages-blue.svg)](https://kap1001z15-lab.github.io/stagesync-pro-v2/)

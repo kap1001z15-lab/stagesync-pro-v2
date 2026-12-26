@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v10.0 — Studio Production Suite</title>
+  <title>StageSync Pro v11.0 — Hyper-Responsive Studio</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -531,7 +531,19 @@
     .stages-toggle-btn { display: none; }
 
     .ic { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .cue-compact-bar { display: none; align-items: center; gap: 8px; height: 54px; padding: 0 10px; border-bottom: 1px solid var(--border); background: #0d1016; }
+    .cue-compact-bar { display: none; position: relative; align-items: center; gap: 8px; height: 54px; padding: 0 10px; border-bottom: 1px solid var(--border); background: #0d1016; }
+    .cue-compact-eta-track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,0.06); overflow: hidden; pointer-events: none; }
+    .cue-compact-eta-fill { height: 100%; width: 0%; background: var(--amber); transition: width 0.24s linear; }
+    .cue-compact-eta-fill.now-pulse { background: var(--red); }
+    .cue-eta-track { height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 6px; }
+    .cue-eta-fill { height: 100%; width: 0%; background: var(--amber); transition: width 0.24s linear; }
+    .cue-eta-fill.now-pulse { background: var(--red); }
+    .next-line-eta-pill {
+      font-family: var(--mono); font-size: 11px; color: var(--amber);
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(234,179,64,0.12); border: 1px solid rgba(234,179,64,0.3);
+      white-space: nowrap; flex-shrink: 0;
+    }
     .cue-compact-pill {
       display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 9px;
       border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
@@ -764,6 +776,24 @@
       font-size: 11.5px; color: #fde68a; background: rgba(234, 179, 64, 0.1);
       border: 1px solid rgba(234, 179, 64, 0.28); border-radius: 6px; padding: 4px 8px; margin-top: 6px;
     }
+    .source-status-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 12px; border-radius: var(--r-md); margin-bottom: 10px;
+      background: var(--surface-0); border: 1px solid var(--border-strong);
+    }
+    .ch-meters-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin-top: 6px; }
+    .ch-meter-btn {
+      display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-0); color: var(--text); cursor: pointer; text-align: left;
+    }
+    .ch-meter-btn.active { border-color: rgba(47, 208, 142, 0.65); background: rgba(47, 208, 142, 0.12); }
+    .ch-meter-bar { height: 5px; width: 100%; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .ch-meter-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.08s linear; }
+    .mic-source-chip {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; min-height: 22px !important;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-dim); cursor: pointer;
+    }
+    .mic-source-chip:hover { color: var(--text); border-color: var(--green); }
 
     .line-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s ease; }
     .line-card:hover .line-actions,
@@ -1254,6 +1284,7 @@
       <div class="cue-compact-text" id="cueCompactText">Нет активных команд</div>
       <button type="button" class="cue-compact-btn success" id="cueCompactAckBtn" style="display:none;" title="Подтвердить выполнение">✓</button>
       <button type="button" class="cue-compact-btn" id="cueExpandBtn" title="Развернуть полный HUD"><svg class="ic"><use href="#ic-chevron-down"/></svg></button>
+      <div class="cue-compact-eta-track"><div class="cue-compact-eta-fill" id="cueCompactEtaFill"></div></div>
     </div>
     <div class="cue-hud" id="cueHud">
       <div class="cue-card now empty" id="cueHudNow">
@@ -1266,6 +1297,7 @@
         <div class="cue-card-body">
           <div class="cue-kicker" id="cueHudNextKicker">ПРИГОТОВИТЬСЯ</div>
           <div class="cue-card-list" id="cueHudNextList"></div>
+          <div class="cue-eta-track" id="cueNextEtaTrack" style="display:none;"><div class="cue-eta-fill" id="cueNextEtaFill"></div></div>
         </div>
       </div>
     </div>
@@ -1278,10 +1310,12 @@
     <div class="mic-live-subbar" id="micLiveSubbar">
       <div class="mic-sub-left">
         <span class="heard-pill" id="heardPill">🎙 Слушаю сцену…</span>
+        <span class="next-line-eta-pill" id="nextLineEtaPill" title="Точный расчёт до следующей реплики / метки">След. ~—</span>
         <span class="match-radar-badge" id="matchRadarBadge"></span>
         <button class="warn radar-jump-btn" id="radarJumpBtn">Перейти</button>
       </div>
       <div class="mic-sub-right">
+        <button type="button" class="mic-source-chip" id="micSourceChip" title="Источник звука и каналы пульта">🎙 Зал</button>
         <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;">🔴 В эфире</span>
         <span class="mode-badge badge-clip" id="clipBadge" style="display:none;">CLIP!</span>
         <span id="vadStatus" style="color:var(--text-dim);">VAD: —</span>
@@ -1473,9 +1507,21 @@
     </div>
 
     <div class="studio-pane active" data-rack-pane="audio">
+      <div class="source-status-card" id="audioSourcePanel">
+        <div style="min-width:0;">
+          <div style="font-size:12px;font-weight:700;color:var(--text);" id="activeListenerDeviceText">Слушатель: не выбран</div>
+          <div style="font-size:11px;color:var(--text-dim);" id="devicePlatformHint">Устройство: —</div>
+        </div>
+        <button type="button" class="primary" id="takeoverMicDeviceBtn" style="font-size:12px;padding:6px 10px;">🎙 Принимать звук с ЭТОГО устройства</button>
+      </div>
       <div class="callout" id="mixerTipBox">
         <b>Как отсечь шумы зала и фонограмму:</b> заведите с микшерного пульта отдельный <b>Aux / Sub-Group (Pre-Fader)</b>, куда посланы <b>только радиомикрофоны ведущих</b>, в линейный вход карты захвата или USB-аудио пульта. Профиль <b>«Пульт / Карта захвата»</b> отключает AGC/NS и включает 400 мс pre-roll буфер для Whisper.
       </div>
+      <div class="field" id="mixerChMetersWrap" style="display:none;">
+        <label>Живые каналы карты / пульта (нажмите на канал ведущих для изоляции)</label>
+        <div class="ch-meters-grid" id="mixerChMeters"></div>
+      </div>
+      <div class="hint" id="mixerSpeechHint" style="display:none;margin-bottom:8px;color:#fde68a;"></div>
       <div class="grid-2">
         <div class="field">
           <label>Профиль обработки сигнала</label>
@@ -2109,7 +2155,24 @@
       <div class="kpi-card"><div class="kpi-val" id="kpiAiAcc">—</div><div class="kpi-lbl">Точность ИИ</div></div>
       <div class="kpi-card"><div class="kpi-val" id="kpiAutonomy">—</div><div class="kpi-lbl">Автономность</div></div>
       <div class="kpi-card"><div class="kpi-val" id="kpiCrewReact">—</div><div class="kpi-lbl">Реакция цехов</div></div>
-      <div class="kpi-card"><div class="kpi-val" id="kpiHallStats">—</div><div class="kpi-lbl">Шум / Импровиз.</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiHallStats" style="font-size:16px;white-space:nowrap;">—</div><div class="kpi-lbl">Фон / Импровиз. / Клипы</div></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;padding:10px 12px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-md);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <label style="margin:0;">🎙 Запись звука и телеметрии для дообучения ИИ</label>
+        <span class="mode-badge badge-soft" id="trainingStatsBadge">Сегментов: 0 · 0.0 МБ</span>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
+        <input type="checkbox" id="trainingRecToggle" checked style="width:auto;" />
+        Автоматически сохранять аудио (Opus 60с) и лог распознавания во время эфира
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="linkTrainingDirBtn" class="primary" style="font-size:12px;padding:6px 10px;">📁 Привязать папку ПК (Авто-Google Диск)</button>
+        <button type="button" id="downloadTrainingDatasetBtn" style="font-size:12px;padding:6px 10px;">⬇ Скачать датасет (.jsonl + аудио)</button>
+        <button type="button" id="openDriveTrainingBtn" style="font-size:12px;padding:6px 10px;">☁ Папка обучения в Google Диске</button>
+        <button type="button" id="clearTrainingDataBtn" style="font-size:12px;padding:6px 10px;">🗑 Очистить записи</button>
+      </div>
+      <div class="hint" id="trainingDirStatusHint" style="margin-top:5px;">Выберите папку <code style="font-family:var(--mono);">C:\StageSync_Pro\training_data</code> на ПК — файлы будут автоматически улетать в Google Диск.</div>
     </div>
     <div class="field" style="margin-bottom:10px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
@@ -4597,6 +4660,7 @@
     improvMode: true,
     watchdogEnabled: true,
     preferredBrokerIdx: 0,
+    recordTrainingData: true,
     autoThreshold: 0.72,
     tgAlerts: true,
     silentMode: true,
@@ -5107,8 +5171,17 @@
     const total = Math.max(1, state.script.length);
     state.script.forEach((l) => {
       const toks = tokenize(l.text);
+      const phons = toks.map(phoneticRu);
       l._tokens = toks;
-      l._phons = toks.map(phoneticRu);
+      l._phons = phons;
+      l._stems = toks.map((w) => w.slice(0, 4));
+      l._openingPhons = phons.slice(0, 5);
+      l._wordCount = String(l.text || '').trim().split(/\s+/).filter(Boolean).length;
+      const bg = new Set();
+      for (let i = 0; i < phons.length - 1; i++) {
+        if (phons[i] && phons[i + 1]) bg.add(`${phons[i]}_${phons[i + 1]}`);
+      }
+      l._bigrams = bg;
       const uniq = new Set(toks);
       uniq.forEach((w) => wordDocFreq.set(w, (wordDocFreq.get(w) || 0) + 1));
     });
@@ -6653,11 +6726,15 @@
       }
       if (isManual) {
         const isCorr = Boolean(lastAiAdvanceMeta && Date.now() - lastAiAdvanceMeta.ts <= 8000 && lastAiAdvanceMeta.lineId !== lineId);
+        const targetObj = state.script[idx];
         logShowEvent('MANUAL_JUMP', `Переход вручную на Q${String(lineId).padStart(3, '0')}${isCorr ? ' (поправка ИИ)' : ''}`, {
           targetLineId: lineId,
           isAiCorrection: isCorr,
+          whileListeningAndAuto: Boolean(isListening && state.controlMode === 'AI_AUTO'),
+          isHeader: Boolean(targetObj && isSilentMetaLine(targetObj)),
           heard: isCorr ? lastAiAdvanceMeta.heard : String(lastRecognizedPhrase || '').slice(-120),
         });
+        recordTrainingTelemetry({ aiDecision: 'MANUAL_JUMP', manualCorrection: isCorr, lineId });
       }
     }
     radarSuggestedLineId = null;
@@ -6670,6 +6747,7 @@
     if (isManual) {
       finalTranscriptBuffer = [];
       liveInterim = '';
+      lastRecognizedPhrase = '';
       state.aiCooldownUntil = Date.now() + (Number(cfg.cooldownSec) || 2) * 1000;
       if (state.controlMode === 'PAUSED') state.controlMode = 'MANUAL_LOCK';
     }
@@ -6814,7 +6892,9 @@
     applyAtomicCueFlag(kind, cueId, nextActive, false);
     if (nextActive) {
       if (isStandby) {
-        logShowEvent('CUE_STANDBY_READY', `Цех подтвердил готовность (${cueId})`, { cueId });
+        const stTs = cueGoTimestamps.get(`SB:${cueId}`);
+        const reactionMs = stTs ? Math.max(0, Date.now() - stTs) : null;
+        logShowEvent('CUE_STANDBY_READY', `Цех подтвердил готовность (${cueId})${reactionMs !== null ? ` за ${(reactionMs / 1000).toFixed(1)}с` : ''}`, { cueId, reactionMs });
       } else {
         const goTs = cueGoTimestamps.get(cueId);
         const reactionMs = goTs ? Math.max(0, Date.now() - goTs) : null;
@@ -7025,6 +7105,21 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const chCount = Math.max(2, Math.min(32, trackCh, source.channelCount || 2));
       updateChannelSelectOptions(chCount);
 
+      chAnalysers = [];
+      const meterChCount = Math.min(8, chCount);
+      if (meterChCount >= 2) {
+        const meterSplitter = audioCtx.createChannelSplitter(chCount);
+        source.connect(meterSplitter);
+        activeAudioNodes.push(meterSplitter);
+        for (let ci = 0; ci < meterChCount; ci++) {
+          const an = audioCtx.createAnalyser();
+          an.fftSize = 256;
+          meterSplitter.connect(an, ci, 0);
+          activeAudioNodes.push(an);
+          chAnalysers.push({ idx: ci, analyser: an, buf: new Float32Array(an.fftSize) });
+        }
+      }
+
       let currentNode = source;
       const chSel = cfg.audioChannel === 'L' ? 'CH:0' : cfg.audioChannel === 'R' ? 'CH:1' : (cfg.audioChannel || 'SUM');
       if (chSel.startsWith('CH:') || chSel.startsWith('PAIR:')) {
@@ -7170,6 +7265,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
       el('listenBtn').className = 'listen-hw-btn listening';
       el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 <span class="listen-label">Слушаю</span></span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
+      updateMicSourceChip();
       logShowEvent('MIC_START', `Профиль: ${cfg.audioProfile}, канал: ${chSel}`);
       const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
       el('heardPill').textContent = `${profileName} (${chSel}) · активен`;
@@ -7179,6 +7275,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
 
       startVadEngine();
+      startTrainingRecorder(processedStream || micStream);
 
       if (cfg.recognitionEngine === 'DIRECT_WHISPER' && cfg.workerUrl) {
         toast(workletReady
@@ -7203,6 +7300,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     document.body.classList.remove('is-listening');
     lastVadIsMusic = false;
     if (vadIntervalId) { clearInterval(vadIntervalId); vadIntervalId = null; }
+    stopTrainingRecorder();
     if (vuRafId) { cancelAnimationFrame(vuRafId); vuRafId = null; }
     if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
     if (directRec && directRec.state === 'recording') { try { directRec.stop(); } catch {} }
@@ -7215,6 +7313,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     activeAudioNodes = [];
     clipAnalyserNode = null;
     vadAnalyserNode = null;
+    chAnalysers = [];
     gainNode = null;
     if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
     if (processedStream) { processedStream.getTracks().forEach((t) => t.stop()); processedStream = null; }
@@ -7222,6 +7321,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (cfg.appMode === 'TEAM') broadcastMyHello();
     currentVuPct = 0;
     currentDbVal = -60;
+    updateMicSourceChip();
     el('listenBtn').className = 'listen-hw-btn';
     el('listenBtn').innerHTML = '<span class="listen-led"></span><span>🎙 <span class="listen-label">Слушать</span></span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
     el('vuFill').style.width = '0%';
@@ -7300,10 +7400,16 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return { peak, levelPct, dbfs, voiceRatio, flatness };
   }
 
+  let vadEnvHistory = [];
+  let vadAudioClass = 'SILENCE';
+  let clipEventTimestamps = [];
+
   function startVadEngine() {
     const clipBuf = new Float32Array(clipAnalyserNode ? clipAnalyserNode.fftSize : 512);
     const timeBuf = new Float32Array(vadAnalyserNode.fftSize);
     const freqBuf = new Float32Array(vadAnalyserNode.frequencyBinCount);
+    vadEnvHistory = [];
+    clipEventTimestamps = [];
 
     vadIntervalId = setInterval(() => {
       if (!isListening || !vadAnalyserNode || isIntercomDictating) return;
@@ -7312,18 +7418,35 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       currentDbVal = Math.max(-60, Math.min(0, Math.round(m.dbfs)));
       if (isCalibrating) calibSamples.push(m.levelPct);
 
+      const now = Date.now();
+      const isMixer = cfg.audioProfile === 'MIXER_LINE';
+
       if (m.peak >= 0.96) {
         el('clipBadge').style.display = 'inline-flex';
         clearTimeout(clipTimeout);
         clipTimeout = setTimeout(() => { el('clipBadge').style.display = 'none'; }, 1200);
-        if (Date.now() - lastClipLogTs > 5000) {
-          lastClipLogTs = Date.now();
+        if (now - lastClipLogTs > 5000) {
+          lastClipLogTs = now;
           logShowEvent('CLIP', `Перегрузка входа (${currentDbVal} dB)`);
+        }
+        if (isMixer && gainNode) {
+          clipEventTimestamps.push(now);
+          clipEventTimestamps = clipEventTimestamps.filter((t) => now - t <= 4000);
+          if (clipEventTimestamps.length >= 3) {
+            clipEventTimestamps = [];
+            const nextGain = Math.max(-18, (Number(cfg.inputGainDb) || 0) - 3);
+            if (nextGain !== cfg.inputGainDb) {
+              cfg.inputGainDb = nextGain;
+              gainNode.gain.value = Math.pow(10, nextGain / 20);
+              if (el('rackGain')) el('rackGain').value = nextGain;
+              if (el('rackGainVal')) el('rackGainVal').textContent = `${nextGain > 0 ? '+' : ''}${nextGain} дБ`;
+              saveCfg();
+              toast(`Авто-трим пульта: ${nextGain} дБ (защита от CLIP)`, 2600);
+            }
+          }
         }
       }
 
-      const now = Date.now();
-      const isMixer = cfg.audioProfile === 'MIXER_LINE';
       // Скользящая адаптация порога шума зала (12 сек, 25-й перцентиль)
       if (!isMixer && now - lastHallSampleTs >= 400) {
         lastHallSampleTs = now;
@@ -7346,13 +7469,28 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         ? (m.voiceRatio >= 0.35 && m.flatness <= 0.44)
         : (m.voiceRatio >= 0.42 && m.flatness <= 0.36);
 
+      // 2.4с огибающая для распознавания «Песня/Фонограмма vs Речь ведущего»
+      vadEnvHistory.push({ dbfs: m.dbfs, voiceRatio: m.voiceRatio });
+      if (vadEnvHistory.length > 24) vadEnvHistory.shift();
+      let envStdDb = 3.5;
+      let pauseRatio = 0.25;
+      if (vadEnvHistory.length >= 10) {
+        const dbs = vadEnvHistory.map((x) => x.dbfs);
+        const mean = dbs.reduce((a, b) => a + b, 0) / dbs.length;
+        const peakDb = Math.max(...dbs);
+        envStdDb = Math.sqrt(dbs.reduce((a, d) => a + Math.pow(d - mean, 2), 0) / dbs.length);
+        pauseRatio = dbs.filter((d) => d <= peakDb - 8).length / dbs.length;
+      }
+
       const isLoud = m.levelPct >= thresh;
-      const isVoice = isLoud && looksLikeSpeech && !isPlayingWalkie;
-      lastVadIsMusic = !isMixer && isLoud && !looksLikeSpeech;
+      const isMusicSignature = isLoud && ((pauseRatio < 0.14 && envStdDb < 2.8) || !looksLikeSpeech);
+      const isVoice = isLoud && looksLikeSpeech && !isMusicSignature && !isPlayingWalkie;
+      lastVadIsMusic = isLoud && isMusicSignature;
+      vadAudioClass = isPlayingWalkie ? 'WALKIE' : (isVoice ? 'SPEECH' : (lastVadIsMusic ? 'SONG_MUSIC' : 'SILENCE'));
 
       el('vadStatus').textContent = isPlayingWalkie
         ? 'VAD: рация'
-        : isVoice ? 'VAD: РЕЧЬ' : (isLoud ? 'VAD: шум/муз.' : `VAD: фон ${Math.round(ambientFloorPct)}%`);
+        : isVoice ? 'VAD: РЕЧЬ' : (lastVadIsMusic ? 'VAD: ПЕСНЯ / МУЗ.' : `VAD: фон ${Math.round(ambientFloorPct)}%`);
 
       // Watchdog против «замершего» Chrome SpeechRecognition: если VAD слышит речь 3.5с+, а SR молчит >4.5с
       if (cfg.recognitionEngine !== 'DIRECT_WHISPER' && !isPlayingWalkie) {
@@ -7794,6 +7932,34 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!logPersistTimerId) logPersistTimerId = setTimeout(flushShowLog, 1500);
   }
 
+  function scoreOpeningOnset(tailTokens, line) {
+    if (!tailTokens || !tailTokens.length || !line) return { onsetHits: 0, bigramHits: 0, highIdfOnset: false };
+    const tail = tailTokens.slice(-6);
+    const tailPh = tail.map(phoneticRu);
+    const tailStems = tail.map((w) => w.slice(0, 4));
+    const openPh = line._openingPhons || (line._phons ? line._phons.slice(0, 5) : []);
+    const openStems = line._stems ? line._stems.slice(0, 5) : [];
+    const openToks = line._tokens ? line._tokens.slice(0, 5) : [];
+    let onsetHits = 0;
+    let highIdfOnset = false;
+    for (let j = 0; j < openPh.length; j++) {
+      const op = openPh[j];
+      const os = openStems[j] || '';
+      const matched = tailPh.some((tp, idx) => tp === op || (os.length >= 4 && tailStems[idx] === os));
+      if (matched) {
+        onsetHits++;
+        if (openToks[j] && openToks[j].length >= 6 && wordWeight(openToks[j]) >= 1.45) highIdfOnset = true;
+      }
+    }
+    let bigramHits = 0;
+    if (line._bigrams && line._bigrams.size) {
+      for (let i = 0; i < tailPh.length - 1; i++) {
+        if (line._bigrams.has(`${tailPh[i]}_${tailPh[i + 1]}`)) bigramHits++;
+      }
+    }
+    return { onsetHits, bigramHits, highIdfOnset };
+  }
+
   function evaluateLocalMatch(latestPhrase, isFinal, altIdx = 0) {
     if (isIntercomDictating) return;
     const now = Date.now();
@@ -7828,12 +7994,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         }
       }
 
-      if (curLine.blockType === 'MUSIC' && !minMusicReady) return;
+      if (curLine.blockType === 'MUSIC' && !minMusicReady && vadAudioClass === 'SONG_MUSIC') return;
       if (nextCand) {
-        const nextToks = tokenize(nextCand.text);
+        const nextToks = nextCand._tokens || tokenize(nextCand.text);
         const s = Math.max(...horizons.map((h) => scoreOverlapWeighted(h, nextToks)));
-        if (s >= 0.72 && state.controlMode === 'AI_AUTO') {
-          applyAiDecision(nextCand.id, s, 'Выход из номера по первой реплике');
+        const nextOnset = scoreOpeningOnset(latestTokens, nextCand);
+        const vocalExitReady = (vadAudioClass !== 'SONG_MUSIC' && nextOnset.onsetHits >= 2) || (minMusicReady && s >= 0.72);
+        if (vocalExitReady && state.controlMode === 'AI_AUTO') {
+          applyAiDecision(nextCand.id, Math.max(s, 0.76), 'Выход из номера по началу реплики');
         }
       }
       return;
@@ -7901,13 +8069,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
       effectiveDist = spokenBetween + 1;
     }
+    const nextLineObj = state.script[curIdx + 1];
+    const nextOnsetInfo = (nextLineObj && !state.skippedLines.includes(nextLineObj.id))
+      ? scoreOpeningOnset(latestTokens, nextLineObj)
+      : { onsetHits: 0, bigramHits: 0, highIdfOnset: false };
+    const bestLineObj = state.script[best.idx];
+    const bestOnsetInfo = bestLineObj ? scoreOpeningOnset(latestTokens, bestLineObj) : { onsetHits: 0, bigramHits: 0, highIdfOnset: false };
+
     let isQualified = false;
     if (effectiveDist === 1) {
+      const instantOnsetOk = nextOnsetInfo.onsetHits >= 2 || nextOnsetInfo.bigramHits >= 1 || (nextOnsetInfo.onsetHits >= 1 && nextOnsetInfo.highIdfOnset && activeLineCompletionRatio >= 0.45);
       const handoffOk = activeLineCompletionRatio >= handoffRatio && best.hits >= 1 && best.score >= 0.44 + musicPenalty;
-      isQualified = handoffOk || (best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= (lastVadIsMusic ? 2 : 2) || (!lastVadIsMusic && best.hits === 1 && best.score >= 0.72)));
+      isQualified = instantOnsetOk || handoffOk || (best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= 2 || (!lastVadIsMusic && best.hits === 1 && best.score >= 0.72)));
     } else if (effectiveDist >= 2 && effectiveDist <= 6) {
       const allowSkip = cfg.improvMode !== false || curLine.sceneAiMode === 'improv';
-      isQualified = allowSkip && ((best.score >= Math.max(0.48, 0.54 + strictAdd) && best.hits >= 2) ||
+      isQualified = allowSkip && ((bestOnsetInfo.bigramHits >= 1 && best.score >= 0.48) ||
+                    (best.score >= Math.max(0.48, 0.54 + strictAdd) && best.hits >= 2) ||
                     (best.score >= Math.max(0.46, 0.50 + strictAdd) && best.hits >= 3));
     } else if (effectiveDist >= 7) {
       isQualified = isFinal && ((best.score >= Math.max(0.58, 0.66 + strictAdd) && best.hits >= 3) ||
@@ -7919,7 +8096,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (best.id !== state.currentLineId && isQualified) {
       if (state.controlMode === 'AI_AUTO') {
         if (!isFinal && cfg.audioProfile === 'HALL_MIC' && dist > 1) {
-          if (interimHitState.lineId === best.id && now - interimHitState.ts >= 300) {
+          const fastDebounceMs = (bestOnsetInfo.onsetHits >= 2 && best.score >= 0.56) ? 120 : 280;
+          if (interimHitState.lineId === best.id && now - interimHitState.ts >= fastDebounceMs) {
             interimHitState = { lineId: null, ts: 0 };
           } else {
             interimHitState = { lineId: best.id, ts: now };
@@ -8024,6 +8202,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       heard: String(heard || lastRecognizedPhrase || '').slice(-120),
       hallFloor: Math.round(ambientFloorPct),
     });
+    recordTrainingTelemetry({ aiDecision: 'AI_ADVANCE', lineId, score: Math.round(confidence * 100) / 100 });
     toast(`ИИ → #${lineId} (${Math.round(confidence * 100)}%): ${reason}`, 2200);
   }
 
@@ -9035,6 +9214,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
 
     if (nextCursor > activeLineReadWordIdx) {
+      updateLiveSpeakingRate(nextCursor - activeLineReadWordIdx);
       activeLineReadWordIdx = nextCursor;
       activeLineCompletionRatio = (activeLineReadWordIdx + 1) / Math.max(1, spans.length);
       for (let i = 0; i < spans.length; i++) {
@@ -9154,20 +9334,41 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
-  function estimateLeadSeconds(fromIdx, toIdx) {
+  let liveWordsPerSec = 2.5;
+  let lastWordAdvanceTs = 0;
+
+  function updateLiveSpeakingRate(wordsAdvanced) {
+    const now = Date.now();
+    if (lastWordAdvanceTs && wordsAdvanced > 0) {
+      const dt = (now - lastWordAdvanceTs) / 1000;
+      if (dt >= 0.15 && dt <= 5.0) {
+        const inst = Math.max(1.4, Math.min(4.5, wordsAdvanced / dt));
+        liveWordsPerSec = Math.max(1.6, Math.min(4.2, liveWordsPerSec * 0.72 + inst * 0.28));
+      }
+    }
+    lastWordAdvanceTs = now;
+  }
+
+  function estimateLeadSecondsPrecise(fromIdx, toIdx) {
     let sec = 0;
+    const wps = Math.max(1.6, Math.min(4.2, liveWordsPerSec || 2.5));
     for (let i = fromIdx; i < toIdx; i++) {
       const l = state.script[i];
       if (!l || state.skippedLines.includes(l.id)) continue;
       if ((l.blockType === 'MUSIC' || l.blockType === 'GAME') && l.durationSec) {
-        if (i === fromIdx) sec += Math.max(0, l.durationSec - Math.floor((Date.now() - state.blockStartedAt) / 1000));
+        if (i === fromIdx) sec += Math.max(0, l.durationSec - (Date.now() - state.blockStartedAt) / 1000);
         else sec += l.durationSec;
-      } else {
-        const base = 6;
-        sec += i === fromIdx ? Math.max(2, Math.round(base * (1 - Math.min(0.85, activeLineCompletionRatio)))) : base;
+      } else if (!isSilentMetaLine(l)) {
+        const wc = Math.max(3, l._wordCount || String(l.text || '').trim().split(/\s+/).filter(Boolean).length || 8);
+        const lineDur = Math.max(1.8, wc / wps);
+        sec += i === fromIdx ? Math.max(0.6, lineDur * (1 - Math.min(0.92, activeLineCompletionRatio))) : lineDur;
       }
     }
-    return Math.max(2, sec);
+    return Math.max(0.5, sec);
+  }
+
+  function estimateLeadSeconds(fromIdx, toIdx) {
+    return Math.max(1, Math.round(estimateLeadSecondsPrecise(fromIdx, toIdx)));
   }
 
   function findSpokenTriggerForLine(lineIdx) {
@@ -9192,6 +9393,51 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   let hudCompactMode = 'now';
+  let cueCountdownState = { cueId: null, totalSec: 0, liveSec: 0, hasUpcoming: false, showCompactNext: false };
+
+  function tickInteractiveCountdown() {
+    const curIdx = getLineIndexById(state.currentLineId);
+    const nextLineEtaEl = el('nextLineEtaPill');
+    if (nextLineEtaEl) {
+      const nxtIdx = curIdx + 1 < state.script.length ? curIdx + 1 : -1;
+      if (nxtIdx >= 0) {
+        const rem = estimateLeadSecondsPrecise(curIdx, nxtIdx);
+        nextLineEtaEl.textContent = rem <= 1.0 ? 'След. · СЕЙЧАС' : `След. ~${rem.toFixed(1)}с`;
+      } else {
+        nextLineEtaEl.textContent = 'Финал';
+      }
+    }
+
+    const etaValEl = el('cueNextEtaVal');
+    const fillEl = el('cueNextEtaFill');
+    const cFillEl = el('cueCompactEtaFill');
+    if (!cueCountdownState.hasUpcoming) {
+      if (fillEl) fillEl.style.width = '0%';
+      if (cFillEl) cFillEl.style.width = '0%';
+      return;
+    }
+    cueCountdownState.liveSec = Math.max(0, cueCountdownState.liveSec - 0.25);
+    const rem = cueCountdownState.liveSec;
+    const total = Math.max(1, cueCountdownState.totalSec);
+    const pct = Math.max(0, Math.min(100, Math.round(((total - rem) / total) * 100)));
+    const urgent = rem <= 2.0;
+
+    if (etaValEl) etaValEl.textContent = rem <= 0.3 ? 'GO!' : `~${rem.toFixed(1)}с`;
+    if (fillEl) {
+      fillEl.style.width = pct + '%';
+      fillEl.classList.toggle('now-pulse', urgent);
+    }
+    if (cFillEl) {
+      cFillEl.style.width = (cueCountdownState.showCompactNext ? pct : 0) + '%';
+      cFillEl.classList.toggle('now-pulse', urgent);
+    }
+    const pillEl = el('cueModeFlipBtn');
+    if (pillEl && cueCountdownState.showCompactNext) {
+      pillEl.textContent = rem <= 0.3 ? 'GO!' : `~${rem.toFixed(1)}с`;
+    }
+  }
+  setInterval(tickInteractiveCountdown, 250);
+
   function renderCueHud() {
     const nowCard = el('cueHudNow');
     const nowKicker = el('cueHudNowKicker');
@@ -9222,6 +9468,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const extraNow = nowCues.length > 2 ? ` (+${nowCues.length - 2})` : '';
       nowKicker.textContent = `● ВКЛЮЧИТЬ СЕЙЧАС · Q${String(state.currentLineId).padStart(3, '0')}${extraNow}`;
       nowCues.slice(0, 2).forEach((c) => {
+        if (!cueGoTimestamps.has(c.id)) cueGoTimestamps.set(c.id, Date.now());
         const dKey = safeDept(c.dept);
         const row = document.createElement('div');
         row.className = 'cue-card-item';
@@ -9266,8 +9513,24 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
 
     nextList.innerHTML = '';
+    const etaTrackEl = el('cueNextEtaTrack');
     if (upcomingItems.length) {
-      const etaSec = estimateLeadSeconds(curIdx, firstLineIdx);
+      const etaPrecise = estimateLeadSecondsPrecise(curIdx, firstLineIdx);
+      const etaSec = Math.max(1, Math.round(etaPrecise));
+      const firstCueId = upcomingItems[0].cue.id;
+      if (cueCountdownState.cueId !== firstCueId || Math.abs(cueCountdownState.liveSec - etaPrecise) > 2.2) {
+        cueCountdownState = {
+          cueId: firstCueId,
+          totalSec: Math.max(etaPrecise, cueCountdownState.cueId === firstCueId ? cueCountdownState.totalSec : etaPrecise),
+          liveSec: etaPrecise,
+          hasUpcoming: true,
+          showCompactNext: hudCompactMode === 'next' || !nowCues.length
+        };
+      } else {
+        cueCountdownState.hasUpcoming = true;
+        cueCountdownState.showCompactNext = hudCompactMode === 'next' || !nowCues.length;
+      }
+      if (etaTrackEl) etaTrackEl.style.display = 'block';
       const stInfo = getStageForIndex(firstLineIdx);
       const stageShort = stInfo.headerLine ? String(stInfo.headerLine.text || '').split('\n')[0].slice(0, 24) : '';
       const leadWarnLimit = (upcomingItems[0].line && Number(upcomingItems[0].line.preWarnSec) > 0) ? Number(upcomingItems[0].line.preWarnSec) : 18;
@@ -9275,11 +9538,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const extraNext = totalUpcoming > upcomingItems.length ? ` (+${totalUpcoming - upcomingItems.length})` : '';
       nextCard.className = isImminent ? 'cue-card next' : 'cue-card empty';
       nextKicker.innerHTML = isImminent
-        ? `<span class="cue-dot-amber"></span>ПРИГОТОВИТЬСЯ · ~${etaSec}с${stageShort ? ' · ' + escapeHtml(stageShort) : ''}${extraNext}`
-        : `СКОРО · ~${etaSec}с (${firstSteps} стр.)${stageShort ? ' · ' + escapeHtml(stageShort) : ''}${extraNext}`;
+        ? `<span class="cue-dot-amber"></span>ПРИГОТОВИТЬСЯ · <span id="cueNextEtaVal">~${etaPrecise.toFixed(1)}с</span>${stageShort ? ' · ' + escapeHtml(stageShort) : ''}${extraNext}`
+        : `СКОРО · <span id="cueNextEtaVal">~${etaPrecise.toFixed(1)}с</span> (${firstSteps} стр.)${stageShort ? ' · ' + escapeHtml(stageShort) : ''}${extraNext}`;
       nextKicker.style.color = isImminent ? '' : 'var(--text-dim)';
 
       upcomingItems.forEach(({ cue, line, steps }) => {
+        if (!cueGoTimestamps.has(`SB:${cue.id}`)) cueGoTimestamps.set(`SB:${cue.id}`, Date.now());
         const dKey = safeDept(cue.dept);
         const ready = state.standbyReady.includes(cue.id);
         const row = document.createElement('div');
@@ -9300,6 +9564,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         nextList.appendChild(hintDiv);
       }
     } else {
+      cueCountdownState.hasUpcoming = false;
+      if (etaTrackEl) etaTrackEl.style.display = 'none';
       nextCard.className = 'cue-card empty';
       nextKicker.style.color = '';
       nextKicker.textContent = 'ПРИГОТОВИТЬСЯ';
@@ -9603,9 +9869,84 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
   }
 
-  async function populateAudioDevices() {
+  let chAnalysers = [];
+  let mixerMeterTimer = null;
+
+  function updateMicSourceChip() {
+    const chip = el('micSourceChip');
+    if (!chip) return;
+    const pName = cfg.audioProfile === 'MIXER_LINE' ? 'Пульт' : (cfg.audioProfile === 'HEADSET' ? 'Гарнитура' : 'Зал');
+    const ch = cfg.audioChannel && cfg.audioChannel !== 'SUM' ? ` · ${cfg.audioChannel.replace('CH:', 'CH')}` : '';
+    chip.textContent = `${isListening ? '● ' : ''}${pName}${ch}`;
+  }
+
+  function updateMixerSpeechHint() {
+    const hint = el('mixerSpeechHint');
+    if (!hint) return;
+    const prof = el('rackProfile') ? el('rackProfile').value : cfg.audioProfile;
+    const eng = el('rackEngine') ? el('rackEngine').value : cfg.recognitionEngine;
+    const ch = el('rackChannel') ? el('rackChannel').value : cfg.audioChannel;
+    if (prof === 'MIXER_LINE' && ch && ch !== 'SUM' && eng === 'HYBRID') {
+      hint.style.display = 'block';
+      hint.textContent = 'Совет: в браузерном Web Speech (HYBRID) ОС слушает вход по умолчанию целиком. Чтобы распознавать строго выбранный канал пульта (' + ch + '), выберите движок Direct Whisper или подайте на пульт только голос ведущих (Aux Pre-Fader).';
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+
+  function renderMixerChMeters() {
+    const wrap = el('mixerChMetersWrap');
+    const grid = el('mixerChMeters');
+    if (!wrap || !grid) return;
+    if (!isListening || !chAnalysers.length) {
+      wrap.style.display = 'none';
+      return;
+    }
+    wrap.style.display = 'block';
+    if (grid.children.length !== chAnalysers.length) {
+      grid.innerHTML = '';
+      chAnalysers.forEach(({ idx }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ch-meter-btn' + (cfg.audioChannel === `CH:${idx}` ? ' active' : '');
+        btn.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;"><span>CH ${idx + 1}</span><span id="chMeterDb${idx}" style="font-family:var(--mono);color:var(--text-dim);">-60</span></div><div class="ch-meter-bar"><div class="ch-meter-fill" id="chMeterFill${idx}"></div></div>`;
+        btn.onclick = async () => {
+          cfg.audioChannel = `CH:${idx}`;
+          if (el('rackChannel')) el('rackChannel').value = cfg.audioChannel;
+          saveCfg();
+          updateMicSourceChip();
+          updateMixerSpeechHint();
+          grid.querySelectorAll('.ch-meter-btn').forEach((b, bi) => b.classList.toggle('active', bi === idx));
+          if (isListening) { stopListening(false); await toggleListening(true); }
+        };
+        grid.appendChild(btn);
+      });
+    }
+    chAnalysers.forEach(({ idx, analyser, buf }) => {
+      analyser.getFloatTimeDomainData(buf);
+      let s = 0;
+      for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const rms = Math.sqrt(s / buf.length);
+      const db = Math.max(-60, Math.min(0, Math.round(20 * Math.log10(rms + 1e-6))));
+      const pct = Math.max(0, Math.min(100, Math.round(((db + 60) / 60) * 100)));
+      const fill = el(`chMeterFill${idx}`);
+      const dbEl = el(`chMeterDb${idx}`);
+      if (fill) fill.style.width = pct + '%';
+      if (dbEl) dbEl.textContent = `${db}dB`;
+    });
+  }
+
+  async function populateAudioDevices(requestPermission = false) {
     try {
-      const devices = await navigator.mediaDevices.enumerateDevices();
+      let devices = await navigator.mediaDevices.enumerateDevices();
+      const hasLabels = devices.some((d) => d.kind === 'audioinput' && d.label);
+      if (requestPermission && !hasLabels && navigator.mediaDevices.getUserMedia) {
+        try {
+          const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
+          tmp.getTracks().forEach((t) => t.stop());
+          devices = await navigator.mediaDevices.enumerateDevices();
+        } catch {}
+      }
       const sel = el('rackDevice');
       sel.innerHTML = '<option value="">Системное по умолчанию</option>';
       devices.filter((d) => d.kind === 'audioinput').forEach((d) => {
@@ -9651,8 +9992,25 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('rackWatchdog')) el('rackWatchdog').checked = cfg.watchdogEnabled !== false;
     if (el('syncBrokerSelect')) el('syncBrokerSelect').value = String(cfg.preferredBrokerIdx || 0);
     if (el('syncOutboxBadge')) el('syncOutboxBadge').textContent = `В очереди: ${mqttOutbox.length}`;
-    populateAudioDevices();
+    if (el('activeListenerDeviceText')) {
+      el('activeListenerDeviceText').textContent = isListening
+        ? 'Слушатель: ЭТО устройство (активно)'
+        : (state.listenerName ? `Сейчас слушает: ${state.listenerName}` : 'Слушатель: не запущен');
+    }
+    if (el('devicePlatformHint')) {
+      const isMob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+      el('devicePlatformHint').textContent = `Текущее устройство: ${isMob ? 'Телефон / Планшет' : 'ПК / Ноутбук'} (${cfg.userName || 'Оператор'})`;
+    }
+    updateMixerSpeechHint();
+    populateAudioDevices(false);
     openModal('audioRackModal');
+    if (mixerMeterTimer) clearInterval(mixerMeterTimer);
+    mixerMeterTimer = setInterval(() => {
+      if (!el('audioRackModal').classList.contains('open')) {
+        clearInterval(mixerMeterTimer); mixerMeterTimer = null; return;
+      }
+      renderMixerChMeters();
+    }, 85);
   }
 
   const DEPT_CUE_PRESETS = {
@@ -10319,7 +10677,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       toast('Синхронизация запущена.', 2200);
     };
   }
-  el('rackRefreshDevsBtn').onclick = populateAudioDevices;
+  el('rackRefreshDevsBtn').onclick = () => populateAudioDevices(true);
+  if (el('micSourceChip')) el('micSourceChip').onclick = openAudioRackModal;
+  if (el('rackProfile')) el('rackProfile').onchange = updateMixerSpeechHint;
+  if (el('rackChannel')) el('rackChannel').onchange = updateMixerSpeechHint;
+  if (el('rackEngine')) el('rackEngine').onchange = updateMixerSpeechHint;
+  if (el('takeoverMicDeviceBtn')) {
+    el('takeoverMicDeviceBtn').onclick = async () => {
+      closeModal('audioRackModal');
+      if (!isListening) await toggleListening(true);
+      else toast('Это устройство уже принимает звук.', 2400);
+    };
+  }
   el('saveAudioRackBtn').onclick = async () => {
     const prevBroker = Number(cfg.preferredBrokerIdx || 0);
     cfg.audioProfile = el('rackProfile').value;
@@ -10341,6 +10710,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('syncBrokerSelect')) cfg.preferredBrokerIdx = Number(el('syncBrokerSelect').value) || 0;
     saveCfg();
     if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    updateMicSourceChip();
     closeModal('audioRackModal');
     if (cfg.preferredBrokerIdx !== prevBroker && cfg.appMode === 'TEAM' && !cfg.supabaseUrl) {
       mqttBrokerIdx = cfg.preferredBrokerIdx;
@@ -10507,6 +10877,125 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     toast('JSON-лог для улучшения ИИ скачан.');
   }
 
+  const DRIVE_TRAINING_FOLDER_URL = 'https://drive.google.com/drive/folders/1N4OtsFhzYif-psfDD9SW-vCbdkGKeanR';
+  let trainingDbPromise = null;
+  let trainingMediaRec = null;
+  let linkedTrainingDirHandle = null;
+
+  function openTrainingDb() {
+    if (trainingDbPromise) return trainingDbPromise;
+    trainingDbPromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+      const req = indexedDB.open('StageSyncTrainingDB', 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('audio_chunks')) db.createObjectStore('audio_chunks', { keyPath: 'id', autoIncrement: true });
+        if (!db.objectStoreNames.contains('telemetry')) db.createObjectStore('telemetry', { keyPath: 'id', autoIncrement: true });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return trainingDbPromise;
+  }
+
+  async function saveTrainingAudioChunk(blob, mime) {
+    if (!blob || blob.size < 512) return;
+    const ts = Date.now();
+    const rec = { ts, room: state.code, mime: mime || blob.type || 'audio/webm', size: blob.size, blob };
+    try {
+      const db = await openTrainingDb();
+      await new Promise((res, rej) => {
+        const tx = db.transaction('audio_chunks', 'readwrite');
+        tx.objectStore('audio_chunks').add(rec);
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch {}
+    if (linkedTrainingDirHandle) {
+      try {
+        const ext = (rec.mime || '').includes('mp4') ? 'm4a' : 'webm';
+        const fh = await linkedTrainingDirHandle.getFileHandle(`stagesync_${state.code}_${ts}.${ext}`, { create: true });
+        const wr = await fh.createWritable();
+        await wr.write(blob);
+        await wr.close();
+      } catch {}
+    }
+    refreshTrainingStatsBadge();
+  }
+
+  async function recordTrainingTelemetry(extra = {}) {
+    if (cfg.recordTrainingData === false) return;
+    const curLine = getCurrentLine();
+    const entry = {
+      ts: Date.now(),
+      room: state.code,
+      lineId: extra.lineId != null ? extra.lineId : state.currentLineId,
+      expectedText: curLine ? curLine.text : '',
+      heardInterim: liveInterim || '',
+      heardFinal: lastRecognizedPhrase || '',
+      vadClass: vadAudioClass,
+      dbfs: currentDbVal,
+      liveWps: Number(liveWordsPerSec.toFixed(2)),
+      ...extra
+    };
+    try {
+      const db = await openTrainingDb();
+      await new Promise((res) => {
+        const tx = db.transaction('telemetry', 'readwrite');
+        tx.objectStore('telemetry').add(entry);
+        tx.oncomplete = res;
+        tx.onerror = res;
+      });
+    } catch {}
+    if (linkedTrainingDirHandle && (extra.aiDecision || extra.manualCorrection)) {
+      try {
+        const fh = await linkedTrainingDirHandle.getFileHandle(`stagesync_telemetry_${state.code}.jsonl`, { create: true });
+        const file = await fh.getFile();
+        const wr = await fh.createWritable({ keepExistingData: true });
+        await wr.seek(file.size);
+        await wr.write(JSON.stringify(entry) + '\n');
+        await wr.close();
+      } catch {}
+    }
+  }
+
+  function startTrainingRecorder(stream) {
+    stopTrainingRecorder();
+    if (cfg.recordTrainingData === false || !stream || typeof MediaRecorder === 'undefined') return;
+    const mimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    const mimeType = mimes.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    try {
+      trainingMediaRec = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+      trainingMediaRec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 512) saveTrainingAudioChunk(ev.data, trainingMediaRec ? trainingMediaRec.mimeType : mimeType);
+      };
+      trainingMediaRec.start(60000);
+    } catch { trainingMediaRec = null; }
+  }
+
+  function stopTrainingRecorder() {
+    if (trainingMediaRec) {
+      try { if (trainingMediaRec.state !== 'inactive') trainingMediaRec.stop(); } catch {}
+      trainingMediaRec = null;
+    }
+  }
+
+  async function refreshTrainingStatsBadge() {
+    const badge = el('trainingStatsBadge');
+    if (!badge) return;
+    try {
+      const db = await openTrainingDb();
+      const chunks = await new Promise((res) => {
+        const tx = db.transaction('audio_chunks', 'readonly');
+        const req = tx.objectStore('audio_chunks').getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => res([]);
+      });
+      const bytes = chunks.reduce((s, c) => s + (c.size || 0), 0);
+      badge.textContent = `Сегментов: ${chunks.length} · ${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+    } catch {}
+  }
+
   function learnContextFromLogs() {
     const corrections = showLogEvents.filter((e) => e.meta && e.meta.isAiCorrection && e.meta.heard && e.meta.targetLineId !== undefined);
     if (!corrections.length) {
@@ -10539,9 +11028,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function renderAnalyticsModal() {
     const aiAdv = showLogEvents.filter((e) => e.type === 'AI_ADVANCE');
-    const manJmp = showLogEvents.filter((e) => e.type === 'MANUAL_JUMP');
+    const manJmp = showLogEvents.filter((e) => e.type === 'MANUAL_JUMP' && e.meta && e.meta.whileListeningAndAuto && !e.meta.isHeader);
     const corrs = showLogEvents.filter((e) => e.meta && e.meta.isAiCorrection);
-    const acks = showLogEvents.filter((e) => e.type === 'CUE_ACK' && typeof e.meta?.reactionMs === 'number');
+    const acks = showLogEvents.filter((e) => (e.type === 'CUE_ACK' || e.type === 'CUE_STANDBY_READY') && typeof e.meta?.reactionMs === 'number');
     const clips = showLogEvents.filter((e) => e.type === 'CLIP').length;
     const improvs = showLogEvents.filter((e) => e.type === 'IMPROV_HOLD').length;
 
@@ -10553,7 +11042,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('kpiAiAcc')) el('kpiAiAcc').textContent = acc !== null ? `${acc}%` : '—';
     if (el('kpiAutonomy')) el('kpiAutonomy').textContent = autoPct !== null ? `${autoPct}%` : '—';
     if (el('kpiCrewReact')) el('kpiCrewReact').textContent = avgReact !== null ? `${avgReact}с` : '—';
-    if (el('kpiHallStats')) el('kpiHallStats').textContent = `${Math.round(ambientFloorPct)}% / ${improvs}${clips ? ` · ${clips}!` : ''}`;
+    if (el('kpiHallStats')) el('kpiHallStats').textContent = `${Math.round(ambientFloorPct)}% / ${improvs} / ${clips}`;
+    if (el('trainingRecToggle')) el('trainingRecToggle').checked = cfg.recordTrainingData !== false;
+    refreshTrainingStatsBadge();
 
     const issuesBox = el('analyticsIssuesBox');
     if (issuesBox) {
@@ -10608,6 +11099,83 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     flushShowLog();
     renderAnalyticsModal();
   };
+  if (el('trainingRecToggle')) {
+    el('trainingRecToggle').onchange = () => {
+      cfg.recordTrainingData = el('trainingRecToggle').checked;
+      saveCfg();
+      if (!cfg.recordTrainingData) stopTrainingRecorder();
+      else if (isListening) startTrainingRecorder(processedStream || micStream);
+    };
+  }
+  if (el('linkTrainingDirBtn')) {
+    el('linkTrainingDirBtn').onclick = async () => {
+      if (!window.showDirectoryPicker) {
+        toast('Выбор папки поддерживается в Chrome / Edge на ПК. На телефоне используйте «Скачать датасет».', 4500);
+        return;
+      }
+      try {
+        linkedTrainingDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        if (el('trainingDirStatusHint')) el('trainingDirStatusHint').textContent = `✓ Папка «${linkedTrainingDirHandle.name}» привязана — аудио и лог сохраняются автоматически.`;
+        toast(`Папка «${linkedTrainingDirHandle.name}» привязана!`, 3200);
+      } catch {}
+    };
+  }
+  if (el('openDriveTrainingBtn')) {
+    el('openDriveTrainingBtn').onclick = () => window.open(DRIVE_TRAINING_FOLDER_URL, '_blank', 'noopener');
+  }
+  if (el('downloadTrainingDatasetBtn')) {
+    el('downloadTrainingDatasetBtn').onclick = async () => {
+      try {
+        const db = await openTrainingDb();
+        const tele = await new Promise((res) => {
+          const tx = db.transaction('telemetry', 'readonly');
+          const req = tx.objectStore('telemetry').getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        });
+        const chunks = await new Promise((res) => {
+          const tx = db.transaction('audio_chunks', 'readonly');
+          const req = tx.objectStore('audio_chunks').getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        });
+        const jsonl = tele.map((r) => JSON.stringify(r)).join('\n');
+        const tBlob = new Blob([jsonl || '{}'], { type: 'application/x-ndjson' });
+        const tUrl = URL.createObjectURL(tBlob);
+        const a = document.createElement('a');
+        a.href = tUrl;
+        a.download = `stagesync_telemetry_${state.code}.jsonl`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(tUrl), 1000);
+        chunks.slice(-5).forEach((ch, idx) => {
+          if (!ch.blob) return;
+          const u = URL.createObjectURL(ch.blob);
+          const link = document.createElement('a');
+          link.href = u;
+          link.download = `stagesync_audio_${state.code}_${idx + 1}.webm`;
+          setTimeout(() => { link.click(); setTimeout(() => URL.revokeObjectURL(u), 1500); }, idx * 250);
+        });
+        toast(`Экспортировано: ${tele.length} строк телеметрии и ${Math.min(5, chunks.length)} аудио-сегментов.`, 4000);
+      } catch (e) { toast('Ошибка экспорта датасета: ' + e.message); }
+    };
+  }
+  if (el('clearTrainingDataBtn')) {
+    el('clearTrainingDataBtn').onclick = async () => {
+      if (!confirm('Удалить локально накопленные аудиозаписи и телеметрию для обучения?')) return;
+      try {
+        const db = await openTrainingDb();
+        await new Promise((res) => {
+          const tx = db.transaction(['audio_chunks', 'telemetry'], 'readwrite');
+          tx.objectStore('audio_chunks').clear();
+          tx.objectStore('telemetry').clear();
+          tx.oncomplete = res;
+          tx.onerror = res;
+        });
+        refreshTrainingStatsBadge();
+        toast('Локальный датасет очищен.');
+      } catch {}
+    };
+  }
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
