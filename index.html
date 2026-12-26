@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v8.0 — Live Concert Console</title>
+  <title>StageSync Pro v9.0 — Live Concert Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -74,6 +74,7 @@
       color: var(--text);
       font-family: var(--font);
       min-height: 100vh;
+      width: 100%; max-width: 100vw;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
@@ -100,8 +101,9 @@
       display: flex;
       flex-direction: column;
       height: 100dvh;
-      max-width: none;
+      max-width: 100vw;
       width: 100%;
+      overflow-x: hidden;
     }
 
     body.solo-mode .team-only { display: none !important; }
@@ -115,13 +117,14 @@
     /* ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48px + safe-area) */
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; padding: calc(5px + var(--safe-top)) 12px 5px;
+      gap: 8px; padding: calc(5px + var(--safe-top)) 10px 5px;
       min-height: calc(48px + var(--safe-top));
+      width: 100%; min-width: 0; overflow: hidden;
       background: var(--surface-0);
       border-bottom: 1px solid var(--border);
       flex-wrap: nowrap; z-index: 40;
     }
-    .brand-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-group { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
     .logo {
       width: 28px; height: 28px; border-radius: 7px;
       background: var(--surface-2); border: 1px solid var(--border-strong);
@@ -251,19 +254,21 @@
     /* ПОЛОСА 2 — ЗАКРЕПЛЁННЫЙ CUE-HUD (ВКЛЮЧИТЬ СЕЙЧАС / ПРИГОТОВИТЬСЯ) */
     .live-cue-strip {
       display: flex; flex-direction: column;
+      width: 100%; min-width: 0; overflow: hidden;
       background: var(--bg); border-bottom: 1px solid var(--border);
     }
     .cue-hud {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 10px;
-      padding: 8px 12px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      padding: 6px 10px;
+      width: 100%;
     }
     .cue-card {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 12px; border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; border-radius: var(--r-md);
       background: var(--surface-1); border: 1px solid var(--border);
-      min-height: 52px; min-width: 0;
+      min-height: 44px; min-width: 0; max-width: 100%; overflow: hidden;
     }
     .cue-card.now {
       background: var(--cue-now-bg);
@@ -280,14 +285,16 @@
       border-color: var(--border);
       border-left: 4px solid var(--surface-3);
     }
-    .cue-card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .cue-card-body { min-width: 0; max-width: 100%; flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
     .cue-kicker {
       font-family: var(--mono); font-size: 10.5px; font-weight: 700;
       letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .cue-card.now .cue-kicker { color: var(--green); }
     .cue-card.next .cue-kicker { color: var(--amber); }
-    .cue-card-list { display: flex; flex-direction: column; gap: 3px; }
+    .cue-card-list { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; }
+    .cue-card-list > div { min-width: 0; max-width: 100%; }
     .cue-card-item {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3;
@@ -403,7 +410,7 @@
     }
     .seg-btn.active { background: var(--blue); color: #fff; }
 
-    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; flex-shrink: 0; }
     .mobile-menu-btn { display: none; }
     .mobile-menu-drawer {
       display: none; padding: 10px 14px; gap: 8px; flex-wrap: wrap;
@@ -4341,7 +4348,8 @@
     autoAdaptHall: true,
     contextAliases: {},
     vadThreshold: 45,
-    cooldownSec: 8,
+    cooldownSec: 2,
+    v9SpeechMigrated: true,
     recoverSec: 45,
     autoThreshold: 0.72,
     tgAlerts: true,
@@ -4385,6 +4393,11 @@
       if (!parsed.v4SilentMigrated) {
         res.silentMode = true;
         res.v4SilentMigrated = true;
+        safeLsSet(LS_CFG_KEY, JSON.stringify(res));
+      }
+      if (!parsed.v9SpeechMigrated) {
+        res.v9SpeechMigrated = true;
+        if (Number(res.cooldownSec) >= 6) res.cooldownSec = 2;
         safeLsSet(LS_CFG_KEY, JSON.stringify(res));
       }
       return res;
@@ -4666,6 +4679,10 @@
   let showLogEvents = [];
   let logPersistTimerId = null;
   let lastAiAdvanceMeta = null;
+  let lastManualPrevLineId = null;
+  let lastSrResultTs = 0;
+  let voiceWithoutSrSince = 0;
+  let lastSrWatchdogRestartTs = 0;
   let lastImprovLogTs = 0;
   let lastClipLogTs = 0;
   const cueGoTimestamps = new Map();
@@ -6277,6 +6294,8 @@
 
     const changed = state.currentLineId !== lineId;
     const prevIdx = getLineIndexById(state.currentLineId);
+    const prevLineObj = state.script[prevIdx];
+    if (isManual && changed) lastManualPrevLineId = state.currentLineId;
     state.currentLineId = lineId;
     state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
     state.activeSuggestion = null;
@@ -6314,8 +6333,13 @@
     if (isManual) {
       finalTranscriptBuffer = [];
       liveInterim = '';
-      state.aiCooldownUntil = Date.now() + (Number(cfg.cooldownSec) || 8) * 1000;
+      state.aiCooldownUntil = Date.now() + (Number(cfg.cooldownSec) || 2) * 1000;
       if (state.controlMode === 'PAUSED') state.controlMode = 'MANUAL_LOCK';
+    }
+    if (changed && prevLineObj && prevLineObj.blockType === 'MUSIC' && state.script[idx] && state.script[idx].blockType !== 'MUSIC') {
+      if (isListening && cfg.recognitionEngine !== 'DIRECT_WHISPER') {
+        restartSpeechRecognitionFresh('post_music');
+      }
     }
 
     renderAll();
@@ -6993,6 +7017,20 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         ? 'VAD: рация'
         : isVoice ? 'VAD: РЕЧЬ' : (isLoud ? 'VAD: шум/муз.' : `VAD: фон ${Math.round(ambientFloorPct)}%`);
 
+      // Watchdog против «замершего» Chrome SpeechRecognition: если VAD слышит речь 3.5с+, а SR молчит >4.5с
+      if (cfg.recognitionEngine !== 'DIRECT_WHISPER' && !isPlayingWalkie) {
+        if (isVoice && now - lastSrResultTs > 4500) {
+          if (!voiceWithoutSrSince) voiceWithoutSrSince = now;
+          else if (now - voiceWithoutSrSince >= 3500 && now - lastSrWatchdogRestartTs > 6000) {
+            lastSrWatchdogRestartTs = now;
+            voiceWithoutSrSince = 0;
+            restartSpeechRecognitionFresh('zombie_vad_voice');
+          }
+        } else if (!isVoice && now - lastSrResultTs <= 4500) {
+          voiceWithoutSrSince = 0;
+        }
+      }
+
       if (cfg.recognitionEngine === 'DIRECT_WHISPER' && cfg.workerUrl && !directBusy && !isPlayingWalkie) {
         if (workletReady && workletNode) handleWorkletWhisperVad(isVoice, now);
         else if (processedStream) handleDirectWhisperVad(isVoice, now);
@@ -7117,6 +7155,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return cfg.contextAliases[state.code] || {};
   }
 
+  function restartSpeechRecognitionFresh(reason = 'watchdog') {
+    if (!isListening || isIntercomDictating || cfg.recognitionEngine === 'DIRECT_WHISPER') return;
+    const oldRec = recognition;
+    recognition = null;
+    if (oldRec) {
+      try { oldRec.onresult = null; oldRec.onerror = null; oldRec.onend = null; oldRec.abort(); } catch {}
+    }
+    logShowEvent('SR_WATCHDOG_RESTART', `Авто-перезапуск STT (${reason})`);
+    if (el('heardPill')) el('heardPill').textContent = '🔄 Перезапуск распознавания…';
+    setTimeout(() => {
+      if (isListening && !isIntercomDictating && cfg.recognitionEngine !== 'DIRECT_WHISPER') {
+        startSpeechRecognition();
+      }
+    }, 150);
+  }
+
   function startSpeechRecognition() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -7136,6 +7190,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     recognition.onresult = (event) => {
       if (isPlayingWalkie || isIntercomDictating) return;
       srFailCount = 0;
+      lastSrResultTs = Date.now();
+      voiceWithoutSrSince = 0;
       const altTexts = ['', '', ''];
       let isFinal = false;
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -7404,7 +7460,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function evaluateLocalMatch(latestPhrase, isFinal, altIdx = 0) {
     if (isIntercomDictating) return;
     const now = Date.now();
-    if (state.controlMode === 'PAUSED' || now < state.aiCooldownUntil) return;
+    if (state.controlMode === 'PAUSED') return;
+    const inCooldown = now < state.aiCooldownUntil;
     if (cfg.appMode === 'TEAM' && state.listenerId && state.listenerId !== CLIENT_ID) return;
 
     const curIdx = getLineIndexById(state.currentLineId);
@@ -7484,23 +7541,38 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
 
     if (best.score >= 0.48) lastMatchedTs = now;
-    if (lastVadIsMusic) return;
+
+    // Во время короткого cooldown не откатываем назад, но разрешаем уверенный шаг вперёд
+    if (inCooldown && (best.idx <= curIdx || best.id === lastManualPrevLineId || best.score < 0.58 || best.hits < 2)) {
+      return;
+    }
 
     const threshOffset = ((Number(cfg.autoThreshold) || 0.72) - 0.72);
-    const strictAdd = (cfg.strictHallMode ? 0.06 : 0) + threshOffset * 0.6;
+    const musicPenalty = lastVadIsMusic ? 0.07 : 0;
+    const strictAdd = (cfg.strictHallMode ? 0.06 : 0) + threshOffset * 0.6 + musicPenalty;
     const dist = best.idx - curIdx;
+    // Считаем «эффективную» дистанцию: немые ремарки и заголовки между curIdx и best.idx не штрафуются
+    let effectiveDist = dist;
+    if (dist > 1) {
+      let spokenBetween = 0;
+      for (let k = curIdx + 1; k < best.idx; k++) {
+        const mid = state.script[k];
+        if (mid && !state.skippedLines.includes(mid.id) && !isSilentMetaLine(mid)) spokenBetween++;
+      }
+      effectiveDist = spokenBetween + 1;
+    }
     let isQualified = false;
-    if (dist === 1) {
-      const handoffOk = activeLineCompletionRatio >= 0.78 && best.hits >= 1 && best.score >= 0.44;
-      isQualified = handoffOk || (best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= 2 || (best.hits === 1 && best.score >= 0.72)));
-    } else if (dist >= 2 && dist <= 6) {
+    if (effectiveDist === 1) {
+      const handoffOk = activeLineCompletionRatio >= 0.78 && best.hits >= 1 && best.score >= 0.44 + musicPenalty;
+      isQualified = handoffOk || (best.score >= Math.max(0.44, 0.48 + strictAdd) && (best.hits >= (lastVadIsMusic ? 2 : 2) || (!lastVadIsMusic && best.hits === 1 && best.score >= 0.72)));
+    } else if (effectiveDist >= 2 && effectiveDist <= 6) {
       isQualified = (best.score >= Math.max(0.48, 0.54 + strictAdd) && best.hits >= 2) ||
                     (best.score >= Math.max(0.46, 0.50 + strictAdd) && best.hits >= 3);
-    } else if (dist >= 7) {
+    } else if (effectiveDist >= 7) {
       isQualified = isFinal && ((best.score >= Math.max(0.58, 0.66 + strictAdd) && best.hits >= 3) ||
                     (best.score >= 0.74 && best.hits >= 2));
     } else if (dist < 0 && dist >= -3 && !cfg.forwardOnlyAi) {
-      isQualified = best.score >= Math.max(0.62, 0.74 + threshOffset * 0.6) && best.hits >= 3;
+      isQualified = best.score >= Math.max(0.62, 0.74 + threshOffset * 0.6 + musicPenalty) && best.hits >= 3;
     }
 
     if (best.id !== state.currentLineId && isQualified) {
@@ -7595,7 +7667,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function applyAiDecision(lineId, confidence, reason, altIdx = 0, heard = '') {
-    if (state.controlMode !== 'AI_AUTO' || Date.now() < state.aiCooldownUntil || lineId === state.currentLineId) return;
+    if (state.controlMode !== 'AI_AUTO' || lineId === state.currentLineId) return;
+    if (Date.now() < state.aiCooldownUntil && lineId === lastManualPrevLineId) return;
     const fromId = state.currentLineId;
     // Оставляем только свежие 2 сек буфера, чтобы исключить пинг-понг назад
     const cutTs = Date.now() - 2000;
@@ -8543,12 +8616,24 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     };
 
     const startIdx = Math.max(0, activeLineReadWordIdx);
-    const maxLookahead = Math.min(spans.length - 1, startIdx + 4);
+    const maxLookahead = Math.min(spans.length - 1, startIdx + 5);
     let nextCursor = activeLineReadWordIdx;
     for (let i = startIdx; i <= maxLookahead; i++) {
       const norm = normalizeText(spans[i].textContent);
       if (matchWord(norm) && i >= nextCursor) {
         nextCursor = i;
+      }
+    }
+    // Если впереди длинный блок (Q108/Q049) и +5 слов не совпали — ищем пару подряд совпавших слов в окне +6..+24
+    if (nextCursor === activeLineReadWordIdx && spans.length > startIdx + 6) {
+      const recEnd = Math.min(spans.length - 2, startIdx + 24);
+      for (let i = startIdx + 6; i <= recEnd; i++) {
+        const w1 = normalizeText(spans[i].textContent);
+        const w2 = normalizeText(spans[i + 1].textContent);
+        if (w1.length >= 3 && w2.length >= 3 && matchWord(w1) && matchWord(w2)) {
+          nextCursor = i + 1;
+          break;
+        }
       }
     }
 
@@ -8561,6 +8646,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
       const fillEl = activeCard.querySelector('.line-read-fill');
       if (fillEl) fillEl.style.width = `${Math.round(activeLineCompletionRatio * 100)}%`;
+
+      // Плавная подкрутка внутри очень длинной карточки (например, 13 загадок / песня)
+      const container = el('scriptContainer');
+      const curSpan = spans[activeLineReadWordIdx];
+      if (container && curSpan && activeCard.offsetHeight > container.clientHeight * 0.65 && autoScroll && Date.now() >= userBrowseUntil) {
+        const sRect = curSpan.getBoundingClientRect();
+        const cRect = container.getBoundingClientRect();
+        if (sRect.bottom > cRect.bottom - 70 || sRect.top < cRect.top + 36) {
+          const targetTop = Math.max(0, container.scrollTop + (sRect.top - cRect.top) - container.clientHeight * 0.36);
+          animateTeleprompterScroll(container, targetTop, 320);
+        }
+      }
     }
   }
 
@@ -8672,6 +8769,27 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return Math.max(2, sec);
   }
 
+  function findSpokenTriggerForLine(lineIdx) {
+    const cur = state.script[lineIdx];
+    const extractTail = (txt) => {
+      const clean = String(txt || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return '';
+      if (clean.length <= 58) return clean;
+      return '…' + clean.slice(-56).trim();
+    };
+    if (cur && cur.speaker && !cur.isHeader && !isSilentMetaLine(cur) && cur.text) {
+      return { sameLine: true, speaker: cur.speaker, phrase: String(cur.text).replace(/\s+/g, ' ').trim().slice(0, 56) };
+    }
+    for (let j = lineIdx - 1; j >= Math.max(0, lineIdx - 6); j--) {
+      const l = state.script[j];
+      if (!l || state.skippedLines.includes(l.id)) continue;
+      if (l.speaker && !l.isHeader && !isSilentMetaLine(l) && l.text) {
+        return { sameLine: false, speaker: l.speaker, phrase: extractTail(l.text) };
+      }
+    }
+    return null;
+  }
+
   function renderCueHud() {
     const nowCard = el('cueHudNow');
     const nowKicker = el('cueHudNowKicker');
@@ -8685,7 +8803,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const curLine = state.script[curIdx];
     const matchDept = (c) => deptFilter === 'ALL' || c.dept === deptFilter;
 
-    // 1. ВКЛЮЧИТЬ СЕЙЧАС (текущая строка + пропущенные ремарочные GO-метки)
+    // 1. ВКЛЮЧИТЬ СЕЙЧАС (макс. 2 строки + бейдж +N при большем числе)
     const nowCues = [];
     surfacedMissedCues.filter((c) => matchDept(c) && !state.ackedCues.includes(c.id)).forEach((c) => {
       nowCues.push({ ...c, missed: true });
@@ -8699,8 +8817,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     nowList.innerHTML = '';
     if (nowCues.length) {
       nowCard.className = 'cue-card now';
-      nowKicker.textContent = `● ВКЛЮЧИТЬ СЕЙЧАС · Q${String(state.currentLineId).padStart(3, '0')}`;
-      nowCues.slice(0, 3).forEach((c) => {
+      const extraNow = nowCues.length > 2 ? ` (+${nowCues.length - 2})` : '';
+      nowKicker.textContent = `● ВКЛЮЧИТЬ СЕЙЧАС · Q${String(state.currentLineId).padStart(3, '0')}${extraNow}`;
+      nowCues.slice(0, 2).forEach((c) => {
         const dKey = safeDept(c.dept);
         const row = document.createElement('div');
         row.className = 'cue-card-item';
@@ -8719,61 +8838,64 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       nowList.appendChild(idle);
     }
 
-    // 2. ЗАБЛАГОВРЕМЕННОЕ ПРЕДУПРЕЖДЕНИЕ (до 15 строк вперёд, до 3 разных цехов при ALL)
+    // 2. ЗАБЛАГОВРЕМЕННОЕ ПРЕДУПРЕЖДЕНИЕ (макс. 2 строки + единая фраза-триггер снизу)
     const upcomingItems = [];
     const seenDepts = new Set();
+    let totalUpcoming = 0;
     let firstSteps = 0;
     let firstLineIdx = -1;
-    let firstLineId = 0;
     for (let k = curIdx + 1, steps = 0; k < state.script.length && steps < 15; k++) {
       const cand = state.script[k];
       if (!cand || state.skippedLines.includes(cand.id)) continue;
       steps++;
       const matched = (cand.cues || []).filter(matchDept);
+      totalUpcoming += matched.length;
       for (const cue of matched) {
         if (deptFilter === 'ALL' && seenDepts.has(cue.dept)) continue;
         seenDepts.add(cue.dept);
         if (!upcomingItems.length) {
           firstSteps = steps;
           firstLineIdx = k;
-          firstLineId = cand.id;
         }
-        upcomingItems.push({ cue, line: cand, lineIdx: k, steps });
-        if (upcomingItems.length >= (deptFilter === 'ALL' ? 3 : 2)) break;
+        if (upcomingItems.length < 2) {
+          upcomingItems.push({ cue, line: cand, lineIdx: k, steps });
+        }
       }
-      if (upcomingItems.length >= (deptFilter === 'ALL' ? 3 : 2)) break;
     }
 
     nextList.innerHTML = '';
     if (upcomingItems.length) {
       const etaSec = estimateLeadSeconds(curIdx, firstLineIdx);
       const stInfo = getStageForIndex(firstLineIdx);
-      const stageShort = stInfo.headerLine ? String(stInfo.headerLine.text || '').split('\n')[0].slice(0, 26) : '';
+      const stageShort = stInfo.headerLine ? String(stInfo.headerLine.text || '').split('\n')[0].slice(0, 24) : '';
       const isImminent = firstSteps <= 3 || etaSec <= 18;
+      const extraNext = totalUpcoming > upcomingItems.length ? ` (+${totalUpcoming - upcomingItems.length})` : '';
       nextCard.className = isImminent ? 'cue-card next' : 'cue-card empty';
       nextKicker.innerHTML = isImminent
-        ? `<span class="cue-dot-amber"></span>ПРИГОТОВИТЬСЯ · ~${etaSec}с${stageShort ? ' · ' + escapeHtml(stageShort) : ''}`
-        : `СКОРО · ~${etaSec}с (${firstSteps} стр.)${stageShort ? ' · ' + escapeHtml(stageShort) : ''}`;
-      if (!isImminent) nextKicker.style.color = 'var(--text-dim)';
-      else nextKicker.style.color = '';
+        ? `<span class="cue-dot-amber"></span>ПРИГОТОВИТЬСЯ · ~${etaSec}с${stageShort ? ' · ' + escapeHtml(stageShort) : ''}${extraNext}`
+        : `СКОРО · ~${etaSec}с (${firstSteps} стр.)${stageShort ? ' · ' + escapeHtml(stageShort) : ''}${extraNext}`;
+      nextKicker.style.color = isImminent ? '' : 'var(--text-dim)';
 
-      upcomingItems.forEach(({ cue, line, lineIdx, steps }) => {
+      upcomingItems.forEach(({ cue, line, steps }) => {
         const dKey = safeDept(cue.dept);
         const ready = state.standbyReady.includes(cue.id);
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;flex-direction:column;';
-        const triggerSrc = line.text && !isSilentMetaLine(line) ? line.text : (state.script[Math.max(0, lineIdx - 1)]?.text || '');
-        const triggerSnippet = String(triggerSrc || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+        row.className = 'cue-card-item';
         row.innerHTML = `
-          <div class="cue-card-item">
-            <span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(cue.text)}${steps > firstSteps ? ` <span style="color:var(--text-muted);font-size:11px;">(Q${String(line.id).padStart(3, '0')})</span>` : ''}</span>
-            <button type="button" class="${ready ? 'success' : ''}">${ready ? '✓ Готов' : 'Готов'}</button>
-          </div>
-          ${triggerSnippet ? `<div class="cue-trigger-hint">Включать на словах: «${escapeHtml(triggerSnippet)}${triggerSrc.length > 48 ? '…' : ''}»</div>` : ''}
+          <span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(cue.text)}${steps > firstSteps ? ` <span style="color:var(--text-muted);font-size:11px;">(Q${String(line.id).padStart(3, '0')})</span>` : ''}</span>
+          <button type="button" class="${ready ? 'success' : ''}">${ready ? '✓ Готов' : 'Готов'}</button>
         `;
         row.querySelector('button').onclick = () => toggleCueFlag('STANDBY', cue.id);
         nextList.appendChild(row);
       });
+
+      const trig = findSpokenTriggerForLine(firstLineIdx);
+      if (trig && trig.phrase) {
+        const hintDiv = document.createElement('div');
+        hintDiv.className = 'cue-trigger-hint';
+        hintDiv.textContent = `${trig.sameLine ? 'На словах' : 'После слов'} ${trig.speaker}: «${trig.phrase}»`;
+        nextList.appendChild(hintDiv);
+      }
     } else {
       nextCard.className = 'cue-card empty';
       nextKicker.style.color = '';
@@ -9692,7 +9814,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const totalMin = Math.floor(totalMs / 60000);
     const totalSec = Math.floor((totalMs % 60000) / 1000);
     const lines = [
-      `StageSync Pro v8.0 — Отчёт мероприятия`,
+      `StageSync Pro v9.0 — Отчёт мероприятия`,
       `Мероприятие: ${state.title} (комната ${state.code})`,
       `Дата формирования: ${new Date().toLocaleString('ru-RU')}`,
       `Длительность по таймеру шоу: ${String(totalMin).padStart(2, '0')}:${String(totalSec).padStart(2, '0')}`,
@@ -9724,7 +9846,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
   function downloadJsonLog() {
     const payload = {
-      app: 'StageSync Pro v8.0',
+      app: 'StageSync Pro v9.0',
       room: state.code,
       title: state.title,
       exportedAt: new Date().toISOString(),
@@ -10011,11 +10133,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const activeEl = container.querySelector('.line-card.active');
       const btn = el('jumpBackActiveBtn');
       if (!activeEl || !btn) return;
-      const top = activeEl.offsetTop;
-      const bottom = top + activeEl.offsetHeight;
-      const viewTop = container.scrollTop;
-      const viewBottom = viewTop + container.clientHeight;
-      const outOfView = bottom < viewTop + 20 || top > viewBottom - 20;
+      const aRect = activeEl.getBoundingClientRect();
+      const cRect = container.getBoundingClientRect();
+      const outOfView = aRect.bottom < cRect.top + 20 || aRect.top > cRect.bottom - 20;
       btn.classList.toggle('visible', outOfView);
     });
   }, { passive: true });
