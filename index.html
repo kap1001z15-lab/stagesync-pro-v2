@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v12.0 — Full Concert Intelligence & Protected Studio</title>
+  <title>StageSync Pro v13.0 — Studio Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -1196,8 +1196,25 @@
   <symbol id="ic-chevron-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
   <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
   <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="ic-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+  <symbol id="ic-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></symbol>
+  <symbol id="ic-bell-off" viewBox="0 0 24 24"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
+  <symbol id="ic-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="ic-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="ic-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
 </svg>
 <div class="app-shell">
+  <div id="appUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:rgba(47,208,142,0.14);border-bottom:1px solid rgba(47,208,142,0.45);font-size:12.5px;color:#d1fae5;z-index:60;">
+    <span id="appUpdateText">Доступно обновление StageSync Pro</span>
+    <span style="display:flex;gap:6px;flex-shrink:0;">
+      <button type="button" class="primary" id="appUpdateNowBtn" style="min-height:28px;padding:3px 10px;font-size:12px;">Обновить сейчас</button>
+      <button type="button" id="appUpdateLaterBtn" style="min-height:28px;padding:3px 8px;font-size:12px;">Позже</button>
+    </span>
+  </div>
   <!-- ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48-50px) -->
   <header class="topbar">
     <div class="brand-group">
@@ -1229,6 +1246,7 @@
     </div>
 
     <div class="topbar-actions">
+      <button type="button" class="desktop-secondary" id="quickStartBtn" title="Быстрый старт и настройка перед концертом"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
       <button id="listenBtn" class="listen-hw-btn">
         <span class="listen-led"></span>
         <span><svg class="ic"><use href="#ic-mic"/></svg> <span class="listen-label">Слушать</span></span>
@@ -1248,8 +1266,9 @@
       <span class="progress-pill" id="mobileEtaInline">Финал ~ —</span>
       <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
     </div>
-    <button class="tools-row-btn" id="scriptBtn">📄 Сценарий (загрузить / править)</button>
-    <button class="tools-row-btn team-only" id="shareToolsBtn">🔗 Команда и QR-код</button>
+    <button class="tools-row-btn" id="quickStartToolsBtn"><svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт шоу (60 сек)</button>
+    <button class="tools-row-btn" id="scriptBtn"><svg class="ic"><use href="#ic-doc"/></svg> Сценарий (загрузить / править)</button>
+    <button class="tools-row-btn team-only" id="shareToolsBtn"><svg class="ic"><use href="#ic-qr"/></svg> Команда и QR-код</button>
     <div class="tools-font-row">
       <span>Размер текста</span>
       <div class="font-scale-group" title="Размер шрифта сценария">
@@ -1259,18 +1278,18 @@
       </div>
     </div>
     <div class="tools-grid-2">
-      <button id="silentToggleBtn" title="Тихий режим без звуковых сигналов">🔕 Тихий</button>
-      <button id="unlockAudioBtn" title="Удерживать экран включённым во время шоу">☀️ Экран</button>
+      <button id="silentToggleBtn" title="Тихий режим без звуковых сигналов"><svg class="ic"><use href="#ic-bell-off"/></svg> Тихий</button>
+      <button id="unlockAudioBtn" title="Удерживать экран включённым во время шоу"><svg class="ic"><use href="#ic-sun"/></svg> Экран</button>
     </div>
     <div class="tools-grid-2">
-      <button id="audioRackBtn">🎛 Пульт</button>
-      <button id="layoutToolsBtn">⊞ Колонки</button>
+      <button id="audioRackBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Пульт</button>
+      <button id="layoutToolsBtn"><svg class="ic"><use href="#ic-grid"/></svg> Колонки</button>
     </div>
     <div class="tools-grid-2">
-      <button id="eventsBtn">📁 События</button>
-      <button id="exportReportBtn">📊 Аналитика</button>
+      <button id="eventsBtn"><svg class="ic"><use href="#ic-folder"/></svg> События</button>
+      <button id="exportReportBtn"><svg class="ic"><use href="#ic-chart"/></svg> Аналитика</button>
     </div>
-    <button class="tools-row-btn" id="installPwaBtn">📲 Установить приложение</button>
+    <button class="tools-row-btn" id="installPwaBtn"><svg class="ic"><use href="#ic-download"/></svg> Установить приложение</button>
 
     <details class="tools-more">
       <summary>Дополнительно</summary>
@@ -1393,19 +1412,20 @@
     <section class="panel team-only" id="sidePanel">
       <div class="panel-header">
         <div class="side-tabs">
-          <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;">💬 Рация <span class="tab-badge" id="tabWalkieBadge">0</span></button>
-          <button id="tabCuesBtn" style="font-size:12px;padding:5px 10px;">⚡ Метки</button>
+          <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-radio"/></svg> Рация <span class="tab-badge" id="tabWalkieBadge">0</span></button>
+          <button id="tabCuesBtn" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-zap"/></svg> Метки</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <select id="myRoleSelect" title="Роль устройства (автоматически фильтрует сценарий под цех)" style="font-size:11.5px;padding:4px 8px;">
-            <option value="DIRECTOR">Режиссёр (управление)</option>
-            <option value="SOUND">Звук (просмотр)</option>
-            <option value="LIGHT">Свет (просмотр)</option>
-            <option value="VIDEO">Видео / LED (просмотр)</option>
-            <option value="BACKSTAGE">Закулисье (просмотр)</option>
+            <option value="DIRECTOR">Режиссёр (полные права)</option>
+            <option value="ASSISTANT">Помреж (управление)</option>
+            <option value="SOUND">Звук (свой цех)</option>
+            <option value="LIGHT">Свет (свой цех)</option>
+            <option value="VIDEO">Видео / LED (свой цех)</option>
+            <option value="BACKSTAGE">Закулисье (свой цех)</option>
             <option value="ALL">Наблюдатель</option>
           </select>
-          <button id="overridePermBtn" style="font-size:11px;padding:4px 7px;" title="Разрешить / запретить управление строками с этого устройства">🛡</button>
+          <button id="overridePermBtn" style="font-size:11px;padding:4px 7px;" title="Разрешить / запретить управление строками с этого устройства"><svg class="ic"><use href="#ic-shield"/></svg></button>
         </div>
       </div>
       <div class="feed-scroll" id="sideFeed"></div>
@@ -1499,11 +1519,12 @@
     <div class="field">
       <label>Ваш цех / роль</label>
       <select id="profRole">
-        <option value="DIRECTOR">Режиссёр / Помреж (управление)</option>
-        <option value="SOUND">Звук (просмотр)</option>
-        <option value="LIGHT">Свет (просмотр)</option>
-        <option value="VIDEO">Видео / LED (просмотр)</option>
-        <option value="BACKSTAGE">Закулисье (просмотр)</option>
+        <option value="DIRECTOR">Режиссёр (полные права)</option>
+        <option value="ASSISTANT">Помреж (управление)</option>
+        <option value="SOUND">Звук (свой цех)</option>
+        <option value="LIGHT">Свет (свой цех)</option>
+        <option value="VIDEO">Видео / LED (свой цех)</option>
+        <option value="BACKSTAGE">Закулисье (свой цех)</option>
         <option value="ALL">Наблюдатель (все цеха)</option>
       </select>
     </div>
@@ -1743,7 +1764,13 @@
       Главный пульт (режиссёр) собирает звук со сцены и автоматически прокручивает сценарий на всех подключённых устройствах в реальном времени.
     </div>
     <div class="field" style="margin-bottom:8px;">
-      <label>Подключённые участники (<span id="rosterCountLabel">1</span>)</label>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <label style="margin:0;">Подключённые участники (<span id="rosterCountLabel">1</span>)</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="syncPingSummary" style="font-size:11.5px;color:var(--text-dim);"></span>
+          <button type="button" id="syncPingAllBtn" style="font-size:11.5px;padding:4px 9px;min-height:30px;">📡 Проверить синхронизацию</button>
+        </div>
+      </div>
       <div class="roster-list" id="crewRosterList"></div>
     </div>
     <div class="grid-2">
@@ -1799,10 +1826,11 @@
     <div class="field">
       <label>Ваш цех / группа</label>
       <select id="onbRole">
-        <option value="SOUND">Звук (просмотр)</option>
-        <option value="LIGHT">Свет (просмотр)</option>
-        <option value="VIDEO">Видео / LED (просмотр)</option>
-        <option value="BACKSTAGE">Закулисье (просмотр)</option>
+        <option value="ASSISTANT">Помреж (управление)</option>
+        <option value="SOUND">Звук (свой цех)</option>
+        <option value="LIGHT">Свет (свой цех)</option>
+        <option value="VIDEO">Видео / LED (свой цех)</option>
+        <option value="BACKSTAGE">Закулисье (свой цех)</option>
         <option value="ALL" selected>Наблюдатель (все цеха)</option>
       </select>
     </div>
@@ -2171,8 +2199,11 @@
   <div class="modal modal-sm">
     <h3>👋 Добро пожаловать в StageSync Pro</h3>
     <div class="callout">Выберите, как вы работаете сегодня — настройку можно изменить в любой момент.</div>
-    <button type="button" class="primary" id="welcDirectorBtn" style="width:100%;min-height:48px;margin-bottom:12px;">
+    <button type="button" class="primary" id="welcDirectorBtn" style="width:100%;min-height:48px;margin-bottom:8px;">
       🎬 Вести мероприятие (Режиссёр / Главный пульт)
+    </button>
+    <button type="button" id="welcQuickStartBtn" style="width:100%;min-height:42px;margin-bottom:12px;">
+      ⚡ Быстрый старт (настроить всё за 60 сек)
     </button>
     <div style="border-top:1px solid var(--border);padding-top:12px;">
       <div style="font-size:12.5px;font-weight:700;color:var(--text-dim);margin-bottom:8px;">📱 Или войти в готовую команду:</div>
@@ -2193,14 +2224,66 @@
       <div class="field">
         <label>Ваш цех / группа</label>
         <select id="welcRole">
-          <option value="SOUND">Звук (просмотр)</option>
-          <option value="LIGHT">Свет (просмотр)</option>
-          <option value="VIDEO">Видео / LED (просмотр)</option>
-          <option value="BACKSTAGE">Закулисье (просмотр)</option>
+          <option value="ASSISTANT">Помреж (управление)</option>
+          <option value="SOUND">Звук (свой цех)</option>
+          <option value="LIGHT">Свет (свой цех)</option>
+          <option value="VIDEO">Видео / LED (свой цех)</option>
+          <option value="BACKSTAGE">Закулисье (свой цех)</option>
           <option value="ALL" selected>Наблюдатель (все цеха)</option>
         </select>
       </div>
       <button type="button" id="welcJoinBtn" style="width:100%;min-height:44px;">Войти в команду →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: QUICK DIRECTOR SETUP WIZARD (60s LAUNCH) -->
+<div class="modal-backdrop" id="quickStartModal">
+  <div class="modal">
+    <h3>⚡ Быстрый старт шоу (главный компьютер)</h3>
+    <div class="callout" style="margin-bottom:10px;">
+      Настройте комнату, микрофон/пульт и ИИ-трекер за 1 минуту перед выходом на площадку.
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);">
+        <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">1. КОМНАТА И КОМАНДА</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;" id="qsRoomBadge">Комната: STG101</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;" id="qsCrewCount">Участников в сети: 1</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="qsOpenQrBtn" style="font-size:12px;padding:5px 9px;">QR-код команды</button>
+          <button type="button" id="qsOpenScriptBtn" style="font-size:12px;padding:5px 9px;">Сценарий</button>
+        </div>
+      </div>
+      <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);">
+        <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">2. ИСТОЧНИК ЗВУКА / ПУЛЬТ</div>
+        <div class="field" style="margin-bottom:6px;">
+          <select id="qsProfileSelect" style="font-size:12px;">
+            <option value="HALL_MIC">🎙 Микрофон в зале</option>
+            <option value="MIXER_LINE">🎛 Пульт / Карта захвата</option>
+            <option value="HEADSET">🎧 Гарнитура / Петличка</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <select id="qsDeviceSelect" style="font-size:12px;"><option value="">Системное по умолчанию</option></select>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="qsMicTestBtn" style="font-size:12px;padding:5px 9px;">🎧 Тест звука</button>
+          <button type="button" id="qsCalibBtn" style="font-size:12px;padding:5px 9px;">🎚 Шум (3с)</button>
+        </div>
+      </div>
+    </div>
+    <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">3. ИИ-ТРЕКЕР И АДАПТИВНЫЕ ТАЙМЕРЫ</div>
+      <div class="grid-2">
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsAutoAiToggle" checked style="width:auto;" /> Автопереход ИИ по речи</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsBidirToggle" checked style="width:auto;" /> Умный возврат и перескоки по всему залу</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsSongAutoToggle" checked style="width:auto;" /> Автопереход после окончания песни</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsTrainRecToggle" checked style="width:auto;" /> Запись звука и лога для обучения ИИ</label>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" onclick="closeModal('quickStartModal')">Закрыть</button>
+      <button type="button" class="primary" id="quickStartLaunchBtn" style="min-height:46px;padding:0 22px;font-size:14px;">▶ ЗАПУСТИТЬ ЭФИР</button>
     </div>
   </div>
 </div>
@@ -2272,6 +2355,7 @@
     LIGHT: 'Свет',
     VIDEO: 'Видео / LED',
     BACKSTAGE: 'Закулисье',
+    ASSISTANT: 'Помреж',
     DIRECTOR: 'Режиссёр',
   };
 
@@ -2824,7 +2908,7 @@
 
   function canControlShow() {
     if (cfg.appMode === 'SOLO') return true;
-    if (cfg.role === 'DIRECTOR') return true;
+    if (cfg.role === 'DIRECTOR' || cfg.role === 'ASSISTANT') return true;
     return Boolean(cfg.allowControlOverride);
   }
 
@@ -3520,6 +3604,16 @@
     if (mqttConnected && mqttTopicBase) {
       const mqttCompact = buildCompactRoomPayload(patch, false);
       mqttPublish(`${mqttTopicBase}/state`, mqttCompact, true);
+      mqttPublish(`${mqttTopicBase}/evt`, {
+        type: 'line_go',
+        sender_cid: CLIENT_ID,
+        line_id: state.currentLineId,
+        state_version: state.stateVersion,
+        control_mode: state.controlMode,
+        block_started_at: state.blockStartedAt,
+        live_wps: mqttCompact.live_wps,
+        active_word_ratio: mqttCompact.active_word_ratio,
+      }, false);
       if (includeScript) publishMqttScriptIfNeeded(true);
     }
     if (isPeerConnected) {
@@ -4059,7 +4153,7 @@
         updateConnectionUI('connecting', 'Переподкл…');
         logShowEvent('SYNC_LOST', `Обрыв WSS MQTT (${broker.label})`);
         renderBanners();
-        scheduleRetry(mqttFastDropCount >= 2);
+        scheduleRetry(mqttFastDropCount >= 3);
       };
 
       client.onMessageArrived = async (message) => {
@@ -4162,6 +4256,42 @@
               liveWordsPerSec = Math.max(1.4, Math.min(4.5, data.live_wps));
               if (typeof data.active_word_ratio === 'number') activeLineCompletionRatio = Math.max(0, Math.min(1, data.active_word_ratio));
               renderCueHud();
+            }
+          } else if (data.type === 'line_go') {
+            const ver = Number(data.state_version || 0);
+            if (ver >= state.stateVersion) {
+              const prevId = state.currentLineId;
+              state.currentLineId = Number(data.line_id ?? state.currentLineId);
+              if (data.control_mode) state.controlMode = data.control_mode;
+              state.stateVersion = ver;
+              if (data.block_started_at) state.blockStartedAt = Number(data.block_started_at);
+              if (typeof data.live_wps === 'number') liveWordsPerSec = Math.max(1.4, Math.min(4.5, data.live_wps));
+              if (typeof data.active_word_ratio === 'number' && !isListening) activeLineCompletionRatio = Math.max(0, Math.min(1, data.active_word_ratio));
+              persistLocalSnapshot();
+              renderAll();
+              if (prevId !== state.currentLineId && autoScroll && Date.now() >= userBrowseUntil) scrollToActiveCue(true);
+              checkAndTriggerCues(false);
+            }
+          } else if (data.type === 'sync_ping') {
+            mqttPublish(`${mqttTopicBase}/evt`, {
+              type: 'sync_pong',
+              sender_cid: CLIENT_ID,
+              ping_id: data.ping_id,
+              sent_ts: data.sent_ts,
+              line_id: state.currentLineId,
+              role: cfg.role,
+              name: cfg.userName || 'Участник',
+            }, false);
+          } else if (data.type === 'sync_pong') {
+            const rtt = Math.max(1, Date.now() - Number(data.sent_ts || Date.now()));
+            lastSyncPingResults.set(data.sender_cid, { rtt, lineId: data.line_id, name: data.name, role: data.role, ts: Date.now() });
+            renderCrewRoster();
+            const sumEl = el('syncPingSummary');
+            if (sumEl) {
+              const vals = Array.from(lastSyncPingResults.values());
+              const avg = Math.round(vals.reduce((s, x) => s + x.rtt, 0) / Math.max(1, vals.length));
+              sumEl.textContent = `Ответили ${vals.length} · ср. ${avg}мс ✓`;
+              sumEl.style.color = '#86efac';
             }
           } else if (data.type === 'talking' && data.payload) showTalkingIndicator(data.payload);
           else if (data.type === 'perm_update') applyIncomingPermUpdate(data);
@@ -5904,9 +6034,47 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const allowBackLocal = !cfg.forwardOnlyAi || cfg.smartBidirectional !== false;
     const start = allowBackLocal ? Math.max(0, curIdx - 5) : curIdx;
     const end = Math.min(state.script.length - 1, curIdx + 16);
+    const handoffRatio = Math.max(0.45, Math.min(0.85, (Number(cfg.handoffPct) || 65) / 100));
+
+    // Находим первую реальную озвученную строку (пропуская немые ремарки/заголовки isAction!)
+    let nextSpokenIdx = -1;
+    for (let k = curIdx + 1; k < state.script.length; k++) {
+      const cand = state.script[k];
+      if (!cand || state.skippedLines.includes(cand.id)) continue;
+      if (!isSilentMetaLine(cand)) { nextSpokenIdx = k; break; }
+    }
+    const nextLineObj = nextSpokenIdx >= 0 ? state.script[nextSpokenIdx] : null;
+    const nextOnsetInfo = nextLineObj ? scoreOpeningOnset(latestTokens, nextLineObj) : { onsetHits: 0, bigramHits: 0, highIdfOnset: false };
+
+    // Мгновенный переход на следующую озвученную строку по её началу (без вето от 20с старого буфера!)
+    if (nextLineObj && state.controlMode === 'AI_AUTO' && (!inCooldown || nextOnsetInfo.onsetHits >= 2)) {
+      const instantOnset = nextOnsetInfo.onsetHits >= 2 || nextOnsetInfo.bigramHits >= 1 || (nextOnsetInfo.onsetHits === 1 && nextOnsetInfo.highIdfOnset && activeLineCompletionRatio >= 0.40);
+      if (instantOnset) {
+        for (let k = curIdx + 1; k < nextSpokenIdx; k++) {
+          const skippedMid = state.script[k];
+          if (skippedMid && Array.isArray(skippedMid.cues) && skippedMid.cues.length && !state.skippedLines.includes(skippedMid.id)) {
+            skippedMid.cues.forEach((c) => {
+              if (!state.ackedCues.includes(c.id) && !surfacedMissedCues.some((x) => x.id === c.id)) {
+                surfacedMissedCues.push({ ...c, fromLineId: skippedMid.id });
+              }
+            });
+          }
+        }
+        const fastSc = Math.max(0.74, nextOnsetInfo.bigramHits >= 1 ? 0.86 : 0.78);
+        if (el('matchRadarBadge')) {
+          el('matchRadarBadge').className = 'match-radar-badge hit';
+          el('matchRadarBadge').textContent = `→ Q${String(nextLineObj.id).padStart(3, '0')} (старт фразы)`;
+        }
+        applyAiDecision(nextLineObj.id, fastSc, 'Старт следующей реплики', altIdx, latestPhrase);
+        return;
+      }
+    }
+
+    // Текущую строку оцениваем ТОЛЬКО по живому потоку (latest/tail6), чтобы старый буфер не держал её!
     const curToks = curLine._tokens || tokenize(curLine.text);
-    const curEval = curToks.length ? bestMultiHorizon(curToks) : { sc: 0, hits: 0 };
-    let best = { id: curLine.id, idx: curIdx, score: curEval.sc, hits: curEval.hits };
+    const curLiveSc = curToks.length ? Math.max(scoreOverlapWeighted(latestTokens, curToks), tail6Tokens.length ? scoreOverlapWeighted(tail6Tokens, curToks) : 0) : 0;
+    const curLiveHits = curToks.length ? countMatchedTokens(latestTokens, curToks) : 0;
+    let best = { id: curLine.id, idx: curIdx, score: curLiveSc, hits: curLiveHits };
 
     for (let i = start; i <= end; i++) {
       const cand = state.script[i];
@@ -5915,14 +6083,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const baseToks = cand._tokens || tokenize(cand.text);
       const aliasToks = Array.isArray(aliasesMap[cand.id]) ? aliasesMap[cand.id] : [];
       const lineToks = aliasToks.length ? baseToks.concat(aliasToks) : baseToks;
-      const allowSingle = lineToks.length === 1 && lineToks[0].length >= 6 && wordWeight(lineToks[0]) >= 1.55;
+      const isImmediateNext = i === nextSpokenIdx;
+      const allowSingle = lineToks.length === 1 && ((isImmediateNext && lineToks[0].length >= 4) || (lineToks[0].length >= 6 && wordWeight(lineToks[0]) >= 1.55));
       if (lineToks.length < 2 && !allowSingle) continue;
       const ev = bestMultiHorizon(lineToks);
       let sc = ev.sc;
-      if (i === curIdx + 1) {
-        sc += 0.04;
-        // Бесшовный handoff с конца прочитанной строки (>=78% слов)
-        if (activeLineCompletionRatio >= 0.78) sc += 0.16;
+      if (isImmediateNext) {
+        sc += 0.06;
+        if (activeLineCompletionRatio >= handoffRatio) sc += 0.16;
       }
       if (sc > best.score) best = { id: cand.id, idx: i, score: sc, hits: ev.hits };
     }
@@ -5938,7 +6106,6 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const musicPenalty = lastVadIsMusic ? 0.07 : 0;
     const sceneModeDelta = curLine.sceneAiMode === 'strict' ? 0.08 : (curLine.sceneAiMode === 'improv' ? -0.04 : 0);
     const strictAdd = (cfg.strictHallMode ? 0.06 : 0) + threshOffset * 0.6 + musicPenalty + sceneModeDelta;
-    const handoffRatio = Math.max(0.45, Math.min(0.85, (Number(cfg.handoffPct) || 65) / 100));
     const dist = best.idx - curIdx;
     // Считаем «эффективную» дистанцию: немые ремарки и заголовки между curIdx и best.idx не штрафуются
     let effectiveDist = dist;
@@ -5950,10 +6117,6 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
       effectiveDist = spokenBetween + 1;
     }
-    const nextLineObj = state.script[curIdx + 1];
-    const nextOnsetInfo = (nextLineObj && !state.skippedLines.includes(nextLineObj.id))
-      ? scoreOpeningOnset(latestTokens, nextLineObj)
-      : { onsetHits: 0, bigramHits: 0, highIdfOnset: false };
     const bestLineObj = state.script[best.idx];
     const bestOnsetInfo = bestLineObj ? scoreOpeningOnset(latestTokens, bestLineObj) : { onsetHits: 0, bigramHits: 0, highIdfOnset: false };
 
@@ -8196,7 +8359,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function buildShareUrl() {
     const pin = state.roomPin || cfg.roomPins[state.code] || '';
-    const brokerParam = mqttBrokerIdx > 0 ? `&b=${mqttBrokerIdx}` : '';
+    const brokerParam = `&b=${mqttBrokerIdx}`;
     let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}${pin ? `&pin=${encodeURIComponent(pin)}` : ''}${brokerParam}`;
     const pub = {};
     if (cfg.supabaseUrl && cfg.supabaseAnon) {
@@ -8251,6 +8414,27 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     img.src = `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(url)}`;
   }
 
+  const lastSyncPingResults = new Map();
+  if (el('syncPingAllBtn')) {
+    el('syncPingAllBtn').onclick = () => {
+      if (cfg.appMode !== 'TEAM' || !mqttConnected || !mqttTopicBase) {
+        toast('Подключитесь к командной комнате (Team), чтобы проверить устройства.');
+        return;
+      }
+      lastSyncPingResults.clear();
+      const sumEl = el('syncPingSummary');
+      if (sumEl) { sumEl.textContent = 'Опрос устройств…'; sumEl.style.color = 'var(--text-dim)'; }
+      renderCrewRoster();
+      mqttPublish(`${mqttTopicBase}/evt`, { type: 'sync_ping', sender_cid: CLIENT_ID, ping_id: Date.now(), sent_ts: Date.now() }, false);
+      setTimeout(() => {
+        if (!lastSyncPingResults.size && sumEl) {
+          sumEl.textContent = 'Другие устройства не ответили';
+          sumEl.style.color = '#fde68a';
+        }
+      }, 2500);
+    };
+  }
+
   function renderCrewRoster() {
     const list = el('crewRosterList');
     if (!list) return;
@@ -8267,10 +8451,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const info = document.createElement('div');
       info.className = 'roster-info';
       const roleLabel = DEPT_LABELS[u.role] || u.role || 'Участник';
+      const pingInfo = lastSyncPingResults.get(u.cid);
+      const pingBadge = pingInfo ? `<span class="roster-tag" style="background:rgba(47,208,142,0.14);color:#86efac;border:1px solid rgba(47,208,142,0.35);">Q${String(pingInfo.lineId).padStart(3, '0')} · ${pingInfo.rtt}мс ✓</span>` : '';
       info.innerHTML = `
         <div class="roster-name">
           <span>${escapeHtml(u.name || 'Участник')}${isMe ? ' (Вы)' : ''}</span>
           ${u.isListening ? '<span class="roster-tag mic">🎙 Микрофон</span>' : ''}
+          ${pingBadge}
         </div>
         <div class="roster-sub">${escapeHtml(roleLabel)} · ${escapeHtml(u.device || 'Web')}${u.isHost ? ' · Главный пульт' : ''}</div>
       `;
@@ -8340,7 +8527,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
   if (el('rotateRoomPinBtn')) {
     el('rotateRoomPinBtn').onclick = async () => {
-      if (!canControlShow()) { toast('Сменить PIN может только режиссёр.'); return; }
+      if (cfg.role !== 'DIRECTOR' && cfg.appMode !== 'SOLO') { toast('Сменить PIN может только главный Режиссёр.'); return; }
       const freshPin = String(Math.floor(1000 + Math.random() * 9000));
       state.roomPin = freshPin;
       cfg.roomPins[state.code] = freshPin;
@@ -9205,6 +9392,51 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   if (el('downloadJsonLogBtn')) el('downloadJsonLogBtn').onclick = downloadJsonLog;
   if (el('learnContextBtn')) el('learnContextBtn').onclick = learnContextFromLogs;
   if (el('logRecToggleBtn')) el('logRecToggleBtn').onclick = () => { showLogEnabled = !showLogEnabled; renderAnalyticsModal(); };
+  async function openQuickStartModal() {
+    if (el('qsRoomBadge')) el('qsRoomBadge').textContent = `Комната: ${state.code} · PIN ${state.roomPin || '—'}`;
+    if (el('qsCrewCount')) el('qsCrewCount').textContent = `Участников в сети: ${onlinePeersCount}`;
+    if (el('qsProfileSelect')) el('qsProfileSelect').value = cfg.audioProfile || 'HALL_MIC';
+    if (el('qsAutoAiToggle')) el('qsAutoAiToggle').checked = state.controlMode === 'AI_AUTO';
+    if (el('qsBidirToggle')) el('qsBidirToggle').checked = cfg.smartBidirectional !== false;
+    if (el('qsSongAutoToggle')) el('qsSongAutoToggle').checked = cfg.improvMode !== false;
+    if (el('qsTrainRecToggle')) el('qsTrainRecToggle').checked = cfg.recordTrainingData !== false;
+    await populateAudioDevices(false);
+    if (el('qsDeviceSelect') && el('rackDevice')) {
+      el('qsDeviceSelect').innerHTML = el('rackDevice').innerHTML;
+      el('qsDeviceSelect').value = cfg.micDeviceId || '';
+    }
+    openModal('quickStartModal');
+  }
+  if (el('quickStartBtn')) el('quickStartBtn').onclick = openQuickStartModal;
+  if (el('quickStartToolsBtn')) el('quickStartToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openQuickStartModal(); };
+  if (el('welcQuickStartBtn')) el('welcQuickStartBtn').onclick = () => {
+    cfg.welcomed = true; cfg.role = 'DIRECTOR'; cfg.allowControlOverride = true; saveCfg();
+    closeModal('welcomeModal'); updatePermUI(); renderAll(); openQuickStartModal();
+  };
+  if (el('qsOpenQrBtn')) el('qsOpenQrBtn').onclick = () => { closeModal('quickStartModal'); openShareModal(); };
+  if (el('qsOpenScriptBtn')) el('qsOpenScriptBtn').onclick = () => { closeModal('quickStartModal'); el('scriptBtn').click(); };
+  if (el('qsMicTestBtn')) el('qsMicTestBtn').onclick = () => { closeModal('quickStartModal'); openAudioRackModal(); };
+  if (el('qsCalibBtn')) el('qsCalibBtn').onclick = () => { closeModal('quickStartModal'); startNoiseCalibration(); };
+  if (el('quickStartLaunchBtn')) {
+    el('quickStartLaunchBtn').onclick = async () => {
+      if (el('qsProfileSelect')) cfg.audioProfile = el('qsProfileSelect').value;
+      if (el('qsDeviceSelect')) cfg.micDeviceId = el('qsDeviceSelect').value;
+      if (el('qsBidirToggle')) cfg.smartBidirectional = el('qsBidirToggle').checked;
+      if (el('qsSongAutoToggle')) cfg.improvMode = el('qsSongAutoToggle').checked;
+      if (el('qsTrainRecToggle')) cfg.recordTrainingData = el('qsTrainRecToggle').checked;
+      if (el('qsAutoAiToggle')) state.controlMode = el('qsAutoAiToggle').checked ? 'AI_AUTO' : 'MANUAL_LOCK';
+      saveCfg();
+      updateMicSourceChip();
+      closeModal('quickStartModal');
+      if (!showRunning) { showRunning = true; showStartedAt = Date.now(); }
+      if (!wakeLock) requestWakeLock();
+      if (!isListening) await toggleListening(true);
+      pushRoomState({}, false);
+      renderAll();
+      toast('Эфир запущен! ИИ слушает сцену.', 3200);
+    };
+  }
+
   if (el('clearLogBtn')) el('clearLogBtn').onclick = () => {
     if (!confirm('Очистить записанный лог текущей комнаты?')) return;
     showLogEvents = [];
@@ -9805,8 +10037,51 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderLeaseBadge();
   }, 1000);
 
+  const APP_VERSION = '13.0';
+  let pendingSwReg = null;
+  async function checkForAppUpdate() {
+    if (!networkOnline) return;
+    try {
+      const resp = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const info = await resp.json();
+      if (info && info.version && String(info.version) !== APP_VERSION) {
+        const b = el('appUpdateBanner');
+        const t = el('appUpdateText');
+        if (t) t.textContent = `Доступна новая версия StageSync Pro v${info.version}: ${info.notes || 'улучшения стабильности'}`;
+        if (b) b.style.display = 'flex';
+        if (!isListening && !showRunning) {
+          setTimeout(() => {
+            if (!isListening && !showRunning && el('appUpdateBanner')?.style.display === 'flex') {
+              if (pendingSwReg?.waiting) pendingSwReg.waiting.postMessage('SKIP_WAITING');
+              window.location.reload();
+            }
+          }, 5000);
+        }
+      }
+    } catch {}
+  }
+  if (el('appUpdateNowBtn')) {
+    el('appUpdateNowBtn').onclick = () => {
+      if (pendingSwReg?.waiting) pendingSwReg.waiting.postMessage('SKIP_WAITING');
+      window.location.reload();
+    };
+  }
+  if (el('appUpdateLaterBtn')) {
+    el('appUpdateLaterBtn').onclick = () => { if (el('appUpdateBanner')) el('appUpdateBanner').style.display = 'none'; };
+  }
+
   if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      pendingSwReg = reg;
+      reg.addEventListener('updatefound', () => { checkForAppUpdate(); });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!isListening && !showRunning) window.location.reload();
+    });
+    setTimeout(checkForAppUpdate, 2500);
+    setInterval(checkForAppUpdate, 180000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForAppUpdate(); });
   }
 
   const boot = () => {

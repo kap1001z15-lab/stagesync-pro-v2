@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stagesync-pro-v12.0';
+const CACHE_NAME = 'stagesync-pro-v13.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -37,10 +37,15 @@ function fetchWithTimeout(request, timeoutMs = 2500) {
   });
 }
 
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (
     event.request.method !== 'GET' ||
+    url.pathname.endsWith('/version.json') ||
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('workers.dev') ||
     url.hostname.includes('peerjs.com') ||

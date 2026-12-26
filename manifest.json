@@ -1,9 +1,11 @@
 {
-  "name": "StageSync Pro v12.0 — Studio Production Suite",
+  "id": "./",
+  "name": "StageSync Pro v13.0 — Studio Console",
   "short_name": "StageSync",
-  "description": "Адаптивная консоль ведения живых концертов с настройкой ширины полей, тихой рацией, офлайн-QR и ИИ-трекером.",
+  "description": "Автономная консоль ведения живых концертов с ИИ-трекером речи, синхронизацией команды и автообновлением.",
   "start_url": "./index.html",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#0a0b0e",
   "theme_color": "#0a0b0e",
