@@ -1,4 +1,4 @@
-# StageSync Pro v13.0 — Standalone Self-Updating Studio Console (0 ₽/мес)
+# StageSync Pro v14.0 — Complete Live Production Ecosystem & Studio Bridge (0 ₽/мес)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-brightgreen.svg)](LICENSE)
 [![Live PWA](https://img.shields.io/badge/Live%20PWA-GitHub%20Pages-blue.svg)](https://kap1001z15-lab.github.io/stagesync-pro-v2/)

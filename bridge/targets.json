@@ -1,0 +1,71 @@
+{
+  "bind_host": "0.0.0.0",
+  "bind_port": 8765,
+  "auth_token": "stagesync-local-studio-v14",
+  "allowed_origins": [
+    "https://kap1001z15-lab.github.io",
+    "http://127.0.0.1",
+    "http://localhost",
+    "null"
+  ],
+  "default_ttl_ms": 2500,
+  "targets": {
+    "resolume_main": {
+      "type": "resolume",
+      "host": "127.0.0.1",
+      "osc_port": 7000,
+      "rest_port": 8080,
+      "safe_column": 1
+    },
+    "lights_foh": {
+      "type": "grandma3",
+      "host": "192.168.1.50",
+      "osc_port": 8000,
+      "http_port": 4430
+    },
+    "mixer_foh": {
+      "type": "soundcraft_ui",
+      "host": "192.168.1.60",
+      "port": 80,
+      "osc_port": 10023
+    },
+    "companion": {
+      "type": "companion_v3",
+      "host": "127.0.0.1",
+      "http_port": 8000,
+      "osc_port": 12321
+    },
+    "obs_stream": {
+      "type": "obs_v5",
+      "host": "127.0.0.1",
+      "port": 4455,
+      "password": ""
+    },
+    "vmix_main": {
+      "type": "vmix",
+      "host": "127.0.0.1",
+      "port": 8088
+    },
+    "tracks_local": {
+      "type": "local_audio",
+      "base_dir": "C:\\StageSync_Pro\\tracks"
+    }
+  },
+  "panic_macro": [
+    {
+      "target": "tracks_local",
+      "cmd": "fade_stop_all",
+      "params": { "fade_ms": 1500 }
+    },
+    {
+      "target": "mixer_foh",
+      "cmd": "channel_mute",
+      "params": { "channel": 1, "mute": false }
+    },
+    {
+      "target": "resolume_main",
+      "cmd": "column_connect",
+      "params": { "column": 1, "allowRetrigger": false }
+    }
+  ]
+}

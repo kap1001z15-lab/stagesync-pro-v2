@@ -1,5 +1,5 @@
 {
-  "version": "13.0",
-  "build": "2026-12-26-v13",
-  "notes": "Ускоренный трекер речи без задержки по старому буферу, надёжная синхронизация 2–5+ устройств (line_go + RTT ping), права Помрежа, Быстрый старт и автообновление."
+  "version": "14.0",
+  "build": "2026-12-26-v14",
+  "notes": "StageSync Pro v14.0: Show-Control Bridge (Resolume/Свет/Пульт/Companion/OBS/vMix), HA Failover (master_epoch), Репетиционный хронометраж, Backstage Tally OLED, Монитор ведущего, Матрица готовности и Патч-лист."
 }

@@ -26,7 +26,7 @@ foreach ($rel in @('index.html', 'manifest.json', 'sw.js', 'README.md', 'RECOVER
   $fp = Join-Path $ProjectDir $rel
   if (Test-Path $fp) { $trackedFiles += Get-Item $fp }
 }
-foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', 'training_data', '.github\workflows')) {
+foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', 'bridge', 'training_data', '.github\workflows')) {
   $sp = Join-Path $ProjectDir $sub
   if (Test-Path $sp) { $trackedFiles += Get-ChildItem -Path $sp -File -Recurse }
 }
@@ -63,7 +63,7 @@ $latestZip = Join-Path $BackupDir 'StageSync_Pro_latest.zip'
 $datedZip = Join-Path $BackupDir "StageSync_Pro_$stamp.zip"
 $bundlePath = Join-Path $BackupDir 'StageSync_Pro_repo.bundle'
 
-$zipItems = @('index.html', 'manifest.json', 'sw.js', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore', 'icons', 'scripts', 'supabase', 'worker', '.github') |
+$zipItems = @('index.html', 'manifest.json', 'sw.js', 'version.json', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore', 'icons', 'scripts', 'bridge', 'supabase', 'worker', '.github') |
   ForEach-Object { Join-Path $ProjectDir $_ } |
   Where-Object { Test-Path $_ }
 
