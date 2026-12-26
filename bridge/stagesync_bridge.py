@@ -10,6 +10,7 @@ Provides:
 """
 
 import asyncio
+import hmac
 import json
 import os
 import socket
@@ -19,7 +20,7 @@ import uuid
 from collections import OrderedDict
 from pathlib import Path
 
-from aiohttp import WSMsgType, web
+from aiohttp import ClientTimeout, WSMsgType, web
 
 try:
     from pythonosc.udp_client import SimpleUDPClient
@@ -259,7 +260,7 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 url = f"http://{host}:{http_port}/api/location/{page}/{row}/{col}/press"
                 wire_desc = f"POST {url}"
                 if not dry_run:
-                    async with http_session.post(url, timeout=2.0) as r:
+                    async with http_session.post(url, timeout=ClientTimeout(total=2.0)) as r:
                         await r.read()
             else:
                 fn = params.get("function", "Fade")
@@ -267,7 +268,7 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 url = f"http://{host}:{http_port}/api/?Function={fn}&Input={inp}"
                 wire_desc = f"GET {url}"
                 if not dry_run:
-                    async with http_session.get(url, timeout=2.0) as r:
+                    async with http_session.get(url, timeout=ClientTimeout(total=2.0)) as r:
                         await r.read()
 
         elif ttype == "local_audio":
@@ -311,9 +312,11 @@ def create_app(cfg: dict) -> web.Application:
         })
 
     async def handle_static(request):
-        rel = request.match_info.get("path", "") or "index.html"
-        safe_path = (PROJECT_DIR / rel).resolve()
-        if not str(safe_path).startswith(str(PROJECT_DIR.resolve())) or not safe_path.is_file():
+        rel = (request.match_info.get("path", "") or "index.html").lstrip("/")
+        project_root = PROJECT_DIR.resolve()
+        bridge_root = BRIDGE_DIR.resolve()
+        safe_path = (project_root / rel).resolve()
+        if not safe_path.is_relative_to(project_root) or safe_path.is_relative_to(bridge_root) or not safe_path.is_file():
             raise web.HTTPNotFound()
         return web.FileResponse(safe_path)
 
@@ -388,15 +391,33 @@ def create_app(cfg: dict) -> web.Application:
                             pass
         return ws
 
+    def _is_destructive_action(act: dict) -> bool:
+        params = act.get("params") or {}
+        haystack = " ".join([
+            str(act.get("cmd") or ""),
+            str(params.get("address") or ""),
+            str(params.get("text") or ""),
+            str(params.get("function") or ""),
+        ]).lower().replace("-", "_")
+        extra = ("stopstreaming", "stoprecording", "off sequence")
+        return any(k in haystack for k in DESTRUCTIVE_CMDS) or any(k in haystack for k in extra)
+
     async def handle_bridge_ws(request):
+        expected_tok = str(cfg.get("auth_token") or "")
+        req_tok = str(request.query.get("token") or "")
+        is_local = request.remote in ("127.0.0.1", "::1", None)
+        authed = (not expected_tok) or (req_tok and hmac.compare_digest(req_tok, expected_tok)) or (is_local and not req_tok)
+
         ws = web.WebSocketResponse(heartbeat=20.0)
         await ws.prepare(request)
         http_session = app["http_session"]
+        conn_clock_offset_ms = 0
 
         await ws.send_str(json.dumps({
             "v": 1,
             "type": "HELLO_ACK",
             "version": "14.0",
+            "authed": bool(authed),
             "mode": state.mode,
             "ha_role": state.ha_role,
             "highest_epoch": state.highest_epoch,
@@ -413,11 +434,24 @@ def create_app(cfg: dict) -> web.Application:
                 continue
 
             ptype = pkt.get("type")
+            if ptype == "AUTH":
+                tok = str(pkt.get("token") or "")
+                authed = (not expected_tok) or hmac.compare_digest(tok, expected_tok)
+                await ws.send_str(json.dumps({"v": 1, "type": "AUTH_RESULT", "authed": authed}))
+                continue
+
+            if not authed and ptype in ("SET_MODE", "PANIC_ALL_SAFE", "EXEC_CUE", "ha_role"):
+                await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": "UNAUTHORIZED_BRIDGE_TOKEN"}))
+                continue
+
             if ptype == "PING":
-                client_ms = int(pkt.get("client_ms", 0))
+                try:
+                    client_ms = int(pkt.get("client_ms", 0))
+                except (ValueError, TypeError):
+                    client_ms = 0
                 bridge_ms = int(time.time() * 1000)
                 if client_ms:
-                    state.clock_offset_ms = bridge_ms - client_ms
+                    conn_clock_offset_ms = bridge_ms - client_ms
                 await ws.send_str(json.dumps({"v": 1, "type": "PONG", "bridge_ms": bridge_ms, "mode": state.mode}))
                 continue
 
@@ -438,8 +472,12 @@ def create_app(cfg: dict) -> web.Application:
 
             if ptype == "ha_role":
                 role = str(pkt.get("role") or "DEMOTED_OBSERVER")
-                epoch = int(pkt.get("master_epoch", 1))
-                if epoch >= state.highest_epoch:
+                try:
+                    epoch = int(pkt.get("master_epoch", 1))
+                except (ValueError, TypeError):
+                    await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": "Invalid master_epoch"}))
+                    continue
+                if epoch > state.highest_epoch or (epoch == state.highest_epoch and role == "ACTIVE_MASTER"):
                     state.highest_epoch = epoch
                     state.ha_role = role
                     if role != "ACTIVE_MASTER" and state.mode == "ARMED":
@@ -460,10 +498,17 @@ def create_app(cfg: dict) -> web.Application:
 
             if ptype == "EXEC_CUE":
                 exec_id = str(pkt.get("exec_id") or "")
-                ttl_ms = min(5000, int(pkt.get("ttl_ms", cfg.get("default_ttl_ms", 2500))))
-                issued_ms = int(pkt.get("issued_at_ms", 0))
+                try:
+                    ttl_ms = min(5000, int(pkt.get("ttl_ms", cfg.get("default_ttl_ms", 2500))))
+                    issued_ms = int(pkt.get("issued_at_ms", 0))
+                except (ValueError, TypeError):
+                    await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "INVALID_INT_FIELD"}))
+                    continue
+                if issued_ms <= 0:
+                    await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "INVALID_TIMESTAMP"}))
+                    continue
                 bridge_now = int(time.time() * 1000)
-                age_ms = bridge_now - (issued_ms + state.clock_offset_ms) if issued_ms else 0
+                age_ms = bridge_now - (issued_ms + conn_clock_offset_ms)
 
                 if state.ha_role != "ACTIVE_MASTER":
                     await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "BLOCKED_NOT_MASTER"}))
@@ -474,24 +519,32 @@ def create_app(cfg: dict) -> web.Application:
                 if state.mode == "ARMED" and pkt.get("arm_token") != state.arm_token:
                     await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "BLOCKED_INVALID_TOKEN"}))
                     continue
-                if issued_ms and (age_ms > ttl_ms or age_ms < -1500):
+                if age_ms > ttl_ms or age_ms < -1500:
                     await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "EXPIRED_TTL", "age_ms": age_ms}))
                     continue
-                if exec_id and not pkt.get("manual_refire") and state.exec_dedup.seen(exec_id):
+                if exec_id and not pkt.get("manual_refire") and state.exec_dedup.seen(exec_id, ttl_sec=10.0):
                     await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "DEDUP_IGNORED"}))
                     continue
 
                 is_dry = state.mode == "DRY_RUN"
                 results = []
                 for act in pkt.get("actions") or []:
-                    cmd_name = str(act.get("cmd") or "").lower()
-                    if cmd_name in DESTRUCTIVE_CMDS and pkt.get("source") == "AUTO_AI":
+                    if _is_destructive_action(act) and pkt.get("source") == "AUTO_AI":
                         results.append({"target": act.get("target"), "status": "BLOCKED_CONFIRM_REQUIRED", "detail": "Destructive command requires manual confirm"})
                         continue
-                    delay_ms = int(act.get("delay_ms", 0))
+                    try:
+                        delay_ms = int(act.get("delay_ms", 0))
+                    except (ValueError, TypeError):
+                        delay_ms = 0
                     if delay_ms > 0:
-                        await asyncio.sleep(min(3.0, delay_ms / 1000.0))
-                    results.append(await dispatch_action(state, act, http_session, dry_run=is_dry))
+                        async def _delayed(a=act, d=delay_ms, dry=is_dry):
+                            await asyncio.sleep(min(3.0, d / 1000.0))
+                            if state.ha_role == "ACTIVE_MASTER" and state.mode in ("ARMED", "DRY_RUN"):
+                                await dispatch_action(state, a, http_session, dry_run=(state.mode == "DRY_RUN"))
+                        asyncio.create_task(_delayed())
+                        results.append({"target": act.get("target"), "status": "SCHEDULED", "delay_ms": delay_ms})
+                    else:
+                        results.append(await dispatch_action(state, act, http_session, dry_run=is_dry))
 
                 state.audit_log({"event": "EXEC_CUE", "exec_id": exec_id, "age_ms": age_ms, "results": results})
                 await ws.send_str(json.dumps({

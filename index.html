@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v13.0 — Studio Console</title>
+  <title>StageSync Pro v14.0 — Studio Console</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -819,6 +819,39 @@
     }
     .app-update-banner button { min-height: 32px; padding: 3px 10px; font-size: 12px; }
     .sync-ping-btn { font-size: 11.5px; padding: 4px 9px; min-height: 32px; }
+    .failover-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px; background: #1f1712; border-bottom: 1px solid rgba(234,179,64,0.48);
+      border-left: 4px solid var(--amber); font-size: 12.5px; color: #fde68a; z-index: 39;
+    }
+    .failover-banner.urgent { border-left-color: var(--red); }
+    .failover-health-card {
+      display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px;
+      padding: 10px 12px; border-radius: var(--r-md); margin-bottom: 10px;
+      background: var(--surface-0); border: 1px solid var(--border-strong); font-size: 12px;
+    }
+    .hw-safety-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-dim); cursor: pointer;
+    }
+    .hw-safety-pill.mode-DRY_RUN { border-color: rgba(234,179,64,0.55); background: rgba(234,179,64,0.14); color: #fde68a; }
+    .hw-safety-pill.mode-ARMED { border: 1.5px solid #e55353; background: rgba(229,83,83,0.15); color: #fecaca; }
+    .topbar.hw-armed { box-shadow: inset 0 2px 0 #e55353; }
+    body.role-crew .hw-safety-pill { display: none !important; }
+    .hw-safety-popover {
+      position: fixed; top: calc(52px + var(--safe-top)); right: 10px; width: min(290px, calc(100vw - 20px)); z-index: 70;
+      background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+      box-shadow: var(--shadow); padding: 12px; display: none; flex-direction: column; gap: 8px;
+    }
+    .hw-safety-popover.open { display: flex; }
+    .hw-arm-hold-btn {
+      position: relative; overflow: hidden; min-height: 46px; font-weight: 800;
+      border-color: rgba(229,83,83,0.55); background: rgba(229,83,83,0.12); color: #fecaca;
+      touch-action: none; user-select: none;
+    }
+    .hw-hold-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(229,83,83,0.38); pointer-events: none; transition: width 0s linear; }
+    .hw-arm-hold-btn.holding .hw-hold-fill { width: 100%; transition: width 1.2s linear; }
     body.auth-locked .workspace, body.auth-locked .live-cue-strip, body.auth-locked .dock {
       filter: blur(14px); pointer-events: none; user-select: none;
     }
@@ -1139,11 +1172,12 @@
       .banner button { padding: 4px 10px; flex-shrink: 0; }
 
       .dock { padding: 6px 8px; gap: 6px; }
-      .override-group { display: flex; width: 100%; gap: 6px; flex-wrap: nowrap; }
+      .override-group { display: flex; width: 100%; gap: 6px; flex-wrap: wrap; }
       #prevLineBtn { min-width: 46px; padding: 6px 10px; }
-      #nextLineBtn { flex: 1; }
+      #nextLineBtn { flex: 1 1 140px; }
       #undoJumpBtn { display: none !important; }
       #modeToggleBtn { min-width: 68px; padding: 6px 9px; font-size: 12px; }
+      #holdShowBtn { flex: 1 1 auto; min-width: 72px; font-size: 12px; padding: 6px 8px; }
       #stopAiBtn { min-width: 64px; padding: 6px 10px; font-size: 12px; }
 
       .incoming-msg-alert {
@@ -1188,6 +1222,193 @@
         transition-duration: 0.01ms !important;
       }
       .script-scroll { scroll-behavior: auto; }
+    }
+    /* v14.0 Rehearsal, Hard-Out, Tally OLED & Stage Confidence Monitor */
+    .hard-out-pill.ok { border-color: rgba(34,197,94,0.45); color: #86efac; }
+    .hard-out-pill.warn { border-color: rgba(245,158,11,0.55); color: #fcd34d; background: rgba(245,158,11,0.12); }
+    .hard-out-pill.late { border-color: rgba(239,68,68,0.65); color: #fca5a5; background: rgba(239,68,68,0.18); font-weight: 800; }
+    .rehearsal-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+    }
+    .rehearsal-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .rehearsal-row input[type="time"], .rehearsal-row input[type="text"] {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    .tally-overlay, .stage-monitor-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(20px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+      background: #05070b;
+      color: #f8fafc;
+    }
+    .tally-overlay.open, .stage-monitor-overlay.open { display: flex; }
+    .tally-overlay.state-calm { background: #05070b; border: 6px solid #1e293b; }
+    .tally-overlay.state-standby { background: #1f1402; border: 10px solid #f59e0b; }
+    .tally-overlay.state-go { background: #041d0f; border: 12px solid #22c55e; }
+    .tally-status-word {
+      font-size: clamp(48px, 14vw, 140px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      text-align: center;
+    }
+    .tally-overlay.state-calm .tally-status-word { color: #64748b; }
+    .tally-overlay.state-standby .tally-status-word { color: #fbbf24; }
+    .tally-overlay.state-go .tally-status-word { color: #4ade80; }
+    .stage-monitor-overlay {
+      background: #020408;
+      padding: 28px 36px;
+    }
+    .stage-monitor-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .stage-monitor-current {
+      font-size: clamp(28px, 4.8vw, 62px);
+      font-weight: 800;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+    .stage-monitor-next {
+      font-size: clamp(18px, 2.4vw, 30px);
+      font-weight: 600;
+      line-height: 1.3;
+      color: #94a3b8;
+      border-top: 1px solid rgba(148,163,184,0.22);
+      padding-top: 14px;
+    }
+    .stage-prompt-banner {
+      display: none;
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: rgba(245,158,11,0.22);
+      border: 2px solid #f59e0b;
+      color: #fef3c7;
+      font-size: clamp(20px, 3vw, 38px);
+      font-weight: 900;
+      text-align: center;
+    }
+    .stage-prompt-banner.visible { display: block; }
+    /* v14.0 Standby Matrix, Live Reorder, Hold & Production Hub */
+    .standby-matrix-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 4px 10px 6px;
+      align-items: center;
+    }
+    .standby-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .standby-chip.st-standby {
+      border-color: rgba(245,158,11,0.55);
+      background: rgba(245,158,11,0.14);
+      color: #fcd34d;
+    }
+    .standby-chip.st-go {
+      border-color: rgba(34,197,94,0.65);
+      background: rgba(34,197,94,0.18);
+      color: #86efac;
+    }
+    .show-hold-banner {
+      display: none;
+      margin: 4px 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(239,68,68,0.18);
+      border: 1px solid rgba(239,68,68,0.55);
+      color: #fecaca;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .show-hold-banner.visible { display: block; }
+    .stage-item-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .stage-item-row .stage-item { flex: 1; min-width: 0; }
+    .stage-move-btn {
+      min-width: 26px;
+      min-height: 28px;
+      padding: 2px 5px;
+      font-size: 11px;
+      border-radius: 6px;
+      opacity: 0.72;
+    }
+    .stage-move-btn:hover { opacity: 1; }
+    .hub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .hub-tab-btn.active {
+      background: rgba(47, 208, 142, 0.16);
+      color: #a7f3d0;
+      border-color: rgba(47, 208, 142, 0.48);
+    }
+    body.role-crew .standby-matrix-bar { display: none; }
+    .overlay-close-btn { min-height: 38px; padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .rehearsal-bar button { font-size: 12px; }
+    .hub-del-btn { padding: 2px 8px; }
+    @media (max-width: 1180px) and (min-width: 981px) {
+      #tempoDeltaPill, #showEtaPill { display: none; }
+      .stage-phase-chip { max-width: 140px; }
+    }
+    @media (max-width: 980px), (pointer: coarse) {
+      .stage-move-btn { min-width: 44px !important; min-height: 44px !important; font-size: 14px !important; }
+      .overlay-close-btn, .hub-del-btn, .rehearsal-bar button, #hwPanicBtn { min-height: 44px; min-width: 44px; }
+    }
+    @media (max-width: 980px) {
+      .standby-matrix-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .standby-chip { min-height: 36px !important; flex-shrink: 0; }
+    }
+    @media (max-width: 420px) {
+      .hw-safety-pill { padding: 4px 7px; font-size: 10.5px; }
+      .stage-phase-chip { max-width: 88px; }
+    }
+    .hub-pane { display: none; }
+    .hub-pane.active { display: block; }
+    .hub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      font-size: 12.5px;
     }
   </style>
 </head>
@@ -1253,32 +1474,56 @@
       </span>
       <span class="progress-pill" id="showProgressPill" title="Прогресс по сценарию">Q001/203</span>
       <span class="progress-pill" id="showEtaPill" title="Ориентировочное время финала">Финал ~ —</span>
+      <span class="progress-pill" id="tempoDeltaPill" title="Темп шоу относительно репетиции">Темп 1.00×</span>
+      <span class="progress-pill hard-out-pill" id="hardOutPill" title="Жёсткий дедлайн финала (Hard-Out)">Hard-Out —</span>
     </div>
 
     <div class="topbar-actions">
       <button type="button" class="desktop-secondary" id="quickStartBtn" title="Быстрый старт и настройка перед концертом"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
+      <button type="button" class="hw-safety-pill" id="hwSafetyPill" title="Предохранитель автоматики оборудования (SAFE / DRY-RUN / ARMED)"><svg class="ic"><use href="#ic-shield"/></svg> <span id="hwSafetyLabel">SAFE</span></button>
       <button id="listenBtn" class="listen-hw-btn">
         <span class="listen-led"></span>
         <span><svg class="ic"><use href="#ic-mic"/></svg> <span class="listen-label">Слушать</span></span>
         <span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>
       </button>
-      <button type="button" class="desktop-secondary" id="layoutBtn" title="Настроить ширину колонок и плотность экрана"><svg class="ic"><use href="#ic-sliders"/></svg> Вид</button>
       <button type="button" class="profile-chip team-only desktop-secondary" id="profileChipBtn" title="Быстрая смена имени, роли и PIN"><svg class="ic"><use href="#ic-user"/></svg> Оператор</button>
       <button id="pocketLockBtn" title="Замок от случайных нажатий в кармане"><svg class="ic"><use href="#ic-lock"/></svg></button>
       <button id="toolsDrawerBtn" title="Панель инструментов и настроек"><svg class="ic"><use href="#ic-menu"/></svg></button>
     </div>
   </header>
 
+  <div class="failover-banner" id="failoverBanner">
+    <span id="failoverText">Главный пульт не отвечает (15с) — резерв готов</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="warn" id="failoverTakeoverBtn" style="font-weight:700;">Перехватить эфир и микрофон</button>
+      <button type="button" id="failoverDismissBtn">Свернуть</button>
+    </span>
+  </div>
+
+  <div class="hw-safety-popover" id="hwSafetyPopover">
+    <div style="font-size:12px;font-weight:800;color:var(--text-dim);">ПРЕДОХРАНИТЕЛЬ ОБОРУДОВАНИЯ</div>
+    <button type="button" id="hwModeSafeBtn">🛡 SAFE — Блокировка (по умолчанию)</button>
+    <button type="button" id="hwModeDryBtn">🧪 DRY-RUN — Тест без отправки в железо</button>
+    <button type="button" class="hw-arm-hold-btn" id="hwArmHoldBtn">
+      <span class="hw-hold-fill"></span>
+      <span style="position:relative;z-index:1;">⚡ Удерживайте 1.2с → ARMED (Боевой)</span>
+    </button>
+    <button type="button" class="danger-solid" id="hwPanicBtn" style="font-weight:800;">🛑 PANIC / ALL-SAFE</button>
+  </div>
+
   <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] — v7.0 -->
   <div class="tools-drawer" id="toolsDrawer">
     <div class="mobile-tools-status">
       <span class="progress-pill" id="mobileProgressPill">Q001 / 203</span>
       <span class="progress-pill" id="mobileEtaInline">Финал ~ —</span>
+      <span class="progress-pill" id="mobileTempoInline">Темп 1.00×</span>
+      <span class="progress-pill hard-out-pill" id="mobileHardOutInline">Hard-Out —</span>
       <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
     </div>
     <button class="tools-row-btn" id="quickStartToolsBtn"><svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт шоу (60 сек)</button>
     <button class="tools-row-btn" id="scriptBtn"><svg class="ic"><use href="#ic-doc"/></svg> Сценарий (загрузить / править)</button>
     <button class="tools-row-btn team-only" id="shareToolsBtn"><svg class="ic"><use href="#ic-qr"/></svg> Команда и QR-код</button>
+    <button class="tools-row-btn" id="prodHubToolsBtn">🧰 Production Hub (Пач-лист, Глоссарий, Печать)</button>
     <div class="tools-font-row">
       <span>Размер текста</span>
       <div class="font-scale-group" title="Размер шрифта сценария">
@@ -1298,6 +1543,25 @@
     <div class="tools-grid-2">
       <button id="eventsBtn"><svg class="ic"><use href="#ic-folder"/></svg> События</button>
       <button id="exportReportBtn"><svg class="ic"><use href="#ic-chart"/></svg> Аналитика</button>
+    </div>
+    <div class="tools-grid-2">
+      <button type="button" id="tallyBtn" title="Полноэкранный светофор для цеха/закулисья (OLED)">🚦 Светофор</button>
+      <button type="button" id="stageMonitorBtn" title="Суфлёр / Монитор сцены (крупный текст + подсказки)">🖥 Монитор сцены</button>
+    </div>
+    <div class="rehearsal-bar" id="rehearsalBar">
+      <div class="rehearsal-row">
+        <button type="button" id="rehearsalToggleBtn" style="flex:1;">⏱ Репетиция: ВЫКЛ</button>
+        <button type="button" id="newShowRunBtn" title="Сбросить таймеры и метки для нового прогона">🔄 Новый прогон</button>
+      </div>
+      <div class="rehearsal-row">
+        <span style="font-size:11px;color:var(--text-dim);">Hard-Out:</span>
+        <input type="time" id="hardOutInput" title="Жёсткий дедлайн окончания концерта" />
+        <button type="button" id="hardOutClearBtn">✕</button>
+      </div>
+      <div class="rehearsal-row director-only">
+        <input type="text" id="stagePromptInput" placeholder="Подсказка на сцену (напр. ТЯНИТЕ 30с)" style="flex:1;min-width:120px;" />
+        <button type="button" id="sendStagePromptBtn">На экран</button>
+      </div>
     </div>
     <button class="tools-row-btn" id="installPwaBtn"><svg class="ic"><use href="#ic-download"/></svg> Установить приложение</button>
 
@@ -1356,6 +1620,8 @@
       <div class="block-progress-track"><div class="block-progress-fill" id="inlineBlockProgressFill"></div></div>
       <button type="button" class="primary" id="inlineNextBlockBtn" style="min-height:22px;padding:1px 8px;font-size:11px;">След. →</button>
     </div>
+    <div class="standby-matrix-bar" id="standbyMatrixBar"></div>
+    <div class="show-hold-banner" id="showHoldBanner">⏸ ШОУ НА ПАУЗЕ (HOLD) — автопереходы заморожены</div>
     <div class="banners" id="bannersArea"></div>
     <div class="mic-live-subbar" id="micLiveSubbar">
       <div class="mic-sub-left">
@@ -1488,6 +1754,7 @@
       <button id="nextLineBtn" class="primary" title="Дальше на 1 строку (↓ или Space)">GO · ДАЛЬШЕ →</button>
       <button id="undoJumpBtn" title="Откатить последний перескок (Ctrl+Z)" disabled><svg class="ic"><use href="#ic-undo"/></svg> Откат</button>
       <button id="modeToggleBtn" class="success" title="Переключить AI_AUTO / MANUAL_LOCK">Авто ИИ</button>
+      <button id="holdShowBtn" class="warn" title="Экстренная пауза шоу (HOLD)">⏸ HOLD</button>
       <button id="stopAiBtn" class="danger-solid" title="Жёсткий стоп ИИ (Esc)">СТОП</button>
     </div>
 
@@ -1516,6 +1783,37 @@
     <span class="pocket-hold-fill" id="pocketHoldFill"></span>
     <span class="pocket-unlock-label" id="pocketUnlockLabel">Удерживайте 1 сек для разблокировки</span>
   </button>
+</div>
+
+<!-- BACKSTAGE TALLY OLED OVERLAY -->
+<div class="tally-overlay state-calm" id="tallyOverlay">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+    <span id="tallyDeptLabel" style="font-size:15px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#cbd5e1;">ВСЕ ЦЕХА</span>
+    <span id="tallyClock" style="font-family:var(--mono);font-size:18px;font-weight:700;color:#94a3b8;">00:00:00</span>
+    <button type="button" class="overlay-close-btn" id="tallyCloseBtn">Закрыть</button>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+    <div class="tally-status-word" id="tallyStatusWord">ОЖИДАНИЕ</div>
+    <div id="tallyCueTitle" style="font-size:clamp(20px,3.5vw,38px);font-weight:800;text-align:center;max-width:900px;color:#f8fafc;">Нет активной метки для выбранного цеха</div>
+    <div id="tallyCueMeta" style="font-size:16px;color:#94a3b8;text-align:center;"></div>
+  </div>
+  <div style="text-align:center;font-size:12px;color:#94a3b8;">Нажмите «Закрыть» или Esc для выхода из режима светофора</div>
+</div>
+
+<!-- STAGE CONFIDENCE MONITOR OVERLAY -->
+<div class="stage-monitor-overlay" id="stageMonitorOverlay">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+    <span id="stageMonitorPos" style="font-family:var(--mono);font-size:16px;font-weight:700;color:#38bdf8;">Q001</span>
+    <span id="stageMonitorTimer" style="font-family:var(--mono);font-size:20px;font-weight:800;color:#e2e8f0;">00:00:00</span>
+    <button type="button" class="overlay-close-btn" id="stageMonitorCloseBtn">Закрыть</button>
+  </div>
+  <div class="stage-prompt-banner" id="stagePromptBanner"></div>
+  <div class="stage-monitor-main">
+    <div id="stageMonitorSpeaker" style="font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#38bdf8;">—</div>
+    <div class="stage-monitor-current" id="stageMonitorCurrent">Ожидание сценария…</div>
+    <div class="stage-monitor-next" id="stageMonitorNext">Далее: —</div>
+  </div>
+  <div style="text-align:center;font-size:12px;color:#94a3b8;">Stage Confidence Monitor · StageSync Pro v14.0</div>
 </div>
 
 <!-- MODAL: PROFILE / ROLE QUICK SWITCH -->
@@ -1557,6 +1855,7 @@
       <button type="button" class="studio-tab active" data-rack-tab="audio">Звук &amp; DSP</button>
       <button type="button" class="studio-tab" data-rack-tab="ai">ИИ &amp; Речь</button>
       <button type="button" class="studio-tab" data-rack-tab="sync">Синхронизация</button>
+      <button type="button" class="studio-tab" data-rack-tab="bridge">Bridge &amp; OSC</button>
     </div>
 
     <div class="studio-pane active" data-rack-pane="audio">
@@ -1629,6 +1928,7 @@
           <select id="rackEngine">
             <option value="HYBRID">Гибрид: Web Speech API + ИИ при шуме (экономит квоту)</option>
             <option value="DIRECT_WHISPER">Прямой канал карты → Whisper VAD (Pre-roll 400мс WAV)</option>
+            <option value="LOCAL_BRIDGE">🖥 Локальный Bridge ПК (WASAPI + Vosk Офлайн)</option>
           </select>
         </div>
         <div class="field">
@@ -1714,6 +2014,30 @@
       <div class="hint">При потере 4G/Wi-Fi все переходы и правки цехов сохраняются в локальный Outbox и автоматически отправляются при восстановлении сети.</div>
     </div>
 
+    <div class="studio-pane" data-rack-pane="bridge">
+      <div class="callout" style="margin-bottom:10px;">
+        Локальный мост <b>StageSync Bridge</b> (<code style="font-family:var(--mono);">C:\StageSync_Pro\bridge\start-bridge.bat</code>) соединяет консоль с <b>Resolume Arena, Светом (OSC/MIDI), Звуковым пультом, Companion, OBS и vMix</b>, а также раздаёт локальный LAN-сервер зала.
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>WebSocket адрес Bridge</label>
+          <input type="text" id="rackBridgeUrl" placeholder="ws://127.0.0.1:8765/bridge" style="font-family:var(--mono);" />
+        </div>
+        <div class="field">
+          <label>Токен доступа (опционально)</label>
+          <input type="password" id="rackBridgeToken" placeholder="stagesync-local-studio-v14" />
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="primary" id="bridgeConnectBtn">🔌 Подключить Bridge</button>
+        <span class="mode-badge badge-soft" id="bridgeStatusBadge">Bridge: не подключён</span>
+      </div>
+      <div class="field">
+        <label>Журнал аппаратных команд (Resolume / Свет / Пульт)</label>
+        <div class="log-list" id="bridgeLogList" style="max-height:130px;"></div>
+      </div>
+    </div>
+
     <div class="modal-footer">
       <button onclick="closeModal('audioRackModal')">Закрыть</button>
       <button class="primary" id="saveAudioRackBtn">Применить и перезапустить тракт</button>
@@ -1772,6 +2096,17 @@
     </div>
     <div class="callout" id="syncStatusInfo">
       Главный пульт (режиссёр) собирает звук со сцены и автоматически прокручивает сценарий на всех подключённых устройствах в реальном времени.
+    </div>
+    <div class="failover-health-card" id="failoverHealthCard">
+      <div>
+        <div style="color:var(--text-dim);font-size:11px;font-weight:700;">ГЛАВНЫЙ ПУЛЬТ</div>
+        <div style="font-weight:700;margin-top:2px;" id="failoverMasterLabel">Режиссёр</div>
+        <span class="mode-badge badge-soft" id="failoverEpochBadge" style="margin-top:4px;">Epoch #1</span>
+      </div>
+      <div>
+        <div style="color:var(--text-dim);font-size:11px;font-weight:700;">ГОРЯЧИЙ РЕЗЕРВ</div>
+        <div style="font-weight:700;margin-top:2px;" id="failoverBackupLabel">Ожидание Помрежа…</div>
+      </div>
     </div>
     <div class="field" style="margin-bottom:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
@@ -2015,6 +2350,39 @@
       <label>Тех. заметка (трек, DMX-пресет, таймкод)</label>
       <input type="text" id="deptCueTechNoteInput" style="font-family:var(--mono);" placeholder="Напр: Track #04 · -12dB / DMX Scene 12" />
     </div>
+    <details id="deptCueHwDetails" style="margin-bottom:10px;padding:8px 10px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-md);">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text-dim);">⚡ Аппаратная команда (Resolume / Свет / Пульт / Companion)</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+        <div class="grid-2">
+          <div class="field" style="margin:0;">
+            <label>Система</label>
+            <select id="deptCueHwTarget">
+              <option value="NONE">Не отправлять</option>
+              <option value="RESOLUME">Resolume Arena (OSC)</option>
+              <option value="LIGHT">Свет (MA3 / MagicQ / QLC+)</option>
+              <option value="MIXER">Звук. пульт (Mute / Сцена)</option>
+              <option value="COMPANION">Companion / OBS / vMix</option>
+              <option value="TRACK">Локальный плеер подложек</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Режим запуска</label>
+            <select id="deptCueHwModeSelect">
+              <option value="confirm">✋ По подтверждению (безопасно)</option>
+              <option value="auto">⚡ Авто при GO (только ARMED)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Команда (OSC / пресет)</label>
+          <input type="text" id="deptCueHwCmd" style="font-family:var(--mono);" placeholder="/composition/columns/4/connect" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="deptCueHwTestBtn" style="font-size:12px;padding:5px 10px;">▶ Тест команды</button>
+          <span class="hint" id="deptCueHwTestStatus" style="margin:0;"></span>
+        </div>
+      </div>
+    </details>
     <div class="modal-footer" style="justify-content:space-between;">
       <button type="button" class="danger" id="deptCueDeleteBtn">Удалить</button>
       <div style="display:flex;gap:8px;">
@@ -2298,6 +2666,64 @@
   </div>
 </div>
 
+<!-- MODAL: PRODUCTION HUB v14.0 (RF PATCH, PROPS, GLOSSARY, PRINT & CSV) -->
+<div class="modal-backdrop" id="productionHubModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="margin:0;">🧰 Production Hub</h3>
+      <button type="button" onclick="closeModal('productionHubModal')">Закрыть</button>
+    </div>
+    <div class="hub-tabs">
+      <button type="button" class="hub-tab-btn active" data-hub-tab="patch" id="hubTabPatchBtn">🎙 Пач-лист и чеклист</button>
+      <button type="button" class="hub-tab-btn" data-hub-tab="glossary" id="hubTabGlossaryBtn">🧠 Глоссарий ИИ</button>
+      <button type="button" class="hub-tab-btn" data-hub-tab="print" id="hubTabPrintBtn">🖨 Печать и CSV</button>
+    </div>
+    <div class="hub-pane active" id="hubPanePatch">
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">RF-МИКРОФОНЫ И КАНАЛЫ ПУЛЬТА</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="patchActorInput" placeholder="Артист / Спикер" style="flex:1;min-width:110px;" />
+        <input type="text" id="patchChInput" placeholder="RF / Канал (напр. RF-04 / Ch 7)" style="flex:1;min-width:110px;" />
+        <button type="button" class="primary" id="addPatchBtn">+ Добавить</button>
+      </div>
+      <div id="rfPatchList" style="max-height:170px;overflow-y:auto;margin-bottom:12px;"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">РЕКВИЗИТ И ПРЕДПОКАЗНЫЙ ЧЕКЛИСТ</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="checkItemInput" placeholder="Пункт проверки (напр. Конфетти заряжены)" style="flex:1;min-width:160px;" />
+        <button type="button" class="primary" id="addCheckItemBtn">+ Пункт</button>
+      </div>
+      <div id="propsChecklist" style="max-height:170px;overflow-y:auto;"></div>
+    </div>
+    <div class="hub-pane" id="hubPaneGlossary">
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">
+        Добавьте редкие имена, термины и жаргон шоу — ИИ повысит их вес при поиске совпадений в зале.
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="glossaryWordInput" placeholder="Ключевое слово (напр. ледышка)" style="flex:1;min-width:120px;" />
+        <input type="text" id="glossaryAliasesInput" placeholder="Синонимы / как слышит ASR (через запятую)" style="flex:1;min-width:150px;" />
+        <button type="button" class="primary" id="addGlossaryBtn">+ Добавить</button>
+      </div>
+      <div id="glossaryList" style="max-height:260px;overflow-y:auto;"></div>
+    </div>
+    <div class="hub-pane" id="hubPanePrint">
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+        Сформируйте чистый лист меток (Cue Sheet A4) для печати за кулисами или выгрузите фактический тайминг прогона в CSV.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <select id="printDeptSelect" style="min-width:160px;">
+          <option value="ALL">Все цеха</option>
+          <option value="SOUND">Звук</option>
+          <option value="LIGHT">Свет</option>
+          <option value="VIDEO">Видео / LED</option>
+          <option value="BACKSTAGE">Закулисье</option>
+          <option value="DIRECTOR">Режиссёр</option>
+        </select>
+        <button type="button" class="primary" id="printCueSheetBtn">🖨 Печать Cue Sheet (A4)</button>
+        <button type="button" id="exportTimingCsvBtn">📊 Скачать тайминг (.csv)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: SHOW ANALYTICS, LOGS & CONTEXT LEARNING (v8.0) -->
 <div class="modal-backdrop" id="analyticsModal">
   <div class="modal">
@@ -2418,6 +2844,12 @@
   const LS_MQTT_OUTBOX_KEY = 'stagesync_mqtt_outbox_v10';
   const LS_OFFLINE_Q_KEY = 'stagesync_pro_v2_offline_q';
   const LS_SHOWLOG_KEY = 'stagesync_pro_v8_logs';
+  const DEVICE_ID = localStorage.getItem('stagesync_did') || (() => {
+    const id = 'devp_' + Math.random().toString(36).slice(2, 10);
+    try { localStorage.setItem('stagesync_did', id); } catch {}
+    return id;
+  })();
+
   const CLIENT_ID = sessionStorage.getItem('stagesync_cid') || (() => {
     const id = 'dev-' + Math.random().toString(36).slice(2, 10);
     sessionStorage.setItem('stagesync_cid', id);
@@ -2471,6 +2903,8 @@
     preferredBrokerIdx: 0,
     recordTrainingData: true,
     roomAuthStrict: true,
+    bridgeUrl: 'ws://127.0.0.1:8765/bridge',
+    bridgeToken: 'stagesync-local-studio-v14',
     autoThreshold: 0.72,
     tgAlerts: true,
     silentMode: true,
@@ -2732,6 +3166,10 @@
     currentLineId: 0,
     controlMode: 'AI_AUTO',
     stateVersion: 1,
+    masterEpoch: 1,
+    stateSeq: 1,
+    masterId: DEVICE_ID,
+    masterName: cfg.userName || 'Режиссёр',
     aiCooldownUntil: 0,
     blockStartedAt: Date.now(),
     activeSuggestion: null,
@@ -3100,7 +3538,8 @@
   function wordWeight(w) {
     const df = wordDocFreq.get(w) || 1;
     const total = wordDocFreq._total || 10;
-    return Math.min(2.4, 0.8 + Math.log((total + 1) / (df + 0.5)) * 0.65);
+    const boost = typeof customGlossarySet !== 'undefined' && customGlossarySet.has(w) ? 1.45 : 1.0;
+    return Math.min(2.8, (0.8 + Math.log((total + 1) / (df + 0.5)) * 0.65) * boost);
   }
 
   function toast(msg, ms = 3500) {
@@ -3291,15 +3730,35 @@
     return 'Web';
   }
 
+  let liveBatteryPct = null;
+  if (navigator.getBattery) {
+    navigator.getBattery().then((bat) => {
+      liveBatteryPct = Math.round((bat.level || 0) * 100);
+      bat.addEventListener('levelchange', () => { liveBatteryPct = Math.round((bat.level || 0) * 100); });
+    }).catch(() => {});
+  }
+
+  function detectNetLabel() {
+    if (lanWsConnected) return 'LAN Wi-Fi';
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c && c.effectiveType) return String(c.effectiveType).toUpperCase();
+    return networkOnline ? 'Онлайн' : 'Офлайн';
+  }
+
   function getMyProfileEntry() {
     return {
       cid: CLIENT_ID,
+      did: DEVICE_ID,
       name: (cfg.userName || 'Участник').trim(),
       role: cfg.role || 'ALL',
       device: detectDeviceLabel(),
       canControl: canControlShow(),
       isHost: isPeerHost,
       isListening: isListening,
+      haState: haState,
+      masterEpoch: state.masterEpoch || 1,
+      batteryPct: liveBatteryPct,
+      netType: detectNetLabel(),
       joinedAt: myJoinedAt,
     };
   }
@@ -3410,9 +3869,20 @@
   function applyRemoteRoomState(row, source = 'cloud') {
     if (!row) return;
     if (row.sender_cid && row.sender_cid === CLIENT_ID && source !== 'init') return;
+    const incomingEpoch = Number(row.master_epoch ?? row.masterEpoch ?? 0);
+    const incomingSeq = Number(row.state_seq ?? row.stateSeq ?? 0);
     const incomingVer = Number(row.state_version ?? row.stateVersion ?? 0);
     const forceAccept = Boolean(row._forceSync);
-    if (!forceAccept && incomingVer && incomingVer < state.stateVersion && source !== 'init') return;
+    if (source !== 'init' && !forceAccept) {
+      if (incomingEpoch && state.masterEpoch) {
+        if (compareOrder(incomingEpoch, incomingSeq, state.masterEpoch, state.stateSeq) < 0) return;
+      } else if (incomingVer && incomingVer < state.stateVersion) {
+        return;
+      }
+    }
+    if (incomingEpoch > (state.masterEpoch || 1) && (row.master_id || '') !== DEVICE_ID && haState === 'ACTIVE_MASTER') {
+      demoteToObserver(incomingEpoch, row.master_name || 'Резервный пульт');
+    }
 
     const incomingListener = row.listener_id ?? row.listenerId ?? '';
     const incomingLease = Number(row.listener_lease_until ?? row.listenerLeaseUntil ?? 0);
@@ -3431,9 +3901,20 @@
     else if (row.directorPinHash !== undefined) state.directorPinHash = String(row.directorPinHash || '');
     state.currentLineId = Number(row.current_line_id ?? row.currentLineId ?? state.currentLineId);
     state.controlMode = row.control_mode ?? row.controlMode ?? state.controlMode;
-    state.stateVersion = incomingVer || state.stateVersion;
+    if (incomingEpoch >= 1) state.masterEpoch = incomingEpoch;
+    if (incomingSeq >= 1) state.stateSeq = incomingSeq;
+    if (row.master_id) state.masterId = row.master_id;
+    if (row.master_name) state.masterName = row.master_name;
+    state.stateVersion = incomingVer || ((state.masterEpoch || 1) * 1e13 + (state.stateSeq || 1));
+    if (row.show_hold !== undefined && typeof applyShowHoldState === 'function') {
+      applyShowHoldState(Boolean(row.show_hold), false);
+    }
     state.aiCooldownUntil = Number(row.ai_cooldown_until ?? row.aiCooldownUntil ?? 0);
-    state.blockStartedAt = Number(row.block_started_at ?? row.blockStartedAt ?? state.blockStartedAt);
+    if (typeof row.block_elapsed_ms === 'number' && row.block_elapsed_ms >= 0) {
+      state.blockStartedAt = Date.now() - Number(row.block_elapsed_ms);
+    } else {
+      state.blockStartedAt = Number(row.block_started_at ?? row.blockStartedAt ?? state.blockStartedAt);
+    }
     state.activeSuggestion = row.active_suggestion ?? row.activeSuggestion ?? null;
     state.listenerId = incomingListener;
     state.listenerName = row.listener_name ?? row.listenerName ?? '';
@@ -3475,8 +3956,13 @@
       current_line_id: state.currentLineId,
       control_mode: state.controlMode,
       state_version: state.stateVersion,
+      master_epoch: state.masterEpoch || 1,
+      state_seq: state.stateSeq || 1,
+      master_id: state.masterId || DEVICE_ID,
+      master_name: state.masterName || cfg.userName || 'Режиссёр',
       ai_cooldown_until: state.aiCooldownUntil,
       block_started_at: state.blockStartedAt,
+      block_elapsed_ms: Math.max(0, Date.now() - (state.blockStartedAt || Date.now())),
       active_suggestion: state.activeSuggestion,
       listener_id: state.listenerId,
       listener_name: state.listenerName,
@@ -3485,6 +3971,7 @@
       fired_cues: state.firedCues,
       acked_cues: state.ackedCues,
       standby_ready: state.standbyReady,
+      show_hold: typeof showHold !== 'undefined' ? Boolean(showHold) : false,
       live_wps: Number((liveWordsPerSec || 2.5).toFixed(2)),
       active_word_ratio: Number((activeLineCompletionRatio || 0).toFixed(2)),
       updated_by: cfg.userName || cfg.role,
@@ -3592,7 +4079,7 @@
     if (shouldRelay && cfg.appMode === 'TEAM') {
       const packet = { ...patch, updatedBy: cfg.userName || DEPT_LABELS[cfg.role] || 'Цех', ts: Date.now() };
       if (bcChannel) bcChannel.postMessage({ type: 'cue_patch', payload: packet });
-      if (mqttConnected && mqttTopicBase) {
+      if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
         mqttPublish(`${mqttTopicBase}/evt`, { type: 'cue_patch', sender_cid: CLIENT_ID, patch: packet }, false);
         if (canControlShow()) publishMqttScriptIfNeeded(true);
       }
@@ -3611,7 +4098,7 @@
     if (bcChannel) bcChannel.postMessage({ type: 'room_state', payload });
     if (cfg.appMode === 'SOLO') return;
 
-    if (mqttConnected && mqttTopicBase) {
+    if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
       const mqttCompact = buildCompactRoomPayload(patch, false);
       mqttPublish(`${mqttTopicBase}/state`, mqttCompact, true);
       mqttPublish(`${mqttTopicBase}/evt`, {
@@ -3628,6 +4115,18 @@
     }
     if (isPeerConnected) {
       broadcastPeerPacket({ type: 'room_state', payload });
+    }
+    if (lanWs && lanWs.readyState === WebSocket.OPEN) {
+      try {
+        lanWs.send(JSON.stringify({
+          type: 'pub',
+          room_hash: state.code || 'STG101',
+          topic: `${state.code || 'STG101'}/state`,
+          payload: { type: 'room_state', sender_cid: CLIENT_ID, payload },
+          retain: true,
+          msg_id: safeUuid(),
+        }));
+      } catch {}
     }
     if (supaChannel && isCloudOnline) {
       supaChannel.send({ type: 'broadcast', event: 'room_state', payload }).catch(() => {});
@@ -3780,7 +4279,7 @@
   function broadcastMyHello() {
     if (cfg.appMode !== 'TEAM') return;
     const me = getMyProfileEntry();
-    if (mqttConnected && mqttTopicBase) {
+    if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
       mqttPresenceMap.set(CLIENT_ID, me);
       mqttPublish(`${mqttTopicBase}/p/${CLIENT_ID}`, me, true);
       rebuildMqttRoster();
@@ -4067,6 +4566,258 @@
     const b = el('syncOutboxBadge');
     if (b) b.textContent = `В очереди: ${mqttOutbox.length}`;
   }
+  let haState = canControlShow() ? (cfg.role === 'DIRECTOR' ? 'ACTIVE_MASTER' : 'HOT_STANDBY') : 'CREW_OBSERVER';
+  let lastMasterHbPerfMs = performance.now();
+  let missedMasterBeats = 0;
+  let failoverDismissed = false;
+  let lanWs = null;
+  let lanWsConnected = false;
+  let lanReconnectTimer = null;
+  const seenMsgIds = new Map();
+
+  function publishRoomEvent(type, payload = {}) {
+    const pkt = { type, sender_cid: CLIENT_ID, ...payload };
+    if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
+      mqttPublish(`${mqttTopicBase}/evt`, pkt, false);
+    }
+    if (lanWs && lanWs.readyState === WebSocket.OPEN) {
+      try {
+        lanWs.send(JSON.stringify({
+          type: 'pub',
+          room_hash: state.code || 'STG101',
+          topic: `${state.code || 'STG101'}/evt`,
+          payload: pkt,
+          retain: false,
+          msg_id: safeUuid(),
+        }));
+      } catch {}
+    }
+    if (bcChannel) {
+      try { bcChannel.postMessage({ type, payload: pkt }); } catch {}
+    }
+  }
+
+  function resolveLanSyncUrl() {
+    if (location.port === '8765') {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${proto}//${location.host}/sync?room=${encodeURIComponent(state.code || 'STG101')}`;
+    }
+    const raw = (cfg && cfg.bridgeUrl ? String(cfg.bridgeUrl).trim() : '');
+    if (!raw) return '';
+    try {
+      const u = new URL(raw.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:'));
+      u.pathname = '/sync';
+      u.searchParams.set('room', state.code || 'STG101');
+      return u.toString();
+    } catch {
+      return '';
+    }
+  }
+
+  function connectLanSync() {
+    if (lanReconnectTimer) { clearTimeout(lanReconnectTimer); lanReconnectTimer = null; }
+    if (lanWs) {
+      try { lanWs.onclose = null; lanWs.close(); } catch {}
+      lanWs = null;
+    }
+    lanWsConnected = false;
+    if (cfg.appMode === 'SOLO') return;
+    const url = resolveLanSyncUrl();
+    if (!url) return;
+    try {
+      const ws = new WebSocket(url);
+      lanWs = ws;
+      ws.onopen = () => {
+        if (lanWs !== ws) return;
+        lanWsConnected = true;
+        updateConnectionUI('online', `LAN · ${onlinePeersCount}`);
+        try {
+          ws.send(JSON.stringify({ type: 'join', room_hash: state.code || 'STG101', cid: CLIENT_ID }));
+          if (canControlShow()) {
+            ws.send(JSON.stringify({
+              type: 'pub',
+              room_hash: state.code || 'STG101',
+              topic: `${state.code || 'STG101'}/state`,
+              payload: { type: 'room_state', sender_cid: CLIENT_ID, payload: buildCompactRoomPayload({}, false) },
+              retain: true,
+              msg_id: safeUuid(),
+            }));
+          }
+        } catch {}
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const raw = JSON.parse(ev.data || '{}');
+          const data = (raw && raw.type === 'msg' && raw.payload && typeof raw.payload === 'object') ? raw.payload : raw;
+          if (!data || data.sender_cid === CLIENT_ID) return;
+          if (data.type === 'room_state' && data.payload) applyRemoteRoomState(data.payload, 'lan');
+          else if (data.type === 'line_go') {
+            const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
+            const incSeq = Number(data.state_seq || 0);
+            const ver = Number(data.state_version || 0);
+            if (incEpoch < (state.masterEpoch || 1)) return;
+            if (compareOrder(incEpoch, incSeq, state.masterEpoch || 1, state.stateSeq || 0) >= 0 || ver >= state.stateVersion) {
+              state.currentLineId = Number(data.line_id ?? state.currentLineId);
+              if (data.control_mode) state.controlMode = data.control_mode;
+              state.masterEpoch = incEpoch;
+              if (incSeq) state.stateSeq = incSeq;
+              state.stateVersion = Math.max(state.stateVersion, ver || (incEpoch * 1e13 + incSeq));
+              if (data.block_started_at) state.blockStartedAt = Number(data.block_started_at);
+              persistLocalSnapshot();
+              renderAll();
+              checkAndTriggerCues(false);
+            }
+          } else if (data.type === 'state_hb') {
+            if (Number(data.master_epoch || state.masterEpoch || 1) < (state.masterEpoch || 1)) return;
+            lastMasterHbPerfMs = performance.now();
+            missedMasterBeats = 0;
+          } else if (data.type === 'master_promoted' && Number(data.master_epoch || 0) > (state.masterEpoch || 1) && data.master_id !== DEVICE_ID) {
+            demoteToObserver(Number(data.master_epoch), data.master_name || 'Резерв');
+          } else if (data.type === 'stage_prompt' && data.text) {
+            activeStagePrompt = { text: String(data.text), ts: Number(data.ts || Date.now()) };
+            updateStageMonitor();
+            toast(`⚡ На сцену: ${data.text}`, 4000);
+          } else if (data.type === 'dept_page' && data.dept) {
+            handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
+          } else if (data.type === 'show_hold') {
+            applyShowHoldState(Boolean(data.hold), false);
+          } else if (data.type === 'cue_flag' && data.cueId) {
+            applyAtomicCueFlag(data.kind, data.cueId, Boolean(data.active), false);
+          } else if (data.type === 'cue_patch' && data.patch) {
+            applyAtomicCuePatch(data.patch, false);
+          } else if (data.type === 'message' && data.payload) {
+            receiveIncomingMessage(normalizeMsgRow(data.payload), true);
+          } else if (data.type === 'msg_ack' && data.msgId && data.ackBy) {
+            applyIncomingMsgAck(data.msgId, data.ackBy);
+          }
+        } catch {}
+      };
+      ws.onclose = () => {
+        if (lanWs !== ws) return;
+        lanWsConnected = false;
+        lanWs = null;
+        if (cfg.appMode === 'TEAM' && resolveLanSyncUrl()) {
+          lanReconnectTimer = setTimeout(connectLanSync, 4000);
+        }
+      };
+    } catch {
+      lanWsConnected = false;
+    }
+  }
+
+  function compareOrder(aEpoch, aSeq, bEpoch, bSeq) {
+    if (aEpoch !== bEpoch) return aEpoch - bEpoch;
+    return aSeq - bSeq;
+  }
+
+  function bumpStateVersion() {
+    state.stateSeq = (state.stateSeq || 0) + 1;
+    state.stateVersion = (state.masterEpoch || 1) * 1e13 + state.stateSeq;
+    return state.stateVersion;
+  }
+
+  function isMsgDuplicate(msgId) {
+    if (!msgId) return false;
+    const now = Date.now();
+    if (seenMsgIds.has(msgId)) return true;
+    seenMsgIds.set(msgId, now);
+    if (seenMsgIds.size > 2048) {
+      const oldest = seenMsgIds.keys().next().value;
+      if (oldest) seenMsgIds.delete(oldest);
+    }
+    return false;
+  }
+
+  function demoteToObserver(newEpoch, newMasterName) {
+    haState = 'DEMOTED_OBSERVER';
+    if (newEpoch > (state.masterEpoch || 1)) state.masterEpoch = newEpoch;
+    mqttOutbox = mqttOutbox.filter((x) => x.topic && !x.topic.endsWith('/state'));
+    saveMqttOutbox();
+    if (isListening) stopListening(false);
+    if (typeof sendBridgeHaRole === 'function') sendBridgeHaRole('DEMOTED_OBSERVER', state.masterEpoch);
+    if (el('failoverBanner')) el('failoverBanner').style.display = 'none';
+    toast(`Управление перешло к «${newMasterName}» (Epoch #${state.masterEpoch}). Вы в режиме наблюдателя.`, 4500);
+    updateFailoverHealthUI();
+  }
+
+  function promoteToMaster() {
+    state.masterEpoch = (state.masterEpoch || 1) + 1;
+    state.stateSeq = (state.stateSeq || 0) + 1;
+    state.stateVersion = state.masterEpoch * 1e13 + state.stateSeq;
+    state.masterId = DEVICE_ID;
+    state.masterName = cfg.userName || 'Помреж';
+    haState = 'ACTIVE_MASTER';
+    missedMasterBeats = 0;
+    failoverDismissed = false;
+    (state.firedCues || []).forEach((cid) => locallyAlertedCues.add(`GO:${cid}`));
+    if (el('failoverBanner')) el('failoverBanner').style.display = 'none';
+    if (typeof sendBridgeHaRole === 'function') sendBridgeHaRole('ACTIVE_MASTER', state.masterEpoch);
+    pushRoomState({}, true);
+    if (mqttConnected && mqttTopicBase) {
+      mqttPublish(`${mqttTopicBase}/master`, { master_epoch: state.masterEpoch, master_id: DEVICE_ID, master_name: state.masterName, promoted_at: Date.now() }, true);
+      mqttPublish(`${mqttTopicBase}/evt`, { type: 'master_promoted', sender_cid: CLIENT_ID, master_epoch: state.masterEpoch, master_id: DEVICE_ID, master_name: state.masterName }, false);
+    }
+    updateFailoverHealthUI();
+    renderAll();
+    toast(`✓ Вы — Главный пульт (Epoch #${state.masterEpoch}).`, 4000);
+  }
+
+  function updateFailoverHealthUI() {
+    if (el('failoverMasterLabel')) el('failoverMasterLabel').textContent = state.masterName || 'Режиссёр';
+    if (el('failoverEpochBadge')) el('failoverEpochBadge').textContent = `Epoch #${state.masterEpoch || 1}`;
+    const backup = (onlineRoster || []).find((u) => u.cid !== CLIENT_ID && (u.role === 'ASSISTANT' || u.role === 'DIRECTOR' || u.canControl));
+    if (el('failoverBackupLabel')) {
+      el('failoverBackupLabel').textContent = backup ? `✓ Готов · ${backup.name}` : '⚠ Резерв не подключён';
+      el('failoverBackupLabel').style.color = backup ? '#86efac' : '#fde68a';
+    }
+  }
+
+  let lanHbTick = 0;
+  setInterval(() => {
+    lanHbTick++;
+    if (cfg.appMode === 'TEAM' && haState === 'ACTIVE_MASTER' && lanWsConnected && !mqttConnected && lanHbTick % 3 === 0) {
+      publishRoomEvent('state_hb', {
+        state_version: state.stateVersion,
+        master_epoch: state.masterEpoch || 1,
+        state_seq: state.stateSeq || 1,
+        line_id: state.currentLineId,
+        live_wps: Number((liveWordsPerSec || 2.5).toFixed(2)),
+        active_word_ratio: Number((activeLineCompletionRatio || 0).toFixed(2)),
+      });
+    }
+    if (cfg.appMode !== 'TEAM' || haState === 'ACTIVE_MASTER' || (!mqttConnected && !lanWsConnected)) return;
+    if (!canControlShow()) return;
+    const silentSec = Math.floor((performance.now() - lastMasterHbPerfMs) / 1000);
+    missedMasterBeats = Math.floor(silentSec / 3);
+    if (missedMasterBeats === 2 && mqttConnected && mqttTopicBase) {
+      mqttPublish(`${mqttTopicBase}/evt`, { type: 'master_probe', sender_cid: CLIENT_ID, master_epoch: state.masterEpoch }, false);
+    }
+    const banner = el('failoverBanner');
+    if (banner) {
+      if (silentSec >= 13 && !failoverDismissed) {
+        banner.style.display = 'flex';
+        banner.classList.toggle('urgent', silentSec >= 25);
+        if (el('failoverText')) el('failoverText').textContent = `Главный пульт не отвечает ${silentSec}с · Epoch #${state.masterEpoch || 1} · строка Q${String(state.currentLineId).padStart(3, '0')}`;
+      } else if (silentSec < 9) {
+        banner.style.display = 'none';
+        failoverDismissed = false;
+      }
+    }
+  }, 1000);
+
+  if (el('failoverTakeoverBtn')) {
+    el('failoverTakeoverBtn').onclick = async () => {
+      promoteToMaster();
+      if (!isListening) await toggleListening(true);
+    };
+  }
+  if (el('failoverDismissBtn')) {
+    el('failoverDismissBtn').onclick = () => {
+      failoverDismissed = true;
+      if (el('failoverBanner')) el('failoverBanner').style.display = 'none';
+    };
+  }
+
   function flushMqttOutbox() {
     if (!mqttClient || !mqttConnected || !mqttOutbox.length) return;
     const queue = mqttOutbox.splice(0, mqttOutbox.length);
@@ -4111,6 +4862,7 @@
     onlinePeersCount = Math.max(1, onlineRoster.length);
     if (mqttConnected) updateConnectionUI('online', `Онлайн · ${onlinePeersCount}`);
     updateCrewCountBadges();
+    if (typeof updateFailoverHealthUI === 'function') updateFailoverHealthUI();
   }
 
   async function waitForMqttLib(maxMs = 4500) {
@@ -4253,6 +5005,9 @@
           } else if (data.type === 'cue_patch' && data.patch) {
             applyAtomicCuePatch(data.patch, false);
           } else if (data.type === 'state_hb') {
+            if (Number(data.master_epoch || state.masterEpoch || 1) < (state.masterEpoch || 1)) return;
+            lastMasterHbPerfMs = performance.now();
+            missedMasterBeats = 0;
             if (!canControlShow() && typeof data.live_wps === 'number') {
               liveWordsPerSec = Math.max(1.4, Math.min(4.5, data.live_wps));
               if (typeof data.active_word_ratio === 'number') activeLineCompletionRatio = Math.max(0, Math.min(1, data.active_word_ratio));
@@ -4261,19 +5016,42 @@
             if (!canControlShow() && (Number(data.state_version || 0) > state.stateVersion || Number(data.line_id) !== state.currentLineId)) {
               mqttPublish(`${mqttTopicBase}/evt`, { type: 'sync_req', sender_cid: CLIENT_ID, profile: { ...getMyProfileEntry(), ts: Date.now() }, state_version: state.stateVersion }, false);
             }
+          } else if (data.type === 'master_probe' && haState === 'ACTIVE_MASTER') {
+            mqttPublish(`${mqttTopicBase}/evt`, { type: 'state_hb', sender_cid: CLIENT_ID, state_version: state.stateVersion, master_epoch: state.masterEpoch, state_seq: state.stateSeq, line_id: state.currentLineId }, false);
+          } else if (data.type === 'master_promoted') {
+            lastMasterHbPerfMs = performance.now();
+            missedMasterBeats = 0;
+            if (Number(data.master_epoch || 0) > (state.masterEpoch || 1) && data.master_id !== DEVICE_ID) {
+              demoteToObserver(Number(data.master_epoch), data.master_name || 'Резерв');
+            }
           } else if (data.type === 'pace_sync') {
             if (!canControlShow() && typeof data.live_wps === 'number') {
               liveWordsPerSec = Math.max(1.4, Math.min(4.5, data.live_wps));
               if (typeof data.active_word_ratio === 'number') activeLineCompletionRatio = Math.max(0, Math.min(1, data.active_word_ratio));
               renderCueHud();
             }
+          } else if (data.type === 'stage_prompt' && data.text) {
+            if (typeof activeStagePrompt !== 'undefined') {
+              activeStagePrompt = { text: String(data.text), ts: Number(data.ts || Date.now()) };
+              if (typeof updateStageMonitor === 'function') updateStageMonitor();
+              toast(`⚡ На сцену: ${data.text}`, 4000);
+            }
+          } else if (data.type === 'dept_page' && data.dept) {
+            if (typeof handleIncomingDeptPage === 'function') handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
+          } else if (data.type === 'show_hold') {
+            if (typeof applyShowHoldState === 'function') applyShowHoldState(Boolean(data.hold), false);
           } else if (data.type === 'line_go') {
+            const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
+            const incSeq = Number(data.state_seq || 0);
             const ver = Number(data.state_version || 0);
-            if (ver >= state.stateVersion) {
+            if (incEpoch < (state.masterEpoch || 1)) return;
+            if (compareOrder(incEpoch, incSeq, state.masterEpoch || 1, state.stateSeq || 0) >= 0 || ver >= state.stateVersion) {
               const prevId = state.currentLineId;
               state.currentLineId = Number(data.line_id ?? state.currentLineId);
               if (data.control_mode) state.controlMode = data.control_mode;
-              state.stateVersion = ver;
+              state.masterEpoch = incEpoch;
+              if (incSeq) state.stateSeq = incSeq;
+              state.stateVersion = Math.max(state.stateVersion, ver || (incEpoch * 1e13 + incSeq));
               if (data.block_started_at) state.blockStartedAt = Number(data.block_started_at);
               if (typeof data.live_wps === 'number') liveWordsPerSec = Math.max(1.4, Math.min(4.5, data.live_wps));
               if (typeof data.active_word_ratio === 'number' && !isListening) activeLineCompletionRatio = Math.max(0, Math.min(1, data.active_word_ratio));
@@ -4365,17 +5143,17 @@
           mqttHeartbeatTimer = setInterval(() => {
             if (!mqttConnected || !mqttTopicBase) return;
             hbTick++;
-            if (canControlShow()) {
-              mqttPublish(`${mqttTopicBase}/evt`, { type: 'state_hb', sender_cid: CLIENT_ID, state_version: state.stateVersion, line_id: state.currentLineId, live_wps: Number((liveWordsPerSec || 2.5).toFixed(2)), active_word_ratio: Number((activeLineCompletionRatio || 0).toFixed(2)) }, false);
+            if (haState === 'ACTIVE_MASTER') {
+              mqttPublish(`${mqttTopicBase}/evt`, { type: 'state_hb', sender_cid: CLIENT_ID, state_version: state.stateVersion, master_epoch: state.masterEpoch || 1, state_seq: state.stateSeq || 1, line_id: state.currentLineId, live_wps: Number((liveWordsPerSec || 2.5).toFixed(2)), active_word_ratio: Number((activeLineCompletionRatio || 0).toFixed(2)) }, false);
             }
-            if (hbTick % 2 === 1) {
+            if (hbTick % 4 === 1) {
               const hb = { ...getMyProfileEntry(), ts: Date.now() };
               mqttPresenceMap.set(CLIENT_ID, hb);
               mqttPublish(`${mqttTopicBase}/evt`, { type: 'presence_hi', sender_cid: CLIENT_ID, profile: hb }, false);
               mqttPublish(`${mqttTopicBase}/p/${CLIENT_ID}`, hb, true);
               rebuildMqttRoster();
             }
-          }, 12000);
+          }, 3000);
 
           // Ждём 1200мс retained /state перед тем как публиковать локальный state (исключаем откат!)
           if (mqttInitialSyncTimer) clearTimeout(mqttInitialSyncTimer);
@@ -4428,10 +5206,21 @@
         if (type === 'message') receiveIncomingMessage(payload, true);
         if (type === 'msg_ack' && payload) applyIncomingMsgAck(payload.msgId, payload.ackBy);
         if (type === 'talking') showTalkingIndicator(payload);
+        if (type === 'stage_prompt' && payload && payload.text) {
+          activeStagePrompt = { text: String(payload.text), ts: Number(payload.ts || Date.now()) };
+          updateStageMonitor();
+        }
+        if (type === 'dept_page' && payload && payload.dept) {
+          handleIncomingDeptPage(payload.dept, payload.from || 'Режиссёр');
+        }
+        if (type === 'show_hold' && payload) {
+          applyShowHoldState(Boolean(payload.hold), false);
+        }
       };
     }
 
     const localMap = loadLocalEvents();
+    if (typeof connectLanSync === 'function') connectLanSync();
     if (localMap[state.code]) {
       const cached = localMap[state.code];
       if (effectiveUrlPin && state.code === roomCode) cached.roomPin = effectiveUrlPin;
@@ -4690,7 +5479,7 @@
     const prevLineObj = state.script[prevIdx];
     if (isManual && changed) lastManualPrevLineId = state.currentLineId;
     state.currentLineId = lineId;
-    state.stateVersion = Math.max(state.stateVersion + 1, Date.now());
+    bumpStateVersion();
     state.activeSuggestion = null;
     pendingBigJump = null;
     lastMatchedTs = Date.now();
@@ -4698,6 +5487,9 @@
       surfacedMissedCues = [];
     }
     if (changed) {
+      if (prevLineObj && typeof recordRehearsalLineDuration === 'function') {
+        recordRehearsalLineDuration(prevLineObj, Date.now() - (state.blockStartedAt || Date.now()));
+      }
       state.blockStartedAt = Date.now();
       blockWarnedId = '';
       lastHeardTokenSet.clear();
@@ -4807,6 +5599,146 @@
     pushRoomState();
   }
 
+  let studioBridgeWs = null;
+  let studioBridgeConnected = false;
+  let hwSafetyMode = 'SAFE';
+  let bridgeArmToken = '';
+  const bridgeLogs = [];
+
+  function addBridgeLog(text) {
+    const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    bridgeLogs.push(`[${t}] ${text}`);
+    if (bridgeLogs.length > 30) bridgeLogs.shift();
+    const box = el('bridgeLogList');
+    if (box) box.innerHTML = bridgeLogs.slice().reverse().map((s) => `<div class="log-row">${escapeHtml(s)}</div>`).join('');
+  }
+
+  function updateHwSafetyUI() {
+    const pill = el('hwSafetyPill');
+    const lbl = el('hwSafetyLabel');
+    const tb = document.querySelector('.topbar');
+    if (pill) pill.className = `hw-safety-pill mode-${hwSafetyMode}`;
+    if (lbl) lbl.textContent = hwSafetyMode === 'DRY_RUN' ? 'DRY-RUN' : hwSafetyMode;
+    if (tb) tb.classList.toggle('hw-armed', hwSafetyMode === 'ARMED');
+  }
+
+  function setBridgeMode(mode) {
+    hwSafetyMode = mode;
+    updateHwSafetyUI();
+    if (studioBridgeWs && studioBridgeConnected) {
+      studioBridgeWs.send(JSON.stringify({ type: 'SET_MODE', mode }));
+    }
+    toast(`Предохранитель оборудования: ${mode}`, 2200);
+  }
+
+  function sendBridgeHaRole(role, epoch) {
+    if (studioBridgeWs && studioBridgeConnected) {
+      studioBridgeWs.send(JSON.stringify({ type: 'ha_role', role, master_epoch: epoch }));
+    }
+  }
+
+  function parseHwCmdToAction(target, cmdText) {
+    const raw = String(cmdText || '').trim();
+    if (!target || target === 'NONE' || !raw) return null;
+    if (target === 'RESOLUME') {
+      const mCol = raw.match(/columns?\/(\d+)|^(?:col|колонка)\s*(\d+)/i);
+      if (mCol) return { target: 'resolume_main', cmd: 'column_connect', params: { column: Number(mCol[1] || mCol[2]), allowRetrigger: false } };
+      return { target: 'resolume_main', cmd: 'raw_osc', params: { address: raw, args: [1] } };
+    }
+    if (target === 'MIXER') {
+      const mMute = raw.match(/ch\s*(\d+)\s*(mute|unmute)/i);
+      if (mMute) return { target: 'mixer_foh', cmd: 'channel_mute', params: { channel: Number(mMute[1]), mute: mMute[2].toLowerCase() === 'mute' } };
+      return { target: 'mixer_foh', cmd: raw, params: {} };
+    }
+    if (target === 'COMPANION') {
+      const mComp = raw.match(/(\d+)\s*[\/,]\s*(\d+)\s*[\/,]\s*(\d+)/);
+      if (mComp) return { target: 'companion', cmd: 'press', params: { page: Number(mComp[1]), row: Number(mComp[2]), col: Number(mComp[3]) } };
+      return { target: 'companion', cmd: raw, params: {} };
+    }
+    return { target, cmd: raw, params: {} };
+  }
+
+  function sendBridgeExecCue(cue, source = 'MANUAL_CONFIRM') {
+    if (!cue || !cue.hwAction || !cue.hwAction.target || cue.hwAction.target === 'NONE') return;
+    if (hwSafetyMode === 'SAFE') { addBridgeLog(`BLOCKED_SAFE: ${cue.hwAction.cmd}`); return; }
+    const act = parseHwCmdToAction(cue.hwAction.target, cue.hwAction.cmd);
+    if (!act) return;
+    if (!studioBridgeWs || !studioBridgeConnected) {
+      addBridgeLog(`OFFLINE: ${cue.hwAction.target} ${cue.hwAction.cmd}`);
+      return;
+    }
+    const execId = `${state.code}:E${state.masterEpoch}:L${state.currentLineId}:${cue.id}`;
+    studioBridgeWs.send(JSON.stringify({
+      v: 1,
+      type: 'EXEC_CUE',
+      exec_id: execId,
+      arm_token: bridgeArmToken,
+      room_code: state.code,
+      line_id: state.currentLineId,
+      cue_id: cue.id,
+      source,
+      manual_refire: source === 'MANUAL_TEST',
+      issued_at_ms: Date.now(),
+      ttl_ms: 2500,
+      actions: [act],
+    }));
+  }
+
+  function sendBridgePanic() {
+    hwSafetyMode = 'SAFE';
+    bridgeArmToken = '';
+    updateHwSafetyUI();
+    if (studioBridgeWs && studioBridgeConnected) {
+      studioBridgeWs.send(JSON.stringify({ type: 'PANIC_ALL_SAFE' }));
+    }
+    toast('🛑 PANIC / ALL-SAFE выполнен!', 3500);
+  }
+
+  function connectStudioBridge() {
+    const rawUrl = (el('rackBridgeUrl')?.value || cfg.bridgeUrl || 'ws://127.0.0.1:8765/bridge').trim();
+    const tok = (el('rackBridgeToken')?.value || cfg.bridgeToken || '').trim();
+    let url = rawUrl;
+    if (tok && !url.includes('token=')) {
+      url += (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(tok);
+    }
+    if (studioBridgeWs) { try { studioBridgeWs.close(); } catch {} studioBridgeWs = null; }
+    try {
+      const ws = new WebSocket(url);
+      studioBridgeWs = ws;
+      ws.onopen = () => {
+        studioBridgeConnected = true;
+        if (el('bridgeStatusBadge')) { el('bridgeStatusBadge').textContent = 'Bridge: Подключён ✓'; el('bridgeStatusBadge').style.color = '#86efac'; }
+        ws.send(JSON.stringify({ type: 'PING', client_ms: Date.now() }));
+        if (haState === 'ACTIVE_MASTER') sendBridgeHaRole(haState, state.masterEpoch || 1);
+        addBridgeLog(`Подключено к ${rawUrl}`);
+      };
+      ws.onmessage = (ev) => {
+        let d = null;
+        try { d = JSON.parse(ev.data); } catch { return; }
+        if (d.type === 'MODE_CHANGED') {
+          hwSafetyMode = d.mode || 'SAFE';
+          bridgeArmToken = d.arm_token || '';
+          updateHwSafetyUI();
+        } else if (d.type === 'EXEC_RESULT') {
+          const st = d.status || (d.results && d.results[0]?.status) || 'OK';
+          addBridgeLog(`EXEC ${d.exec_id || ''}: ${st}`);
+          if (el('deptCueHwTestStatus')) el('deptCueHwTestStatus').textContent = `Статус: ${st}`;
+        } else if (d.type === 'stt_interim' || d.type === 'stt_final') {
+          if (isListening && cfg.recognitionEngine === 'LOCAL_BRIDGE' && d.text) {
+            el('heardPill').textContent = `🖥 «${d.text.slice(-58)}»`;
+            highlightActiveLineWords(d.text);
+            if (d.type === 'stt_final') pushFinalTranscript(d.text);
+            evaluateLocalMatch(d.text, d.type === 'stt_final', 0);
+          }
+        }
+      };
+      ws.onclose = () => {
+        studioBridgeConnected = false;
+        if (el('bridgeStatusBadge')) { el('bridgeStatusBadge').textContent = 'Bridge: не подключён'; el('bridgeStatusBadge').style.color = ''; }
+      };
+    } catch {}
+  }
+
   function checkAndTriggerCues(isOriginator = true, autoPush = true) {
     const curIdx = getLineIndexById(state.currentLineId);
     const curLine = state.script[curIdx];
@@ -4830,6 +5762,9 @@
             playTone('go');
             flashScreen('cue');
             toast(`ВЫПОЛНИТЬ [${DEPT_LABELS[cue.dept] || cue.dept}]: ${cue.text}`, 5000);
+            if (isOriginator && haState === 'ACTIVE_MASTER' && cue.hwAction && cue.hwAction.mode === 'auto' && hwSafetyMode === 'ARMED') {
+              sendBridgeExecCue(cue, 'AUTO_AI');
+            }
           } else {
             playTone('standby');
           }
@@ -4921,7 +5856,7 @@
     } else if (cfg.appMode === 'TEAM') {
       // Не-контролирующие цеха НИКОГДА не перезаписывают /state целиком!
       if (bcChannel) bcChannel.postMessage({ type: 'cue_flag', payload: { kind, cueId, active: nextActive } });
-      if (mqttConnected && mqttTopicBase) {
+      if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
         mqttPublish(`${mqttTopicBase}/evt`, { type: 'cue_flag', sender_cid: CLIENT_ID, kind, cueId, active: nextActive }, false);
       }
     }
@@ -5984,6 +6919,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (isIntercomDictating) return;
     const now = Date.now();
     if (state.controlMode === 'PAUSED') return;
+    if (typeof showHold !== 'undefined' && showHold) return;
     const inCooldown = now < state.aiCooldownUntil;
     if (cfg.appMode === 'TEAM' && state.listenerId && state.listenerId !== CLIENT_ID) return;
 
@@ -6312,7 +7248,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   async function runTier2AiCheck(isRecover = false) {
-    if (tier2InFlight) return;
+    if (tier2InFlight || (typeof showHold !== 'undefined' && showHold)) return;
     if (!cfg.workerUrl) { toast('Укажите URL Worker в ⚙️ Облако для ИИ-анализа.'); return; }
     tier2InFlight = true;
     try {
@@ -6763,7 +7699,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (bcChannel) bcChannel.postMessage({ type: 'msg_ack', payload: { msgId, ackBy } });
     logShowEvent('INTERCOM_ACK', `Подтверждено сообщение (${msgId.slice(0, 6)})`);
     if (cfg.appMode === 'TEAM') {
-      if (mqttConnected && mqttTopicBase) {
+      if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
         mqttPublish(`${mqttTopicBase}/evt`, { type: 'msg_ack', sender_cid: CLIENT_ID, msgId, ackBy }, false);
         publishMqttChatSnapshot();
       }
@@ -6868,7 +7804,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (msg.kind !== 'SYSTEM') logShowEvent('INTERCOM_MSG', `→ ${DEPT_LABELS[msg.target_role] || msg.target_role}: ${String(msg.text_content || '').slice(0, 60)}`);
     if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
     if (cfg.appMode === 'SOLO') return;
-    if (mqttConnected && mqttTopicBase) {
+    if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
       mqttPublish(`${mqttTopicBase}/evt`, { type: 'message', sender_cid: CLIENT_ID, payload: msg }, false);
       if (msg.kind !== 'SYSTEM') publishMqttChatSnapshot();
     }
@@ -7120,19 +8056,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function renderStagesRail() {
-    const list = el('stagesRailList');
+      const list = el('stagesRailList');
     if (!list) return;
     list.innerHTML = '';
     const curIdx = getLineIndexById(state.currentLineId);
     const stInfo = getStageForIndex(curIdx);
     const frag = document.createDocumentFragment();
     let stageCounter = 0;
+    const canReorder = canControlShow();
     state.script.forEach((l, idx) => {
       if (!l.isHeader) return;
       stageCounter++;
       const isCurrent = stInfo.headerLine && stInfo.headerLine.id === l.id;
       const isDone = !isCurrent && idx < curIdx;
       const isSkipped = state.skippedLines.includes(l.id);
+      const row = document.createElement('div');
+      row.className = 'stage-item-row';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'stage-item' + (isCurrent ? ' active' : '') + (isDone ? ' done' : '') + (isSkipped ? ' skipped' : '');
@@ -7147,9 +8086,27 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         jumpToLine(l.id, true);
         setStagesRailOpen(false);
       };
-      frag.appendChild(btn);
+      row.appendChild(btn);
+      if (canReorder) {
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'stage-move-btn';
+        upBtn.textContent = '↑';
+        upBtn.title = 'Поднять этап выше';
+        upBtn.onclick = (e) => { e.stopPropagation(); moveStageBlock(l.id, -1); };
+        const dnBtn = document.createElement('button');
+        dnBtn.type = 'button';
+        dnBtn.className = 'stage-move-btn';
+        dnBtn.textContent = '↓';
+        dnBtn.title = 'Опустить этап ниже';
+        dnBtn.onclick = (e) => { e.stopPropagation(); moveStageBlock(l.id, 1); };
+        row.appendChild(upBtn);
+        row.appendChild(dnBtn);
+      }
+      frag.appendChild(row);
     });
     list.appendChild(frag);
+    if (typeof renderStandbyMatrix === 'function') renderStandbyMatrix();
   }
 
   function cancelTeleprompterScroll() {
@@ -7322,29 +8279,160 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderScript();
     renderSideFeed();
     updatePocketOverlayContent();
+    if (typeof updateTallyOverlay === 'function') updateTallyOverlay();
+    if (typeof updateStageMonitor === 'function') updateStageMonitor();
+  }
+
+  // === v14.0 REHEARSAL TIMING, HARD-OUT, TALLY OLED & STAGE MONITOR ===
+  const REHEARSAL_KEY = 'stagesync_v14_rehearsal_' + (state.code || 'ROOM');
+  const HARD_OUT_KEY = 'stagesync_v14_hardout_' + (state.code || 'ROOM');
+  let rehearsalMode = false;
+  let rehearsalDurations = (() => {
+    try { return JSON.parse(localStorage.getItem(REHEARSAL_KEY) || '{}') || {}; } catch { return {}; }
+  })();
+  let hardOutTime = localStorage.getItem(HARD_OUT_KEY) || '';
+  let liveTempoRatio = 1.0;
+  let activeStagePrompt = { text: '', ts: 0 };
+
+  function getMedianDurationSec(lineId) {
+    const arr = rehearsalDurations[String(lineId)];
+    if (!Array.isArray(arr) || !arr.length) return 0;
+    const sorted = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+  }
+
+  function recordRehearsalLineDuration(lineObj, elapsedMs) {
+    if (!rehearsalMode || !lineObj || !lineObj.id) return;
+    const sec = Math.round(Number(elapsedMs || 0) / 1000);
+    if (sec < 1 || sec > 1800) return;
+    const k = String(lineObj.id);
+    const arr = Array.isArray(rehearsalDurations[k]) ? rehearsalDurations[k] : [];
+    arr.push(sec);
+    if (arr.length > 5) arr.shift();
+    rehearsalDurations[k] = arr;
+    try { localStorage.setItem(REHEARSAL_KEY, JSON.stringify(rehearsalDurations)); } catch {}
   }
 
   function updateShowEtaDisplay() {
     const curIdx = getLineIndexById(state.currentLineId);
     let remSec = 0;
+    let plannedPassed = 0;
+    let actualPassed = Math.floor((showElapsedCarry + (showRunning ? Date.now() - showStartedAt : 0)) / 1000);
+    for (let i = 0; i < curIdx; i++) {
+      const l = state.script[i];
+      if (!l || state.skippedLines.includes(l.id)) continue;
+      const med = getMedianDurationSec(l.id);
+      plannedPassed += med || ((l.blockType === 'MUSIC' || l.blockType === 'GAME') && l.durationSec ? l.durationSec : 6);
+    }
+    if (showRunning && plannedPassed > 20 && actualPassed > 10) {
+      liveTempoRatio = Math.max(0.65, Math.min(1.6, actualPassed / plannedPassed));
+    } else {
+      liveTempoRatio = 1.0;
+    }
     for (let i = curIdx; i < state.script.length; i++) {
       const l = state.script[i];
       if (!l || state.skippedLines.includes(l.id)) continue;
-      if ((l.blockType === 'MUSIC' || l.blockType === 'GAME') && l.durationSec) {
-        if (i === curIdx) {
-          const elapsed = Math.max(0, Math.floor((Date.now() - state.blockStartedAt) / 1000));
-          remSec += Math.max(0, l.durationSec - elapsed);
-        } else {
-          remSec += l.durationSec;
-        }
+      const med = getMedianDurationSec(l.id);
+      const baseDur = med || ((l.blockType === 'MUSIC' || l.blockType === 'GAME') && l.durationSec ? l.durationSec : 6);
+      if (i === curIdx) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - state.blockStartedAt) / 1000));
+        remSec += Math.max(0, Math.round(baseDur * liveTempoRatio) - elapsed);
       } else {
-        remSec += 6;
+        remSec += Math.round(baseDur * liveTempoRatio);
       }
     }
     const etaDate = new Date(Date.now() + remSec * 1000);
     const etaStr = `Финал ~ ${etaDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
     if (el('showEtaPill')) el('showEtaPill').textContent = etaStr;
     if (el('mobileEtaInline')) el('mobileEtaInline').textContent = etaStr;
+    if (el('tempoDeltaPill')) {
+      el('tempoDeltaPill').textContent = `Темп ${liveTempoRatio.toFixed(2)}×`;
+    }
+    if (el('mobileTempoInline')) {
+      el('mobileTempoInline').textContent = `Темп ${liveTempoRatio.toFixed(2)}×`;
+    }
+    const updateHoPill = (hoPill) => {
+      if (!hoPill) return;
+      hoPill.classList.remove('ok', 'warn', 'late');
+      if (!hardOutTime || !/^\d{2}:\d{2}$/.test(hardOutTime)) {
+        hoPill.textContent = 'Hard-Out —';
+      } else {
+        const [hh, mm] = hardOutTime.split(':').map(Number);
+        const target = new Date();
+        target.setHours(hh, mm, 0, 0);
+        if (target.getTime() < Date.now() - 12 * 3600000) target.setDate(target.getDate() + 1);
+        const diffMin = Math.round((target.getTime() - etaDate.getTime()) / 60000);
+        if (diffMin >= 5) {
+          hoPill.classList.add('ok');
+          hoPill.textContent = `Hard-Out ${hardOutTime} (+${diffMin}м)`;
+        } else if (diffMin >= 0) {
+          hoPill.classList.add('warn');
+          hoPill.textContent = `Hard-Out ${hardOutTime} (${diffMin}м)`;
+        } else {
+          hoPill.classList.add('late');
+          hoPill.textContent = `ОПЕРЕДИТЬ ${Math.abs(diffMin)}м!`;
+        }
+      }
+    };
+    updateHoPill(el('hardOutPill'));
+    updateHoPill(el('mobileHardOutInline'));
+  }
+
+  function updateTallyOverlay() {
+    const ov = el('tallyOverlay');
+    if (!ov || !ov.classList.contains('open')) return;
+    const dept = deptFilter || 'ALL';
+    if (el('tallyDeptLabel')) el('tallyDeptLabel').textContent = dept === 'ALL' ? 'ВСЕ ЦЕХА' : String(dept).toUpperCase();
+    const cur = getCurrentLine();
+    const matchCue = (c) => dept === 'ALL' || String(c.dept || '').toUpperCase() === String(dept).toUpperCase();
+    const curCues = (cur && Array.isArray(cur.cues) ? cur.cues : []).filter((c) => !state.ackedCues.includes(c.id) && matchCue(c));
+    let nextCues = [];
+    const curIdx = getLineIndexById(state.currentLineId);
+    for (let i = curIdx + 1; i < Math.min(state.script.length, curIdx + 5); i++) {
+      const l = state.script[i];
+      if (!l || state.skippedLines.includes(l.id)) continue;
+      const found = (l.cues || []).filter((c) => !state.ackedCues.includes(c.id) && matchCue(c));
+      if (found.length) { nextCues = found; break; }
+    }
+    ov.classList.remove('state-calm', 'state-standby', 'state-go');
+    if (curCues.length) {
+      ov.classList.add('state-go');
+      if (el('tallyStatusWord')) el('tallyStatusWord').textContent = 'GO · ВКЛЮЧАТЬ';
+      if (el('tallyCueTitle')) el('tallyCueTitle').textContent = curCues.map((c) => `[${c.dept}] ${c.text}`).join(' • ');
+      if (el('tallyCueMeta')) el('tallyCueMeta').textContent = `Текущая реплика: Q${String(cur.id).padStart(3, '0')}`;
+    } else if (nextCues.length) {
+      ov.classList.add('state-standby');
+      if (el('tallyStatusWord')) el('tallyStatusWord').textContent = 'STANDBY · ПРИГОТОВИТЬСЯ';
+      if (el('tallyCueTitle')) el('tallyCueTitle').textContent = nextCues.map((c) => `[${c.dept}] ${c.text}`).join(' • ');
+      if (el('tallyCueMeta')) el('tallyCueMeta').textContent = 'Следующий сигнал — держите палец на кнопке';
+    } else {
+      ov.classList.add('state-calm');
+      if (el('tallyStatusWord')) el('tallyStatusWord').textContent = 'ОЖИДАНИЕ';
+      if (el('tallyCueTitle')) el('tallyCueTitle').textContent = 'Нет ближайших меток для вашего цеха';
+      if (el('tallyCueMeta')) el('tallyCueMeta').textContent = cur ? `Идёт: Q${String(cur.id).padStart(3, '0')} ${cur.speaker || ''}` : '';
+    }
+  }
+
+  function updateStageMonitor() {
+    const ov = el('stageMonitorOverlay');
+    if (!ov || !ov.classList.contains('open')) return;
+    const cur = getCurrentLine();
+    const curIdx = getLineIndexById(state.currentLineId);
+    const next = state.script.slice(curIdx + 1).find((l) => l && !state.skippedLines.includes(l.id));
+    if (el('stageMonitorPos')) el('stageMonitorPos').textContent = cur ? `Q${String(cur.id).padStart(3, '0')} / ${state.script.length}` : '—';
+    if (el('stageMonitorSpeaker')) el('stageMonitorSpeaker').textContent = cur && cur.speaker ? cur.speaker : 'РЕМАРКА / ЭТАП';
+    if (el('stageMonitorCurrent')) el('stageMonitorCurrent').textContent = cur ? cur.text : 'Ожидание сценария…';
+    if (el('stageMonitorNext')) el('stageMonitorNext').textContent = next ? `Далее (${next.speaker || 'Действие'}): ${next.text}` : 'Финал сценария';
+    const b = el('stagePromptBanner');
+    if (b) {
+      if (activeStagePrompt.text && Date.now() - activeStagePrompt.ts < 45000) {
+        b.textContent = `⚡ ${activeStagePrompt.text}`;
+        b.classList.add('visible');
+      } else {
+        b.classList.remove('visible');
+      }
+    }
   }
 
   function formatBlockTimerStr(curLine) {
@@ -8055,6 +9143,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('rackWatchdog')) el('rackWatchdog').checked = cfg.watchdogEnabled !== false;
     if (el('syncBrokerSelect')) el('syncBrokerSelect').value = String(cfg.preferredBrokerIdx || 0);
     if (el('syncOutboxBadge')) el('syncOutboxBadge').textContent = `В очереди: ${mqttOutbox.length}`;
+    if (el('rackBridgeUrl')) el('rackBridgeUrl').value = cfg.bridgeUrl || 'ws://127.0.0.1:8765/bridge';
+    if (el('rackBridgeToken')) el('rackBridgeToken').value = cfg.bridgeToken || '';
     if (el('activeListenerDeviceText')) {
       el('activeListenerDeviceText').textContent = isListening
         ? 'Слушатель: ЭТО устройство (активно)'
@@ -8117,6 +9207,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     deptSel.disabled = !canControlShow() && cfg.appMode === 'TEAM';
     el('deptCueActionInput').value = existing ? existing.text : '';
     el('deptCueTechNoteInput').value = existing ? (existing.techNote || '') : '';
+    if (el('deptCueHwTarget')) {
+      const hw = existing && existing.hwAction ? existing.hwAction : { target: 'NONE', cmd: '', mode: 'confirm' };
+      el('deptCueHwTarget').value = hw.target || 'NONE';
+      if (el('deptCueHwCmd')) el('deptCueHwCmd').value = hw.cmd || '';
+      if (el('deptCueHwModeSelect')) el('deptCueHwModeSelect').value = hw.mode || 'confirm';
+      if (el('deptCueHwDetails')) el('deptCueHwDetails').open = Boolean(hw.target && hw.target !== 'NONE');
+      if (el('deptCueHwTestStatus')) el('deptCueHwTestStatus').textContent = '';
+    }
     el('deptCueDeleteBtn').style.display = existing ? 'inline-flex' : 'none';
     renderDeptCuePresets(dept);
     openModal('deptCueModal');
@@ -8131,6 +9229,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (!text) { toast('Введите команду для цеха.'); return; }
       const dept = safeDept(el('deptCueDeptSelect').value);
       const techNote = (el('deptCueTechNoteInput').value || '').trim();
+      const hwTarget = el('deptCueHwTarget') ? el('deptCueHwTarget').value : 'NONE';
+      const hwCmd = el('deptCueHwCmd') ? el('deptCueHwCmd').value.trim() : '';
+      const hwMode = el('deptCueHwModeSelect') ? el('deptCueHwModeSelect').value : 'confirm';
+      const hwAction = (hwTarget && hwTarget !== 'NONE' && hwCmd) ? { target: hwTarget, cmd: hwCmd, mode: hwMode } : undefined;
       const op = editingDeptCue.cueId ? 'update' : 'add';
       applyAtomicCuePatch({
         op,
@@ -8139,7 +9241,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           id: editingDeptCue.cueId || `c_${editingDeptCue.lineId}_${Date.now().toString(36)}`,
           dept,
           text,
-          techNote
+          techNote,
+          ...(hwAction ? { hwAction } : {})
         }
       }, true);
       closeModal('deptCueModal');
@@ -8464,13 +9567,17 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const roleLabel = DEPT_LABELS[u.role] || u.role || 'Участник';
       const pingInfo = lastSyncPingResults.get(u.cid);
       const pingBadge = pingInfo ? `<span class="roster-tag" style="background:rgba(47,208,142,0.14);color:#86efac;border:1px solid rgba(47,208,142,0.35);">Q${String(pingInfo.lineId).padStart(3, '0')} · ${pingInfo.rtt}мс ✓</span>` : '';
+      const masterTag = u.haState === 'ACTIVE_MASTER' ? `<span class="roster-tag" style="background:rgba(47,208,142,0.18);color:#86efac;">★ MASTER · E#${u.masterEpoch || 1}</span>` : (u.haState === 'HOT_STANDBY' ? '<span class="roster-tag">🛡 STANDBY</span>' : '');
+      const batTag = typeof u.batteryPct === 'number' ? ` · 🔋${u.batteryPct}%` : '';
+      const netTag = u.netType ? ` · ${escapeHtml(u.netType)}` : '';
       info.innerHTML = `
         <div class="roster-name">
           <span>${escapeHtml(u.name || 'Участник')}${isMe ? ' (Вы)' : ''}</span>
+          ${masterTag}
           ${u.isListening ? '<span class="roster-tag mic">🎙 Микрофон</span>' : ''}
           ${pingBadge}
         </div>
-        <div class="roster-sub">${escapeHtml(roleLabel)} · ${escapeHtml(u.device || 'Web')}${u.isHost ? ' · Главный пульт' : ''}</div>
+        <div class="roster-sub">${escapeHtml(roleLabel)} · ${escapeHtml(u.device || 'Web')}${batTag}${netTag}${u.isHost ? ' · Главный пульт' : ''}</div>
       `;
 
       const right = document.createElement('div');
@@ -8518,6 +9625,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
     }
     renderCrewRoster();
+    if (typeof updateFailoverHealthUI === 'function') updateFailoverHealthUI();
     const url = buildShareUrl();
     el('shareUrlBox').value = url;
     updateShareQr(url);
@@ -8725,6 +9833,324 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
   if (el('shareToolsBtn')) {
     el('shareToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openShareModal(); };
+  }
+  // === v14.0 STANDBY MATRIX, LIVE REORDER, HOLD & PRODUCTION HUB ===
+  const HUB_STORAGE_KEY = 'stagesync_v14_hub_' + (state.code || 'ROOM');
+  let showHold = false;
+  let hubData = (() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(HUB_STORAGE_KEY) || '{}') || {};
+      return {
+        rfPatch: Array.isArray(raw.rfPatch) ? raw.rfPatch : [],
+        checklist: Array.isArray(raw.checklist) ? raw.checklist : [],
+        glossary: Array.isArray(raw.glossary) ? raw.glossary : [],
+      };
+    } catch { return { rfPatch: [], checklist: [], glossary: [] }; }
+  })();
+  let customGlossarySet = new Set();
+  function syncGlossarySet() {
+    customGlossarySet = new Set();
+    hubData.glossary.forEach((g) => {
+      if (g && g.word) customGlossarySet.add(String(g.word).trim().toLowerCase());
+      if (g && g.aliases) {
+        String(g.aliases).split(',').forEach((a) => {
+          const t = a.trim().toLowerCase();
+          if (t) customGlossarySet.add(t);
+        });
+      }
+    });
+  }
+  syncGlossarySet();
+  function saveHubData() {
+    try { localStorage.setItem(HUB_STORAGE_KEY, JSON.stringify(hubData)); } catch {}
+    syncGlossarySet();
+  }
+
+  function applyShowHoldState(nextHold, broadcast = true) {
+    showHold = Boolean(nextHold);
+    if (el('showHoldBanner')) el('showHoldBanner').classList.toggle('visible', showHold);
+    if (el('holdShowBtn')) {
+      el('holdShowBtn').classList.toggle('danger-solid', showHold);
+      el('holdShowBtn').textContent = showHold ? '▶ HOLD ON' : '⏸ HOLD';
+    }
+    if (broadcast) {
+      publishRoomEvent('show_hold', { hold: showHold, ts: Date.now() });
+    }
+    renderStandbyMatrix();
+  }
+  if (el('holdShowBtn')) {
+    el('holdShowBtn').onclick = () => {
+      if (!canControlShow()) { toast('Только ведущий может поставить шоу на HOLD.'); return; }
+      applyShowHoldState(!showHold, true);
+      toast(showHold ? 'HOLD включён: автопереходы заморожены.' : 'HOLD снят: шоу продолжается.');
+    };
+  }
+
+  function handleIncomingDeptPage(dept, fromName) {
+    const myRole = String(cfg.role || 'ALL').toUpperCase();
+    if (myRole === 'ALL' || myRole === String(dept).toUpperCase() || myRole === 'DIRECTOR') {
+      try { if (navigator.vibrate) navigator.vibrate([180, 70, 180]); } catch {}
+      toast(`📣 Вызов цеха [${dept}] от ${fromName}!`, 4500);
+    }
+  }
+
+  function pageDepartment(dept) {
+    if (!canControlShow()) { toast('Вызов цехов доступен ведущему.'); return; }
+    publishRoomEvent('dept_page', { dept, from: cfg.userName || 'Режиссёр', ts: Date.now() });
+    toast(`📣 Послан вызов цеху: ${dept}`);
+  }
+
+  function renderStandbyMatrix() {
+    const bar = el('standbyMatrixBar');
+    if (!bar) return;
+    const depts = [
+      { id: 'SOUND', label: 'Звук' },
+      { id: 'LIGHT', label: 'Свет' },
+      { id: 'VIDEO', label: 'Видео' },
+      { id: 'BACKSTAGE', label: 'Сцена' },
+    ];
+    const cur = getCurrentLine();
+    const curIdx = getLineIndexById(state.currentLineId);
+    const nextLines = state.script.slice(curIdx + 1, curIdx + 5);
+    bar.innerHTML = '';
+    depts.forEach((d) => {
+      const hasNow = cur && Array.isArray(cur.cues) && cur.cues.some((c) => !state.ackedCues.includes(c.id) && String(c.dept || '').toUpperCase() === d.id);
+      const hasNext = nextLines.some((l) => l && !state.skippedLines.includes(l.id) && (l.cues || []).some((c) => !state.ackedCues.includes(c.id) && String(c.dept || '').toUpperCase() === d.id));
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'standby-chip' + (hasNow ? ' st-go' : (hasNext ? ' st-standby' : ''));
+      chip.title = `Нажмите, чтобы позвать цех «${d.label}»`;
+      chip.textContent = `${hasNow ? '🟢' : (hasNext ? '🟡' : '⚪')} ${d.label}`;
+      chip.onclick = () => pageDepartment(d.id);
+      bar.appendChild(chip);
+    });
+  }
+
+  function moveStageBlock(headerId, dir) {
+    if (!canControlShow()) return;
+    const headers = [];
+    state.script.forEach((l, i) => { if (l.isHeader) headers.push({ id: l.id, start: i }); });
+    const pos = headers.findIndex((h) => h.id === headerId);
+    if (pos < 0 || pos + dir < 0 || pos + dir >= headers.length) return;
+    const ranges = headers.map((h, i) => ({
+      start: h.start,
+      end: i + 1 < headers.length ? headers[i + 1].start : state.script.length,
+    }));
+    const blocks = ranges.map((r) => state.script.slice(r.start, r.end));
+    const prefix = state.script.slice(0, ranges[0].start);
+    const tmp = blocks[pos];
+    blocks[pos] = blocks[pos + dir];
+    blocks[pos + dir] = tmp;
+    state.script = prefix.concat(...blocks);
+    bumpStateVersion();
+    rebuildWordWeights();
+    persistLocalSnapshot();
+    pushRoomState({}, true);
+    renderAll();
+    toast('Порядок этапов обновлён в реальном времени.');
+  }
+
+  function renderProductionHub() {
+    const rfEl = el('rfPatchList');
+    if (rfEl) {
+      rfEl.innerHTML = hubData.rfPatch.length ? '' : '<div style="color:var(--text-dim);font-size:12px;">Список пуст</div>';
+      hubData.rfPatch.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'hub-row';
+        row.innerHTML = `<span><b>${escapeHtml(item.actor)}</b> · <code>${escapeHtml(item.ch)}</code></span><button type="button" class="hub-del-btn">✕</button>`;
+        row.querySelector('button').onclick = () => { hubData.rfPatch.splice(idx, 1); saveHubData(); renderProductionHub(); };
+        rfEl.appendChild(row);
+      });
+    }
+    const chkEl = el('propsChecklist');
+    if (chkEl) {
+      chkEl.innerHTML = hubData.checklist.length ? '' : '<div style="color:var(--text-dim);font-size:12px;">Чеклист пуст</div>';
+      hubData.checklist.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'hub-row';
+        row.innerHTML = `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" ${item.done ? 'checked' : ''} style="width:auto;" /> <span style="${item.done ? 'text-decoration:line-through;opacity:0.6;' : ''}">${escapeHtml(item.text)}</span></label><button type="button" class="hub-del-btn">✕</button>`;
+        row.querySelector('input').onchange = (e) => { item.done = e.target.checked; saveHubData(); renderProductionHub(); };
+        row.querySelector('button').onclick = () => { hubData.checklist.splice(idx, 1); saveHubData(); renderProductionHub(); };
+        chkEl.appendChild(row);
+      });
+    }
+    const glEl = el('glossaryList');
+    if (glEl) {
+      glEl.innerHTML = hubData.glossary.length ? '' : '<div style="color:var(--text-dim);font-size:12px;">Словарь пуст</div>';
+      hubData.glossary.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'hub-row';
+        row.innerHTML = `<span><b>${escapeHtml(item.word)}</b>${item.aliases ? ` <span style="color:var(--text-dim);">(${escapeHtml(item.aliases)})</span>` : ''}</span><button type="button" class="hub-del-btn">✕</button>`;
+        row.querySelector('button').onclick = () => { hubData.glossary.splice(idx, 1); saveHubData(); rebuildWordWeights(); renderProductionHub(); };
+        glEl.appendChild(row);
+      });
+    }
+  }
+
+  function printDepartmentCueSheet() {
+    const dept = el('printDeptSelect') ? el('printDeptSelect').value : 'ALL';
+    const rows = [];
+    state.script.forEach((l) => {
+      const cues = (l.cues || []).filter((c) => dept === 'ALL' || String(c.dept || '').toUpperCase() === dept);
+      if (!cues.length && !l.isHeader) return;
+      if (l.isHeader) {
+        rows.push(`<tr><td colspan="4" style="background:#eee;font-weight:bold;">${escapeHtml(l.text)}</td></tr>`);
+      } else {
+        cues.forEach((c) => {
+          rows.push(`<tr><td>Q${String(l.id).padStart(3, '0')}</td><td>${escapeHtml(c.dept)}</td><td><b>${escapeHtml(c.text)}</b></td><td>${escapeHtml((l.text || '').slice(0, 70))}</td></tr>`);
+        });
+      }
+    });
+    const w = window.open('', '_blank', 'noopener');
+    if (!w) { toast('Разрешите всплывающие окна для печати.'); return; }
+    const safeDept = escapeHtml(dept);
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cue Sheet — ${safeDept}</title><style>body{font-family:Arial,sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #999;padding:6px 8px;text-align:left;}</style></head><body><h2>StageSync Pro — Cue Sheet (${safeDept})</h2><table><thead><tr><th>Cue</th><th>Цех</th><th>Команда</th><th>Контекст</th></tr></thead><tbody>${rows.join('')}</tbody></table></body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  }
+
+  function exportTimingCsv() {
+    const safeCell = (val) => {
+      let s = String(val || '').replace(/"/g, '""').replace(/\r?\n/g, ' ');
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s}"`;
+    };
+    const lines = ['LineID,Speaker,BlockType,MedianSec,Text'];
+    state.script.forEach((l) => {
+      const med = typeof getMedianDurationSec === 'function' ? getMedianDurationSec(l.id) : 0;
+      lines.push(`${safeCell('Q' + String(l.id).padStart(3, '0'))},${safeCell(l.speaker || '')},${safeCell(l.blockType || '')},${med},${safeCell(l.text || '')}`);
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `stagesync_timing_${state.code || 'show'}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  if (el('prodHubToolsBtn')) {
+    el('prodHubToolsBtn').onclick = () => {
+      el('toolsDrawer').classList.remove('open');
+      renderProductionHub();
+      openModal('productionHubModal');
+    };
+  }
+  document.querySelectorAll('[data-hub-tab]').forEach((btn) => {
+    btn.onclick = () => {
+      const tab = btn.getAttribute('data-hub-tab');
+      document.querySelectorAll('[data-hub-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      if (el('hubPanePatch')) el('hubPanePatch').classList.toggle('active', tab === 'patch');
+      if (el('hubPaneGlossary')) el('hubPaneGlossary').classList.toggle('active', tab === 'glossary');
+      if (el('hubPanePrint')) el('hubPanePrint').classList.toggle('active', tab === 'print');
+    };
+  });
+  if (el('addPatchBtn')) {
+    el('addPatchBtn').onclick = () => {
+      const actor = (el('patchActorInput') ? el('patchActorInput').value : '').trim();
+      const ch = (el('patchChInput') ? el('patchChInput').value : '').trim();
+      if (!actor || !ch) return;
+      hubData.rfPatch.push({ actor, ch });
+      if (el('patchActorInput')) el('patchActorInput').value = '';
+      if (el('patchChInput')) el('patchChInput').value = '';
+      saveHubData();
+      renderProductionHub();
+    };
+  }
+  if (el('addCheckItemBtn')) {
+    el('addCheckItemBtn').onclick = () => {
+      const text = (el('checkItemInput') ? el('checkItemInput').value : '').trim();
+      if (!text) return;
+      hubData.checklist.push({ text, done: false });
+      if (el('checkItemInput')) el('checkItemInput').value = '';
+      saveHubData();
+      renderProductionHub();
+    };
+  }
+  if (el('addGlossaryBtn')) {
+    el('addGlossaryBtn').onclick = () => {
+      const word = (el('glossaryWordInput') ? el('glossaryWordInput').value : '').trim();
+      const aliases = (el('glossaryAliasesInput') ? el('glossaryAliasesInput').value : '').trim();
+      if (!word) return;
+      hubData.glossary.push({ word, aliases });
+      if (el('glossaryWordInput')) el('glossaryWordInput').value = '';
+      if (el('glossaryAliasesInput')) el('glossaryAliasesInput').value = '';
+      saveHubData();
+      rebuildWordWeights();
+      renderProductionHub();
+    };
+  }
+  if (el('printCueSheetBtn')) el('printCueSheetBtn').onclick = printDepartmentCueSheet;
+  if (el('exportTimingCsvBtn')) el('exportTimingCsvBtn').onclick = exportTimingCsv;
+  renderStandbyMatrix();
+  if (el('tallyBtn')) {
+    el('tallyBtn').onclick = () => {
+      el('toolsDrawer').classList.remove('open');
+      if (el('tallyOverlay')) el('tallyOverlay').classList.add('open');
+      updateTallyOverlay();
+    };
+  }
+  if (el('tallyCloseBtn')) {
+    el('tallyCloseBtn').onclick = () => { if (el('tallyOverlay')) el('tallyOverlay').classList.remove('open'); };
+  }
+  if (el('stageMonitorBtn')) {
+    el('stageMonitorBtn').onclick = () => {
+      el('toolsDrawer').classList.remove('open');
+      if (el('stageMonitorOverlay')) el('stageMonitorOverlay').classList.add('open');
+      updateStageMonitor();
+    };
+  }
+  if (el('stageMonitorCloseBtn')) {
+    el('stageMonitorCloseBtn').onclick = () => { if (el('stageMonitorOverlay')) el('stageMonitorOverlay').classList.remove('open'); };
+  }
+  if (el('rehearsalToggleBtn')) {
+    el('rehearsalToggleBtn').onclick = () => {
+      rehearsalMode = !rehearsalMode;
+      el('rehearsalToggleBtn').textContent = rehearsalMode ? '⏱ Репетиция: ЗАПИСЬ' : '⏱ Репетиция: ВЫКЛ';
+      el('rehearsalToggleBtn').classList.toggle('active-pill', rehearsalMode);
+      toast(rehearsalMode ? 'Режим репетиции включён: длительность реплик сохраняется.' : 'Режим репетиции выключен.');
+    };
+  }
+  if (el('newShowRunBtn')) {
+    el('newShowRunBtn').onclick = () => {
+      if (!canControlShow()) { toast('Только ведущий может сбросить прогон.'); return; }
+      showRunning = false;
+      showElapsedCarry = 0;
+      showStartedAt = 0;
+      state.ackedCues = [];
+      state.standbyReady = [];
+      state.firedCues = [];
+      locallyAlertedCues.clear();
+      if (state.script.length) jumpToLine(state.script[0].id, true, false);
+      toast('Новый прогон: таймер и метки сброшены на старт.');
+    };
+  }
+  if (el('hardOutInput')) {
+    el('hardOutInput').value = hardOutTime || '';
+    el('hardOutInput').onchange = () => {
+      hardOutTime = el('hardOutInput').value || '';
+      localStorage.setItem(HARD_OUT_KEY, hardOutTime);
+      updateShowEtaDisplay();
+    };
+  }
+  if (el('hardOutClearBtn')) {
+    el('hardOutClearBtn').onclick = () => {
+      hardOutTime = '';
+      if (el('hardOutInput')) el('hardOutInput').value = '';
+      localStorage.removeItem(HARD_OUT_KEY);
+      updateShowEtaDisplay();
+    };
+  }
+  if (el('sendStagePromptBtn')) {
+    el('sendStagePromptBtn').onclick = () => {
+      const txt = (el('stagePromptInput') ? el('stagePromptInput').value : '').trim();
+      if (!txt) return;
+      activeStagePrompt = { text: txt, ts: Date.now() };
+      updateStageMonitor();
+      publishRoomEvent('stage_prompt', { text: txt, ts: Date.now(), from: cfg.userName || 'Режиссёр' });
+      toast(`На монитор сцены: ${txt}`);
+    };
   }
 
   // Часы шоу
@@ -9083,6 +10509,63 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function openLayoutModal() {
     syncLayoutModalUI();
     openModal('layoutModal');
+  }
+
+  if (el('hwSafetyPill')) {
+    el('hwSafetyPill').onclick = (e) => {
+      e.stopPropagation();
+      if (e.shiftKey && hwSafetyMode === 'ARMED') { setBridgeMode('SAFE'); return; }
+      el('hwSafetyPopover')?.classList.toggle('open');
+    };
+  }
+  document.addEventListener('click', (e) => {
+    const pop = el('hwSafetyPopover');
+    if (pop && pop.classList.contains('open') && !pop.contains(e.target) && e.target !== el('hwSafetyPill') && !el('hwSafetyPill')?.contains(e.target)) {
+      pop.classList.remove('open');
+    }
+  });
+  if (el('hwModeSafeBtn')) el('hwModeSafeBtn').onclick = () => { setBridgeMode('SAFE'); el('hwSafetyPopover')?.classList.remove('open'); };
+  if (el('hwModeDryBtn')) el('hwModeDryBtn').onclick = () => { setBridgeMode('DRY_RUN'); el('hwSafetyPopover')?.classList.remove('open'); };
+  if (el('hwPanicBtn')) el('hwPanicBtn').onclick = () => { sendBridgePanic(); el('hwSafetyPopover')?.classList.remove('open'); };
+  if (el('hwArmHoldBtn')) {
+    let armTimer = null;
+    const startHold = (e) => {
+      e.preventDefault();
+      el('hwArmHoldBtn').classList.add('holding');
+      armTimer = setTimeout(() => {
+        el('hwArmHoldBtn').classList.remove('holding');
+        setBridgeMode('ARMED');
+        el('hwSafetyPopover')?.classList.remove('open');
+      }, 1200);
+    };
+    const cancelHold = () => {
+      if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+      el('hwArmHoldBtn').classList.remove('holding');
+    };
+    el('hwArmHoldBtn').addEventListener('pointerdown', startHold);
+    el('hwArmHoldBtn').addEventListener('pointerup', cancelHold);
+    el('hwArmHoldBtn').addEventListener('pointerleave', cancelHold);
+    el('hwArmHoldBtn').addEventListener('pointercancel', cancelHold);
+  }
+  if (el('bridgeConnectBtn')) {
+    el('bridgeConnectBtn').onclick = () => {
+      if (el('rackBridgeUrl')) cfg.bridgeUrl = el('rackBridgeUrl').value.trim() || 'ws://127.0.0.1:8765/bridge';
+      if (el('rackBridgeToken')) cfg.bridgeToken = el('rackBridgeToken').value.trim();
+      saveCfg();
+      connectStudioBridge();
+    };
+  }
+  if (el('deptCueHwTestBtn')) {
+    el('deptCueHwTestBtn').onclick = () => {
+      const target = el('deptCueHwTarget')?.value || 'NONE';
+      const cmd = el('deptCueHwCmd')?.value.trim() || '';
+      if (target === 'NONE' || !cmd) { toast('Выберите систему и введите команду.'); return; }
+      if (hwSafetyMode === 'SAFE') {
+        if (el('deptCueHwTestStatus')) el('deptCueHwTestStatus').textContent = 'SAFE: команда валидна (не отправлена)';
+        return;
+      }
+      sendBridgeExecCue({ id: 'test', hwAction: { target, cmd, mode: 'confirm' } }, 'MANUAL_TEST');
+    };
   }
 
   if (el('layoutBtn')) el('layoutBtn').onclick = openLayoutModal;
@@ -10005,6 +11488,21 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
 
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      const tallyOv = el('tallyOverlay');
+      const stageOv = el('stageMonitorOverlay');
+      const hwPop = el('hwSafetyPopover');
+      const dr = el('toolsDrawer');
+      if ((tallyOv && tallyOv.classList.contains('open')) || (stageOv && stageOv.classList.contains('open')) || (hwPop && hwPop.classList.contains('open')) || (dr && dr.classList.contains('open'))) {
+        e.preventDefault();
+        if (tallyOv) tallyOv.classList.remove('open');
+        if (stageOv) stageOv.classList.remove('open');
+        if (hwPop) hwPop.classList.remove('open');
+        if (dr) dr.classList.remove('open');
+        if (el('toolsDrawerBtn')) el('toolsDrawerBtn').classList.remove('active-pill');
+        return;
+      }
+    }
     const openModalEl = document.querySelector('.modal-backdrop.open');
     if (openModalEl) {
       if (e.code === 'Escape') {
@@ -10033,6 +11531,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('pocketOverlay').classList.contains('open')) {
       el('pocketClock').textContent = timeStr;
     }
+    if (el('tallyClock')) el('tallyClock').textContent = timeStr;
+    if (el('stageMonitorTimer')) el('stageMonitorTimer').textContent = timeStr;
+    updateTallyOverlay();
+    updateStageMonitor();
     const totalMs = showElapsedCarry + (showRunning ? Date.now() - showStartedAt : 0);
     const totalSec = Math.floor(totalMs / 1000);
     const m = Math.floor(totalSec / 60);
@@ -10048,7 +11550,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderLeaseBadge();
   }, 1000);
 
-  const APP_VERSION = '13.0';
+  const APP_VERSION = '14.0';
   let pendingSwReg = null;
   async function checkForAppUpdate() {
     if (!networkOnline) return;
