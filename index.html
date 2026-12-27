@@ -3715,6 +3715,7 @@
   }
 
   async function unlockAudioAndWake() {
+    wakeLockWanted = true;
     try {
       if (!wakeLock) wakeLock = await requestWakeLockSafe();
       if (!cfg.silentMode) {
@@ -3736,7 +3737,7 @@
     }
     if (document.visibilityState === 'visible') {
       const sleptMs = lastHiddenAt ? Date.now() - lastHiddenAt : 0;
-      if (!wakeLock && el('unlockAudioBtn') && el('unlockAudioBtn').className === 'success') {
+      if (!wakeLock && (typeof wakeLockWanted !== 'undefined' && wakeLockWanted || (el('unlockAudioBtn') && el('unlockAudioBtn').className === 'success'))) {
         wakeLock = await requestWakeLockSafe();
       }
       if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) {
@@ -4391,10 +4392,11 @@
     updateCrewCountBadges();
   }
 
+  let wakeLockWanted = false;
   function broadcastMyHello() {
     if (cfg.appMode !== 'TEAM') return;
     const me = getMyProfileEntry();
-    if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
+    if (mqttConnected && mqttTopicBase) {
       mqttPresenceMap.set(CLIENT_ID, me);
       mqttPublish(`${mqttTopicBase}/p/${CLIENT_ID}`, me, true);
       rebuildMqttRoster();
@@ -6068,10 +6070,7 @@
       pushRoomState({}, false);
     } else if (cfg.appMode === 'TEAM') {
       // Не-контролирующие цеха НИКОГДА не перезаписывают /state целиком!
-      if (bcChannel) bcChannel.postMessage({ type: 'cue_flag', payload: { kind, cueId, active: nextActive } });
-      if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
-        mqttPublish(`${mqttTopicBase}/evt`, { type: 'cue_flag', sender_cid: CLIENT_ID, kind, cueId, active: nextActive }, false);
-      }
+      publishRoomEvent('cue_flag', { kind, cueId, active: nextActive });
     }
   }
 
@@ -6253,7 +6252,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const source = audioCtx.createMediaStreamSource(micStream);
       activeAudioNodes.push(source);
 
-      const chCount = Math.max(2, Math.min(32, trackCh, source.channelCount || 2));
+      const chCount = Math.max(1, Math.min(32, Math.max(trackCh || 0, source.channelCount || 2)));
       updateChannelSelectOptions(chCount);
 
       chAnalysers = [];
@@ -6401,6 +6400,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
 
       isListening = true;
+      wakeLockWanted = true;
+      if (!wakeLock) requestWakeLockSafe().then((wl) => { if (wl) wakeLock = wl; });
       document.body.classList.add('is-listening');
       srFailCount = 0;
       lastMatchedTs = Date.now();
@@ -7420,6 +7421,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function applyAiDecision(lineId, confidence, reason, altIdx = 0, heard = '') {
+    if (typeof showHold !== 'undefined' && showHold) return;
     if (state.controlMode !== 'AI_AUTO' || lineId === state.currentLineId) return;
     if (Date.now() < state.aiCooldownUntil && lineId === lastManualPrevLineId) return;
     const fromId = state.currentLineId;
@@ -7960,14 +7962,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (bcChannel) bcChannel.postMessage({ type: 'msg_ack', payload: { msgId, ackBy } });
     logShowEvent('INTERCOM_ACK', `Подтверждено сообщение (${msgId.slice(0, 6)})`);
     if (cfg.appMode === 'TEAM') {
-      if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
-        mqttPublish(`${mqttTopicBase}/evt`, { type: 'msg_ack', sender_cid: CLIENT_ID, msgId, ackBy }, false);
-        publishMqttChatSnapshot();
-      }
+      publishRoomEvent('msg_ack', { msgId, ackBy });
+      if (mqttConnected && mqttTopicBase) publishMqttChatSnapshot();
       if (isPeerConnected) broadcastPeerPacket({ type: 'msg_ack', msgId, ackBy });
-      if (supaChannel && isCloudOnline) {
-        supaChannel.send({ type: 'broadcast', event: 'msg_ack', payload: { msgId, ackBy } }).catch(() => {});
-      }
     }
   }
 
@@ -8065,10 +8062,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (msg.kind !== 'SYSTEM') logShowEvent('INTERCOM_MSG', `→ ${DEPT_LABELS[msg.target_role] || msg.target_role}: ${String(msg.text_content || '').slice(0, 60)}`);
     if (bcChannel) bcChannel.postMessage({ type: 'message', payload: msg });
     if (cfg.appMode === 'SOLO') return;
-    if (mqttConnected && mqttTopicBase && haState !== 'DEMOTED_OBSERVER') {
-      mqttPublish(`${mqttTopicBase}/evt`, { type: 'message', sender_cid: CLIENT_ID, payload: msg }, false);
-      if (msg.kind !== 'SYSTEM') publishMqttChatSnapshot();
-    }
+    publishRoomEvent('message', { payload: msg });
+    if (mqttConnected && mqttTopicBase && msg.kind !== 'SYSTEM') publishMqttChatSnapshot();
     if (isPeerConnected) broadcastPeerPacket({ type: 'message', payload: msg });
 
     if (supabaseClient && isCloudOnline && networkOnline) {
@@ -9991,6 +9986,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     cfg.onboardedRooms[state.code] = true;
     saveCfg();
     setDeptFilter(role !== 'DIRECTOR' && role !== 'ASSISTANT' && role !== 'ALL' ? role : 'ALL');
+    syncHaStateFromRole(false);
     closeModal('onboardingModal');
     const targetSig = `${state.code}|${(state.roomPin || cfg.roomPins[state.code] || '0000').replace(/[^a-zA-Z0-9_-]/g, '')}`;
     if (mqttConnected && mqttRoomSig === targetSig) {
@@ -10029,6 +10025,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     else { delete cfg.roomPins[state.code]; state.roomPin = ''; }
     saveCfg();
     setDeptFilter(role !== 'DIRECTOR' && role !== 'ASSISTANT' && role !== 'ALL' ? role : 'ALL');
+    syncHaStateFromRole(false);
     closeModal('profileModal');
     updatePermUI();
     renderAll();
@@ -10795,6 +10792,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           return;
         }
         liveMonitorCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const outSink = el('micTestOutputSelect') ? el('micTestOutputSelect').value : '';
+        if (outSink && typeof liveMonitorCtx.setSinkId === 'function') {
+          try { await liveMonitorCtx.setSinkId(outSink); } catch {}
+        }
+        if (liveMonitorCtx.state === 'suspended') {
+          try { await liveMonitorCtx.resume(); } catch {}
+        }
         const src = liveMonitorCtx.createMediaStreamSource(liveMonitorStream);
         let node = src;
         if (chVal && chVal.startsWith('CH:')) {
@@ -11293,7 +11297,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('qsProfileSelect')) el('qsProfileSelect').value = cfg.audioProfile || 'HALL_MIC';
     if (el('qsAutoAiToggle')) el('qsAutoAiToggle').checked = state.controlMode === 'AI_AUTO';
     if (el('qsBidirToggle')) el('qsBidirToggle').checked = cfg.smartBidirectional !== false;
-    if (el('qsSongAutoToggle')) el('qsSongAutoToggle').checked = cfg.improvMode !== false;
+    if (el('qsSongAutoToggle')) el('qsSongAutoToggle').checked = cfg.songAutoAdvance !== false;
     if (el('qsTrainRecToggle')) el('qsTrainRecToggle').checked = cfg.recordTrainingData !== false;
     await populateAudioDevices(false);
     if (el('qsDeviceSelect') && el('rackDevice')) {
@@ -11306,6 +11310,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   if (el('quickStartToolsBtn')) el('quickStartToolsBtn').onclick = () => { el('toolsDrawer').classList.remove('open'); openQuickStartModal(); };
   if (el('welcQuickStartBtn')) el('welcQuickStartBtn').onclick = () => {
     cfg.welcomed = true; cfg.role = 'DIRECTOR'; cfg.allowControlOverride = true; saveCfg();
+    syncHaStateFromRole(true);
     closeModal('welcomeModal'); updatePermUI(); renderAll(); openQuickStartModal();
   };
   if (el('qsOpenQrBtn')) el('qsOpenQrBtn').onclick = () => { closeModal('quickStartModal'); openShareModal(); };
@@ -11317,13 +11322,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (el('qsProfileSelect')) cfg.audioProfile = el('qsProfileSelect').value;
       if (el('qsDeviceSelect')) cfg.micDeviceId = el('qsDeviceSelect').value;
       if (el('qsBidirToggle')) cfg.smartBidirectional = el('qsBidirToggle').checked;
-      if (el('qsSongAutoToggle')) cfg.improvMode = el('qsSongAutoToggle').checked;
+      if (el('qsSongAutoToggle')) cfg.songAutoAdvance = el('qsSongAutoToggle').checked;
       if (el('qsTrainRecToggle')) cfg.recordTrainingData = el('qsTrainRecToggle').checked;
       if (el('qsAutoAiToggle')) state.controlMode = el('qsAutoAiToggle').checked ? 'AI_AUTO' : 'MANUAL_LOCK';
       saveCfg();
       updateMicSourceChip();
       closeModal('quickStartModal');
       if (!showRunning) { showRunning = true; showStartedAt = Date.now(); }
+      wakeLockWanted = true;
       if (!wakeLock) wakeLock = await requestWakeLockSafe();
       if (!isListening) await toggleListening(true);
       pushRoomState({}, false);
@@ -11449,6 +11455,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       cfg.role = 'DIRECTOR';
       cfg.allowControlOverride = true;
       saveCfg();
+      syncHaStateFromRole(true);
       closeModal('welcomeModal');
       updatePermUI();
       renderAll();
@@ -11473,6 +11480,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       state.code = code;
       history.replaceState(null, '', `?room=${encodeURIComponent(code)}`);
       setDeptFilter(role !== 'DIRECTOR' && role !== 'ASSISTANT' && role !== 'ALL' ? role : 'ALL');
+      syncHaStateFromRole(false);
       closeModal('welcomeModal');
       await connectSync();
       broadcastMyHello();
@@ -11491,6 +11499,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (cfg.role !== 'DIRECTOR') cfg.allowControlOverride = false;
     saveCfg();
     setDeptFilter(cfg.role !== 'DIRECTOR' && cfg.role !== 'ASSISTANT' && cfg.role !== 'ALL' ? cfg.role : 'ALL');
+    syncHaStateFromRole(false);
     updatePermUI();
     renderAll();
     broadcastMyHello();
@@ -11702,7 +11711,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     state.code = code; roomCode = code; state.roomPin = pin; state.directorPin = dPin;
     state.directorPinHash = dPin ? hashDirectorPin(code, dPin) : '';
     state.title = el('inputEventTitle').value.trim() || `Мероприятие ${code}`;
-    state.currentLineId = 0; state.stateVersion = 1;
+    state.currentLineId = 0; state.masterEpoch = 1; state.stateSeq = 1; state.stateVersion = 1e13 + 1;
+    state.masterId = DEVICE_ID; state.masterName = cfg.userName || 'Режиссёр';
+    syncHaStateFromRole(true);
     state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = []; state.messages = [];
     jumpHistory = []; locallyAlertedCues.clear();
     history.replaceState(null, '', `?room=${encodeURIComponent(code)}`);
