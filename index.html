@@ -2161,7 +2161,7 @@
       </div>
       <div class="field">
         <label>Код комнаты</label>
-        <input type="text" id="inputRoomCode" placeholder="STG101" style="text-transform:uppercase;" />
+        <input type="text" id="inputRoomCode" placeholder="Напр. K7M9P2X4A" style="text-transform:uppercase;" />
       </div>
       <div class="field">
         <label>PIN комнаты (RLS-защита)</label>
@@ -2268,7 +2268,7 @@
 <div class="modal-backdrop" id="onboardingModal">
   <div class="modal modal-sm">
     <h3>👋 Вход в команду</h3>
-    <div class="callout" id="onbRoomBanner">Комната <b>STG101</b>. Укажите ваш никнейм и цех — сценарий будет автоматически прокручиваться за режиссёром (режим просмотра).</div>
+    <div class="callout" id="onbRoomBanner">Укажите ваш никнейм и цех — сценарий будет автоматически прокручиваться за режиссёром (режим просмотра).</div>
     <div class="field">
       <label>Ваш никнейм / позиция</label>
       <input type="text" id="onbUserName" placeholder="Например: Алексей" />
@@ -2693,7 +2693,7 @@
       <div class="grid-3">
         <div class="field">
           <label>Код комнаты</label>
-          <input type="text" id="welcRoomCode" placeholder="STG101" style="text-transform:uppercase;" />
+          <input type="text" id="welcRoomCode" placeholder="Напр. K7M9P2X4A" style="text-transform:uppercase;" />
         </div>
         <div class="field">
           <label>PIN комнаты</label>
@@ -2730,7 +2730,7 @@
     <div class="grid-2" style="margin-bottom:10px;">
       <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);">
         <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">1. КОМНАТА И КОМАНДА</div>
-        <div style="font-size:13px;font-weight:700;margin-bottom:6px;" id="qsRoomBadge">Комната: STG101</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;" id="qsRoomBadge">Комната: —</div>
         <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;" id="qsCrewCount">Участников в сети: 1</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="qsOpenQrBtn" style="font-size:12px;padding:5px 9px;">QR-код команды</button>
@@ -2968,7 +2968,9 @@
     allowControlOverride: false,
     onboardedRooms: {},
     roomPins: {},
+    roomKeys: {},
     directorPins: {},
+    lastRoomCode: '',
     welcomed: false,
     layout: {
       leftWidth: 250,
@@ -3088,7 +3090,9 @@
         ...parsed,
         onboardedRooms: parsed.onboardedRooms || {},
         roomPins: parsed.roomPins || {},
+        roomKeys: parsed.roomKeys || {},
         directorPins: parsed.directorPins || {},
+        lastRoomCode: parsed.lastRoomCode || '',
         layout: { ...DEFAULT_CFG.layout, ...(parsed.layout || {}) },
         fontScale: Number(parsed.fontScale) || 15.5,
       };
@@ -3159,7 +3163,7 @@
     }
   }
 
-  function computeFastHash(str) {
+  function computeScriptFingerprint(str) {
     let h = 2166136261;
     const s = String(str || '');
     for (let i = 0; i < s.length; i++) {
@@ -3169,10 +3173,187 @@
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 
-  function hashDirectorPin(code, pin) {
+  function legacyHashDirectorPin(code, pin) {
     const p = String(pin || '').trim();
     if (!p) return '';
-    return 'h_' + computeFastHash(`ss-dir:${String(code || '').toUpperCase()}:${p}`) + computeFastHash(`salt:${p}:${code}`);
+    return 'h_' + computeScriptFingerprint(`ss-dir:${String(code || '').toUpperCase()}:${p}`) + computeScriptFingerprint(`salt:${p}:${code}`);
+  }
+
+  function bytesToHex(bytes) {
+    return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function bytesToB64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function b64UrlToBytes(b64url) {
+    const s = String(b64url || '').replace(/-/g, '+').replace(/_/g, '/');
+    const pad = s.length % 4 ? '='.repeat(4 - (s.length % 4)) : '';
+    const bin = atob(s + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function hashDirectorPinAsync(code, pin) {
+    const p = String(pin || '').trim();
+    if (!p) return '';
+    if (window.crypto && crypto.subtle) {
+      try {
+        const enc = new TextEncoder();
+        const keyMat = await crypto.subtle.importKey('raw', enc.encode(p), 'PBKDF2', false, ['deriveBits']);
+        const salt = enc.encode(`stagesync-pin-v15:${String(code || '').toUpperCase()}`);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, 256);
+        return 'pbkdf2$' + bytesToHex(new Uint8Array(bits));
+      } catch {}
+    }
+    return legacyHashDirectorPin(code, p);
+  }
+
+  function hashDirectorPin(code, pin) {
+    return legacyHashDirectorPin(code, pin);
+  }
+
+  async function verifyDirectorPinHashValue(code, pin, expectedHash) {
+    const exp = String(expectedHash || '');
+    if (!exp) return true;
+    const p = String(pin || '').trim();
+    if (!p) return false;
+    if (exp.startsWith('pbkdf2$')) {
+      const got = await hashDirectorPinAsync(code, p);
+      return timingSafeEqualClient(got, exp);
+    }
+    return timingSafeEqualClient(legacyHashDirectorPin(code, p), exp);
+  }
+
+  function timingSafeEqualClient(a, b) {
+    const sa = String(a || '');
+    const sb = String(b || '');
+    const len = Math.max(sa.length, sb.length);
+    let diff = sa.length ^ sb.length;
+    for (let i = 0; i < len; i++) diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0);
+    return diff === 0;
+  }
+
+  // E2E AES-GCM + HMAC-SHA256 room crypto cache (key passed strictly in URL #key=...)
+  const roomCryptoCache = new Map();
+  function generateRoomKey() {
+    const bytes = new Uint8Array(32);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i = 0; i < 32; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return bytesToB64Url(bytes);
+  }
+
+  function ensureRoomKey(code) {
+    if (!cfg.roomKeys) cfg.roomKeys = {};
+    if (!cfg.roomKeys[code]) {
+      cfg.roomKeys[code] = generateRoomKey();
+      saveCfg();
+    }
+    return cfg.roomKeys[code];
+  }
+
+  async function deriveRoomCrypto(code, keyB64Url) {
+    const k = String(keyB64Url || '').trim();
+    if (!k || !window.crypto || !crypto.subtle) return null;
+    const cacheId = `${code}:${k}`;
+    if (roomCryptoCache.has(cacheId)) return roomCryptoCache.get(cacheId);
+    try {
+      const rawKey = b64UrlToBytes(k);
+      const hkdfBase = await crypto.subtle.importKey('raw', rawKey, 'HKDF', false, ['deriveBits', 'deriveKey']);
+      const salt = new TextEncoder().encode(`stagesync-e2e-v15:${String(code || '').toUpperCase()}`);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('aes-gcm') },
+        hkdfBase,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+      const hmacKey = await crypto.subtle.deriveKey(
+        { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('hmac-sha256') },
+        hkdfBase,
+        { name: 'HMAC', hash: 'SHA-256', length: 256 },
+        false,
+        ['sign', 'verify']
+      );
+      const tokBits = await crypto.subtle.deriveBits(
+        { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('room-token') },
+        hkdfBase,
+        128
+      );
+      const bundle = { aesKey, hmacKey, roomToken: bytesToHex(new Uint8Array(tokBits)) };
+      roomCryptoCache.set(cacheId, bundle);
+      return bundle;
+    } catch {
+      return null;
+    }
+  }
+
+  async function encryptRoomEnvelope(obj) {
+    const code = state.code || '';
+    const rKey = (cfg.roomKeys && cfg.roomKeys[code]) || '';
+    if (!rKey) return obj;
+    const ctx = await deriveRoomCrypto(code, rKey);
+    if (!ctx) return obj;
+    try {
+      const iv = new Uint8Array(12);
+      crypto.getRandomValues(iv);
+      const plain = new TextEncoder().encode(typeof obj === 'string' ? obj : JSON.stringify(obj));
+      const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ctx.aesKey, plain);
+      const ctBytes = new Uint8Array(ctBuf);
+      const macInput = new Uint8Array(iv.length + ctBytes.length);
+      macInput.set(iv, 0);
+      macInput.set(ctBytes, iv.length);
+      const macBuf = await crypto.subtle.sign('HMAC', ctx.hmacKey, macInput);
+      return {
+        e2e: 1,
+        v: 15,
+        iv: bytesToB64Url(iv),
+        ct: bytesToB64Url(ctBytes),
+        mac: bytesToB64Url(new Uint8Array(macBuf)),
+        token: ctx.roomToken,
+      };
+    } catch {
+      return obj;
+    }
+  }
+
+  async function decryptRoomEnvelope(rawOrObj) {
+    const env = typeof rawOrObj === 'string' ? (() => { try { return JSON.parse(rawOrObj); } catch { return null; } })() : rawOrObj;
+    if (!env || typeof env !== 'object' || env.e2e !== 1 || !env.iv || !env.ct) return env;
+    const code = state.code || '';
+    const rKey = (cfg.roomKeys && cfg.roomKeys[code]) || '';
+    if (!rKey) return null;
+    const ctx = await deriveRoomCrypto(code, rKey);
+    if (!ctx) return null;
+    try {
+      const iv = b64UrlToBytes(env.iv);
+      const ctBytes = b64UrlToBytes(env.ct);
+      if (env.mac) {
+        const macInput = new Uint8Array(iv.length + ctBytes.length);
+        macInput.set(iv, 0);
+        macInput.set(ctBytes, iv.length);
+        const okMac = await crypto.subtle.verify('HMAC', ctx.hmacKey, b64UrlToBytes(env.mac), macInput);
+        if (!okMac) return null;
+      }
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, ctx.aesKey, ctBytes);
+      return JSON.parse(new TextDecoder().decode(plainBuf));
+    } catch {
+      return null;
+    }
+  }
+
+  async function getCurrentRoomToken() {
+    const code = state.code || '';
+    const rKey = (cfg.roomKeys && cfg.roomKeys[code]) || '';
+    if (rKey) {
+      const ctx = await deriveRoomCrypto(code, rKey);
+      if (ctx) return ctx.roomToken;
+    }
+    return '';
   }
 
   async function compressJsonToB64(obj) {
@@ -3208,14 +3389,23 @@
     return JSON.parse(txt);
   }
 
-  function randomRoomCode() {
+  function generateSecureRoomCode(len = 9) {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let s = 'STG';
-    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    const bytes = new Uint8Array(len);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 256);
+    let s = '';
+    for (let i = 0; i < len; i++) s += chars[bytes[i] % chars.length];
     return s;
   }
+  function randomRoomCode() {
+    return generateSecureRoomCode(9);
+  }
   function randomPin() {
-    return String(1000 + Math.floor(Math.random() * 9000));
+    const bytes = new Uint32Array(1);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else bytes[0] = Math.floor(Math.random() * 900000);
+    return String(100000 + (bytes[0] % 900000));
   }
 
   let cfg = loadCfg();
@@ -3224,18 +3414,26 @@
   const urlPinParam = params.has('pin') ? (params.get('pin') || '').trim() : null;
   let joinedViaShareLink = false;
   let sharedPinFromHash = '';
+  let sharedKeyFromHash = '';
 
-  if (window.location.hash && window.location.hash.startsWith('#cfg=')) {
+  if (window.location.hash && window.location.hash.length > 1) {
     try {
-      const jsonStr = decodeB64Utf8(window.location.hash.slice(5));
-      const shared = JSON.parse(jsonStr);
-      if (shared.supabaseUrl) cfg.supabaseUrl = shared.supabaseUrl;
-      if (shared.supabaseAnon) cfg.supabaseAnon = shared.supabaseAnon;
-      if (shared.workerUrl) cfg.workerUrl = shared.workerUrl;
-      if (shared.accessKey) cfg.accessKey = shared.accessKey;
-      if (shared.pin) sharedPinFromHash = String(shared.pin);
-      cfg.appMode = 'TEAM';
-      joinedViaShareLink = true;
+      const hp = new URLSearchParams(window.location.hash.slice(1));
+      if (hp.has('key')) {
+        sharedKeyFromHash = String(hp.get('key') || '').trim();
+      }
+      if (hp.has('cfg')) {
+        const jsonStr = decodeB64Utf8(hp.get('cfg'));
+        const shared = JSON.parse(jsonStr);
+        if (shared.supabaseUrl) cfg.supabaseUrl = shared.supabaseUrl;
+        if (shared.supabaseAnon) cfg.supabaseAnon = shared.supabaseAnon;
+        if (shared.workerUrl) cfg.workerUrl = shared.workerUrl;
+        if (shared.accessKey) cfg.accessKey = shared.accessKey;
+        if (shared.pin) sharedPinFromHash = String(shared.pin);
+        if (shared.key && !sharedKeyFromHash) sharedKeyFromHash = String(shared.key);
+        cfg.appMode = 'TEAM';
+        joinedViaShareLink = true;
+      }
       saveCfg();
       history.replaceState(null, '', window.location.pathname + window.location.search);
     } catch {}
@@ -3243,7 +3441,19 @@
 
   if (params.get('mode') === 'solo') { cfg.appMode = 'SOLO'; saveCfg(); }
 
-  let roomCode = (params.get('room') || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const rawRoomFromUrl = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  let roomCode = rawRoomFromUrl || (cfg.lastRoomCode || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (!roomCode) {
+    roomCode = generateSecureRoomCode(9);
+  }
+  cfg.lastRoomCode = roomCode;
+  if (!cfg.roomKeys) cfg.roomKeys = {};
+  if (sharedKeyFromHash) {
+    cfg.roomKeys[roomCode] = sharedKeyFromHash;
+  } else if (!cfg.roomKeys[roomCode]) {
+    cfg.roomKeys[roomCode] = generateRoomKey();
+  }
+  saveCfg();
   const effectiveUrlPin = sharedPinFromHash || (urlPinParam !== null ? urlPinParam : '');
   if (effectiveUrlPin) {
     cfg.roomPins[roomCode] = effectiveUrlPin;
@@ -4106,7 +4316,7 @@
 
   async function publishMqttScriptIfNeeded(force = false) {
     if (!mqttConnected || !mqttTopicBase || haState !== 'ACTIVE_MASTER') return;
-    const h = computeFastHash(JSON.stringify(serializeScriptClean(state.script)));
+    const h = computeScriptFingerprint(JSON.stringify(serializeScriptClean(state.script)));
     if (!force && h === lastPublishedScriptHash) return;
     lastPublishedScriptHash = h;
     const packed = await compressJsonToB64(state.script);
@@ -4232,26 +4442,40 @@
       broadcastPeerPacket({ type: 'room_state', payload });
     }
     if (lanWs && lanWs.readyState === WebSocket.OPEN) {
-      const rHash = computeRoomTopicBase(state.code || 'STG101', state.roomPin || '');
-      try {
-        lanWs.send(JSON.stringify({
-          type: 'pub',
-          room_hash: rHash,
-          topic: `${rHash}/state`,
-          payload: { type: 'room_state', sender_cid: CLIENT_ID, payload },
-          retain: true,
-          msg_id: safeUuid(),
-        }));
-      } catch {}
+      const rHash = computeRoomTopicBase(state.code, state.roomPin || '');
+      encryptRoomEnvelope({ type: 'room_state', sender_cid: CLIENT_ID, payload }).then((encPayload) => {
+        try {
+          if (lanWs && lanWs.readyState === WebSocket.OPEN) {
+            lanWs.send(JSON.stringify({
+              type: 'pub',
+              room_hash: rHash,
+              topic: `${rHash}/state`,
+              payload: encPayload,
+              retain: true,
+              msg_id: safeUuid(),
+            }));
+          }
+        } catch {}
+      });
     }
     if (supaChannel && isCloudOnline) {
       supaChannel.send({ type: 'broadcast', event: 'room_state', payload }).catch(() => {});
     }
     if (supabaseClient && isCloudOnline && networkOnline) {
       try {
-        const dbPayload = includeScript ? payload : { ...payload, script_json: state.script };
-        const { error } = await supabaseClient.from('rooms').upsert(dbPayload, { onConflict: 'code' });
+        // Тяжёлый script_json вынесен в отдельную не-Realtime таблицу public.room_scripts
+        const lightPayload = { ...payload };
+        delete lightPayload.script_json;
+        const { error } = await supabaseClient.from('rooms').upsert(lightPayload, { onConflict: 'code' });
         if (error) console.warn('Supabase upsert error:', error.message);
+        if (includeScript) {
+          await supabaseClient.from('room_scripts').upsert({
+            room_code: state.code,
+            schema_version: 15,
+            title: state.title,
+            script_json: serializeScriptClean(state.script),
+          }, { onConflict: 'room_code' });
+        }
       } catch (e) { console.warn('Supabase upsert failed:', e); }
     }
   }
@@ -4713,17 +4937,21 @@
       mqttPublish(`${mqttTopicBase}/evt`, pkt, false);
     }
     if (lanWs && lanWs.readyState === WebSocket.OPEN && (!isMasterOnly || haState !== 'DEMOTED_OBSERVER')) {
-      const rHash = computeRoomTopicBase(state.code || 'STG101', state.roomPin || '');
-      try {
-        lanWs.send(JSON.stringify({
-          type: 'pub',
-          room_hash: rHash,
-          topic: `${rHash}/evt`,
-          payload: pkt,
-          retain: false,
-          msg_id: msgId,
-        }));
-      } catch {}
+      const rHash = computeRoomTopicBase(state.code, state.roomPin || '');
+      encryptRoomEnvelope(pkt).then((encPkt) => {
+        try {
+          if (lanWs && lanWs.readyState === WebSocket.OPEN) {
+            lanWs.send(JSON.stringify({
+              type: 'pub',
+              room_hash: rHash,
+              topic: `${rHash}/evt`,
+              payload: encPkt,
+              retain: false,
+              msg_id: msgId,
+            }));
+          }
+        } catch {}
+      });
     }
     if (supaChannel && isCloudOnline && (!isMasterOnly || haState !== 'DEMOTED_OBSERVER')) {
       supaChannel.send({ type: 'broadcast', event: type, payload: pkt }).catch(() => {});
@@ -4736,14 +4964,14 @@
   function resolveLanSyncUrl() {
     if (location.port === '8765') {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      return `${proto}//${location.host}/sync?room=${encodeURIComponent(state.code || 'STG101')}`;
+      return `${proto}//${location.host}/sync?room=${encodeURIComponent(state.code)}`;
     }
     const raw = (cfg && cfg.bridgeUrl ? String(cfg.bridgeUrl).trim() : '');
     if (!raw) return '';
     try {
       const u = new URL(raw.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:'));
       u.pathname = '/sync';
-      u.searchParams.set('room', state.code || 'STG101');
+      u.searchParams.set('room', state.code);
       return u.toString();
     } catch {
       return '';
@@ -4763,30 +4991,41 @@
     try {
       const ws = new WebSocket(url);
       lanWs = ws;
-      ws.onopen = () => {
+      ws.onopen = async () => {
         if (lanWs !== ws) return;
         lanWsConnected = true;
         lastMasterHbPerfMs = performance.now();
         updateConnectionUI('online', `LAN · ${onlinePeersCount}`);
-        const rHash = computeRoomTopicBase(state.code || 'STG101', state.roomPin || '');
+        const rHash = computeRoomTopicBase(state.code, state.roomPin || '');
+        const rTok = await getCurrentRoomToken();
         try {
-          ws.send(JSON.stringify({ type: 'join', room_hash: rHash, cid: CLIENT_ID }));
+          ws.send(JSON.stringify({ type: 'join', room_hash: rHash, cid: CLIENT_ID, room_token: rTok }));
           if (haState === 'ACTIVE_MASTER') {
+            const encState = await encryptRoomEnvelope({ type: 'room_state', sender_cid: CLIENT_ID, payload: buildCompactRoomPayload({}, false) });
             ws.send(JSON.stringify({
               type: 'pub',
               room_hash: rHash,
               topic: `${rHash}/state`,
-              payload: { type: 'room_state', sender_cid: CLIENT_ID, payload: buildCompactRoomPayload({}, false) },
+              payload: encState,
               retain: true,
               msg_id: safeUuid(),
             }));
           }
         } catch {}
       };
-      ws.onmessage = (ev) => {
+      ws.onmessage = async (ev) => {
         try {
           const raw = JSON.parse(ev.data || '{}');
-          const data = (raw && raw.type === 'msg' && raw.payload && typeof raw.payload === 'object') ? raw.payload : raw;
+          if (raw && raw.type === 'error' && raw.detail === 'INVALID_ROOM_TOKEN') {
+            toast('Отклонено LAN-мостом: неверный room_token (проверьте QR-ссылку #key=).', 5000);
+            return;
+          }
+          let inner = (raw && raw.type === 'msg' && raw.payload && typeof raw.payload === 'object') ? raw.payload : raw;
+          if (inner && inner.e2e === 1) {
+            inner = await decryptRoomEnvelope(inner);
+            if (!inner) return;
+          }
+          const data = inner;
           if (!data || data.sender_cid === CLIENT_ID) return;
           if (data.msg_id && isMsgDuplicate(data.msg_id)) return;
           if (data.type === 'room_state' && data.payload) applyRemoteRoomState(data.payload, 'lan');
@@ -4988,14 +5227,27 @@
       }
       return;
     }
-    try {
-      const str = typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj);
-      const msg = new PahoApi.Message(str);
-      msg.destinationName = topic;
-      msg.qos = 0;
-      msg.retained = Boolean(retained);
-      mqttClient.send(msg);
-    } catch {}
+    const doSend = (str) => {
+      try {
+        if (!mqttClient || !mqttConnected) return;
+        const msg = new PahoApi.Message(str);
+        msg.destinationName = topic;
+        msg.qos = 0;
+        msg.retained = Boolean(retained);
+        mqttClient.send(msg);
+      } catch {}
+    };
+    const isEmpty = payloadObj === '' || payloadObj === null || payloadObj === undefined;
+    if (isEmpty) {
+      doSend('');
+      return;
+    }
+    encryptRoomEnvelope(payloadObj).then((env) => {
+      const str = typeof env === 'string' ? env : JSON.stringify(env);
+      doSend(str);
+    }).catch(() => {
+      doSend(typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj));
+    });
   }
 
   function rebuildMqttRoster() {
@@ -5081,7 +5333,7 @@
             mqttPresenceMap.delete(cid);
           } else {
             try {
-              const prof = JSON.parse(raw);
+              const prof = await decryptRoomEnvelope(raw);
               if (prof && prof.cid) mqttPresenceMap.set(prof.cid, { ...prof, ts: prof.ts || Date.now() });
             } catch {}
           }
@@ -5091,7 +5343,8 @@
 
         if (!raw) return;
         let data = null;
-        try { data = JSON.parse(raw); } catch { return; }
+        try { data = await decryptRoomEnvelope(raw); } catch { return; }
+        if (!data || typeof data !== 'object') return;
 
         if (topic === `${mqttTopicBase}/master`) {
           const mEpoch = Number(data.master_epoch || 1);
@@ -5125,7 +5378,7 @@
           if (data.sender_cid && data.sender_cid === CLIENT_ID) return;
           const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
           if (incEpoch < (state.masterEpoch || 1)) return;
-          if (data.script_hash && data.script_hash === computeFastHash(JSON.stringify(serializeScriptClean(state.script)))) {
+          if (data.script_hash && data.script_hash === computeScriptFingerprint(JSON.stringify(serializeScriptClean(state.script)))) {
             lastPublishedScriptHash = data.script_hash;
             return;
           }
@@ -5453,10 +5706,23 @@
             isCloudOnline = true;
             await pushRoomState();
           }
+          // Подгружаем сценарий из отдельной не-Realtime таблицы room_scripts (с fallback на rooms.script_json)
+          try {
+            const { data: scrRow } = await client.from('room_scripts').select('script_json, title').eq('room_code', state.code).maybeSingle();
+            if (scrRow && Array.isArray(scrRow.script_json) && scrRow.script_json.length) {
+              state.script = scrRow.script_json;
+              if (scrRow.title) state.title = scrRow.title;
+              rebuildWordWeights();
+            }
+          } catch {}
         } else {
+          const initPin = (state.roomPin || '').trim().length >= 4 ? state.roomPin.trim() : randomPin();
+          state.roomPin = initPin;
+          cfg.roomPins[state.code] = initPin;
+          saveCfg();
           const initPayload = {
             code: state.code,
-            room_pin: state.roomPin || '',
+            room_pin: initPin,
             title: state.title,
             current_line_id: state.currentLineId,
             control_mode: state.controlMode,
@@ -5468,7 +5734,6 @@
             listener_name: state.listenerName,
             listener_lease_until: state.listenerLeaseUntil,
             skipped_lines: state.skippedLines,
-            script_json: state.script,
             fired_cues: state.firedCues,
             acked_cues: state.ackedCues,
             standby_ready: state.standbyReady,
@@ -5477,11 +5742,17 @@
           const { error: insErr } = await client.from('rooms').insert(initPayload);
           if (insErr) {
             if (insErr.code === '23505') {
-              toast('Неверный PIN комнаты! Укажите правильный PIN в «📁 События».', 5500);
+              toast('Неверный PIN комнаты! Укажите правильный PIN в «События».', 5500);
               throw new Error('Неверный PIN комнаты');
             }
             throw insErr;
           }
+          await client.from('room_scripts').upsert({
+            room_code: state.code,
+            schema_version: 15,
+            title: state.title,
+            script_json: serializeScriptClean(state.script),
+          }, { onConflict: 'room_code' });
         }
 
         const { data: msgs } = await client
@@ -7447,6 +7718,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!base) throw new Error('Не задан URL Cloudflare Worker');
     const headers = { 'Content-Type': 'application/json' };
     if (cfg.accessKey) headers['X-StageSync-Key'] = cfg.accessKey;
+    if (state.code) headers['X-StageSync-Room'] = state.code;
     const resp = await fetchWithTimeout(base + path, {
       method: 'POST',
       headers,
@@ -7986,7 +8258,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           toast('Ошибка загрузки аудио в Storage: ' + error.message);
           audioPath = '';
         } else {
-          audioUrl = supabaseClient.storage.from('walkie-audio').getPublicUrl(audioPath).data.publicUrl;
+          const { data: signedData, error: signErr } = await supabaseClient.storage.from('walkie-audio').createSignedUrl(audioPath, 3600);
+          if (signErr || !signedData || !signedData.signedUrl) {
+            toast('Не удалось создать временную Signed URL ссылку: ' + (signErr ? signErr.message : 'ошибка'));
+            audioUrl = '';
+          } else {
+            audioUrl = signedData.signedUrl;
+          }
         }
       } catch (e) {
         toast('Сбой загрузки аудио: ' + e.message);
@@ -9740,6 +10018,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function buildShareUrl() {
     const pin = state.roomPin || cfg.roomPins[state.code] || '';
+    const rKey = ensureRoomKey(state.code);
     const brokerParam = `&b=${mqttBrokerIdx}`;
     let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}${pin ? `&pin=${encodeURIComponent(pin)}` : ''}${brokerParam}`;
     const pub = {};
@@ -9751,9 +10030,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('shareIncludeAccessKey') && el('shareIncludeAccessKey').checked && cfg.accessKey) {
       pub.accessKey = cfg.accessKey;
     }
+    // E2E ключ комнаты передаётся строго в URL fragment (#key=...), никогда не уходит на сервер в HTTP-логах
+    const hashParts = [`key=${encodeURIComponent(rKey)}`];
     if (Object.keys(pub).length > 0) {
-      url += `#cfg=${encodeB64Utf8(JSON.stringify(pub))}`;
+      hashParts.push(`cfg=${encodeURIComponent(encodeB64Utf8(JSON.stringify(pub)))}`);
     }
+    url += `#${hashParts.join('&')}`;
     return url;
   }
 
@@ -11445,7 +11727,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function maybeShowWelcome() {
     if (cfg.welcomed || joinedViaShareLink || hadRoomParam) return;
-    if (el('welcRoomCode')) el('welcRoomCode').value = state.code || 'STG101';
+    if (el('welcRoomCode')) el('welcRoomCode').value = state.code || '';
     if (el('welcUserName')) el('welcUserName').value = cfg.userName === 'Оператор' ? '' : (cfg.userName || '');
     openModal('welcomeModal');
   }
@@ -11464,7 +11746,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
   if (el('welcJoinBtn')) {
     el('welcJoinBtn').onclick = async () => {
-      const code = (el('welcRoomCode').value.trim() || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      const code = (el('welcRoomCode').value.trim() || generateSecureRoomCode(9)).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
       const pin = el('welcRoomPin') ? el('welcRoomPin').value.trim() : '';
       const name = el('welcUserName').value.trim() || 'Участник';
       const role = el('welcRole').value || 'ALL';
@@ -11684,7 +11966,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   el('joinRoomBtn').onclick = async () => {
     cfg.userName = el('inputUserName').value.trim() || 'Оператор';
-    const newCode = (el('inputRoomCode').value.trim() || 'STG101').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const newCode = (el('inputRoomCode').value.trim() || generateSecureRoomCode(9)).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const pin = el('inputRoomPin').value.trim();
     const dPin = el('inputDirectorPin') ? el('inputDirectorPin').value.trim() : '';
     if (pin) cfg.roomPins[newCode] = pin;

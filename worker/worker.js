@@ -1,5 +1,5 @@
 /**
- * StageSync Pro v2.1 — Cloudflare Worker Free (прокси ИИ и Telegram-уведомлений)
+ * StageSync Pro v15.0 — Cloudflare Worker (прокси ИИ и Telegram-уведомлений)
  *
  * Эндпоинты:
  *   GET  /api/health      — проверка доступности и активных модулей
@@ -11,29 +11,77 @@
 
 const MAX_WHISPER_BYTES = 512 * 1024;
 const MAX_GEMINI_AUDIO_BYTES = 1536 * 1024;
+const DEFAULT_ALLOWED_ORIGIN = 'https://kap1001z15-lab.github.io';
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_IP = 60;
+const RATE_LIMIT_ROOM = 120;
+
+const ipBuckets = new Map();
+const roomBuckets = new Map();
+
+function pruneBuckets(map, now) {
+  if (map.size <= 1000) return;
+  for (const [k, list] of map.entries()) {
+    const fresh = list.filter((ts) => now - ts < RATE_WINDOW_MS);
+    if (fresh.length === 0) map.delete(k);
+    else map.set(k, fresh);
+  }
+}
+
+function checkSlidingLimit(map, key, limit) {
+  if (!key) return { ok: true, retryAfter: 0 };
+  const now = Date.now();
+  pruneBuckets(map, now);
+  const existing = map.get(key) || [];
+  const fresh = existing.filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (fresh.length >= limit) {
+    const oldest = fresh[0] || now;
+    const retryAfter = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - oldest)) / 1000));
+    map.set(key, fresh);
+    return { ok: false, retryAfter };
+  }
+  fresh.push(now);
+  map.set(key, fresh);
+  return { ok: true, retryAfter: 0 };
+}
+
+function getAllowedOriginsList(env) {
+  const raw = String(env.ALLOWED_ORIGIN || DEFAULT_ALLOWED_ORIGIN).trim();
+  const list = raw
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter((s) => s && s !== '*');
+  return list.length ? list : [DEFAULT_ALLOWED_ORIGIN];
+}
+
+function resolveAllowedOrigin(env, origin) {
+  if (!origin) return null;
+  const norm = String(origin).trim().replace(/\/+$/, '');
+  const list = getAllowedOriginsList(env);
+  return list.includes(norm) ? norm : null;
+}
 
 function corsHeaders(env, origin) {
-  const raw = String(env.ALLOWED_ORIGIN || '*').trim();
-  let allowOrigin = '*';
-  if (raw !== '*') {
-    const list = raw.split(',').map((s) => s.trim()).filter(Boolean);
-    allowOrigin = list.includes(origin) ? origin : (list[0] || '*');
-  }
-  return {
-    'Access-Control-Allow-Origin': allowOrigin,
+  const allowed = resolveAllowedOrigin(env, origin);
+  const headers = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-StageSync-Key',
+    'Access-Control-Allow-Headers': 'Content-Type, X-StageSync-Key, X-StageSync-Room',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
+  if (allowed) {
+    headers['Access-Control-Allow-Origin'] = allowed;
+  }
+  return headers;
 }
 
-function jsonResponse(data, status, env, origin) {
+function jsonResponse(data, status, env, origin, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       ...corsHeaders(env, origin),
+      ...extraHeaders,
     },
   });
 }
@@ -50,10 +98,25 @@ function timingSafeEqualStr(a, b) {
   return diff === 0;
 }
 
+// Fail-closed access check: rejects when ACCESS_KEY is unset or header mismatches.
 function checkAccess(request, env) {
-  if (!env.ACCESS_KEY) return true;
+  const configured = String(env.ACCESS_KEY || '').trim();
+  if (!configured) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'ACCESS_KEY не настроен на сервере (fail-closed)',
+    };
+  }
   const provided = request.headers.get('X-StageSync-Key') || '';
-  return timingSafeEqualStr(provided, env.ACCESS_KEY);
+  if (!provided || !timingSafeEqualStr(provided, configured)) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Неверный ключ доступа X-StageSync-Key',
+    };
+  }
+  return { ok: true, status: 200, error: '' };
 }
 
 function stripDataUrlPrefix(b64) {
@@ -102,8 +165,9 @@ async function runWhisper(env, audioBytes, cleanedBase64, language = 'ru', promp
     const res = await env.AI.run(model, payload);
     return { text: (res && res.text ? res.text : '').trim(), model };
   }
-  const bytes = audioBytes || base64ToUint8Array(cleanedBase64);
-  const payload = { audio: Array.from(bytes) };
+  // Pass Uint8Array directly to avoid JS array memory spikes (no Array.from).
+  const bytes = audioBytes instanceof Uint8Array ? audioBytes : base64ToUint8Array(cleanedBase64);
+  const payload = { audio: bytes };
   if (cleanPrompt) payload.initial_prompt = cleanPrompt;
   const res = await env.AI.run(model, payload);
   return { text: (res && res.text ? res.text : '').trim(), model };
@@ -200,7 +264,18 @@ function escapeHtml(str) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const origin = request.headers.get('Origin') || '*';
+    const origin = request.headers.get('Origin') || '';
+
+    // Strict CORS check for any request carrying an Origin header
+    if (origin && !resolveAllowedOrigin(env, origin)) {
+      return new Response(JSON.stringify({ error: 'Origin не разрешён политикой CORS' }), {
+        status: 403,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Vary: 'Origin',
+        },
+      });
+    }
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(env, origin) });
@@ -210,13 +285,15 @@ export default {
       return jsonResponse(
         {
           ok: true,
-          version: '2.1',
+          version: '15.0',
+          cors_strict: true,
           whisper_bound: Boolean(env.AI),
           whisper_model: env.WHISPER_MODEL || '@cf/openai/whisper',
           gemini_configured: Boolean(env.GEMINI_API_KEY),
           gemini_model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
           telegram_configured: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
-          access_key_required: Boolean(env.ACCESS_KEY),
+          access_key_required: true,
+          access_key_configured: Boolean(String(env.ACCESS_KEY || '').trim()),
         },
         200,
         env,
@@ -224,8 +301,40 @@ export default {
       );
     }
 
-    if (!checkAccess(request, env)) {
-      return jsonResponse({ error: 'Неверный ключ доступа X-StageSync-Key' }, 401, env, origin);
+    const access = checkAccess(request, env);
+    if (!access.ok) {
+      return jsonResponse({ error: access.error }, access.status, env, origin);
+    }
+
+    // Sliding-window rate limit per IP and per room
+    const clientIp = (
+      request.headers.get('CF-Connecting-IP') ||
+      (request.headers.get('X-Forwarded-For') || '').split(',')[0].trim() ||
+      'unknown'
+    ).slice(0, 64);
+    const roomId = String(request.headers.get('X-StageSync-Room') || '').trim().toUpperCase().slice(0, 32);
+
+    const ipCheck = checkSlidingLimit(ipBuckets, clientIp, RATE_LIMIT_IP);
+    if (!ipCheck.ok) {
+      return jsonResponse(
+        { error: 'Слишком много запросов с вашего IP. Повторите позже.' },
+        429,
+        env,
+        origin,
+        { 'Retry-After': String(ipCheck.retryAfter) }
+      );
+    }
+    if (roomId) {
+      const roomCheck = checkSlidingLimit(roomBuckets, roomId, RATE_LIMIT_ROOM);
+      if (!roomCheck.ok) {
+        return jsonResponse(
+          { error: 'Превышен лимит запросов для комнаты. Повторите позже.' },
+          429,
+          env,
+          origin,
+          { 'Retry-After': String(roomCheck.retryAfter) }
+        );
+      }
     }
 
     try {
@@ -415,7 +524,7 @@ export default {
         );
       }
 
-      // 4. Отправка уведомлений в Telegram (будильник на заблокированный экран)
+      // 4. Отправка уведомлений в Telegram
       if (url.pathname === '/api/notify' && request.method === 'POST') {
         if (!env.TELEGRAM_BOT_TOKEN) {
           return jsonResponse({ sent: false, reason: 'TELEGRAM_BOT_TOKEN не задан' }, 200, env, origin);
@@ -423,7 +532,7 @@ export default {
         const body = await request.json();
         const targetRole = String(body.target_role || 'ALL');
         const priority = String(body.priority || 'NORMAL');
-        const title = String(body.title || 'StageSync').slice(0, 120);
+        const title = String(body.title || 'StageSync Pro').slice(0, 120);
         const text = String(body.text || '').slice(0, 2000);
         const rawAudioUrl = body.audio_url ? String(body.audio_url).trim() : '';
         const safeAudioUrl = rawAudioUrl.startsWith('https://') ? rawAudioUrl : '';
@@ -433,10 +542,10 @@ export default {
           return jsonResponse({ sent: false, reason: 'Не задан TELEGRAM_CHAT_ID' }, 200, env, origin);
         }
 
-        const badge = priority === 'URGENT' ? '🚨 <b>СРОЧНО</b>' : '📣 <b>Уведомление</b>';
+        const badge = priority === 'URGENT' ? '<b>[СРОЧНО]</b>' : '<b>[Уведомление]</b>';
         let msg = `${badge} · <b>${escapeHtml(title)}</b>\n${escapeHtml(text)}`;
         if (safeAudioUrl) {
-          msg += `\n🎧 <a href="${escapeHtml(safeAudioUrl)}">Прослушать голосовую запись</a>`;
+          msg += `\n<a href="${escapeHtml(safeAudioUrl)}">Прослушать голосовую запись</a>`;
         }
 
         const results = [];

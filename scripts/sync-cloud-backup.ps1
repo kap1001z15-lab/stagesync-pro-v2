@@ -22,13 +22,17 @@ function Write-SyncLog($msg) {
 
 # 1. Вычисляем SHA-256 отпечаток ключевых файлов проекта
 $trackedFiles = @()
-foreach ($rel in @('index.html', 'manifest.json', 'sw.js', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore')) {
+foreach ($rel in @('index.html', 'manifest.json', 'sw.js', 'version.json', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore')) {
   $fp = Join-Path $ProjectDir $rel
   if (Test-Path $fp) { $trackedFiles += Get-Item $fp }
 }
-foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', 'bridge', 'training_data', '.github\workflows')) {
+foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', 'bridge', 'docs', 'training_data', '.github\workflows')) {
   $sp = Join-Path $ProjectDir $sub
-  if (Test-Path $sp) { $trackedFiles += Get-ChildItem -Path $sp -File -Recurse }
+  if (Test-Path $sp) {
+    $trackedFiles += Get-ChildItem -Path $sp -File -Recurse | Where-Object {
+      $_.Name -ne '.bridge_token' -and $_.FullName -notmatch '\\(__pycache__|logs)\\' -and $_.Extension -notin '.sqlite','.sqlite3','.db','.pyc'
+    }
+  }
 }
 $trackedFiles = $trackedFiles | Sort-Object FullName -Unique
 
@@ -63,13 +67,42 @@ $latestZip = Join-Path $BackupDir 'StageSync_Pro_latest.zip'
 $datedZip = Join-Path $BackupDir "StageSync_Pro_$stamp.zip"
 $bundlePath = Join-Path $BackupDir 'StageSync_Pro_repo.bundle'
 
-$zipItems = @('index.html', 'manifest.json', 'sw.js', 'version.json', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore', 'icons', 'scripts', 'bridge', 'supabase', 'worker', '.github') |
-  ForEach-Object { Join-Path $ProjectDir $_ } |
-  Where-Object { Test-Path $_ }
-
-if (Test-Path $latestZip) { Remove-Item $latestZip -Force }
-Compress-Archive -Path $zipItems -DestinationPath $latestZip -CompressionLevel Optimal -Force
-Copy-Item -Path $latestZip -Destination $datedZip -Force
+$stageDir = Join-Path $env:TEMP ("stagesync_zip_stage_" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+try {
+  foreach ($item in @('index.html', 'manifest.json', 'sw.js', 'version.json', 'qrcode.min.js', 'paho-mqtt.min.js', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore', 'icons', 'scripts', 'docs', 'supabase', 'worker', '.github')) {
+    $src = Join-Path $ProjectDir $item
+    if (Test-Path $src) {
+      Copy-Item -Path $src -Destination (Join-Path $stageDir $item) -Recurse -Force
+    }
+  }
+  $bridgeSrc = Join-Path $ProjectDir 'bridge'
+  if (Test-Path $bridgeSrc) {
+    $bridgeDst = Join-Path $stageDir 'bridge'
+    New-Item -ItemType Directory -Force -Path $bridgeDst | Out-Null
+    Get-ChildItem -Path $bridgeSrc -File -Recurse | Where-Object {
+      $_.Name -ne '.bridge_token' -and
+      $_.Name -notlike '.env*' -and
+      $_.Name -notlike '*.sqlite*' -and
+      $_.Name -notlike '*.db' -and
+      $_.Name -notlike '*.key' -and
+      $_.Name -notlike '*.pem' -and
+      $_.Extension -ne '.pyc' -and
+      $_.FullName -notmatch '\\(__pycache__|logs)\\'
+    } | ForEach-Object {
+      $rel = $_.FullName.Substring($bridgeSrc.Length).TrimStart('\')
+      $dest = Join-Path $bridgeDst $rel
+      $destParent = Split-Path -Parent $dest
+      if (!(Test-Path $destParent)) { New-Item -ItemType Directory -Force -Path $destParent | Out-Null }
+      Copy-Item -Path $_.FullName -Destination $dest -Force
+    }
+  }
+  if (Test-Path $latestZip) { Remove-Item $latestZip -Force }
+  Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $latestZip -CompressionLevel Optimal -Force
+  Copy-Item -Path $latestZip -Destination $datedZip -Force
+} finally {
+  Remove-Item -Path $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # Оставляем только последние 10 датированных архивов
 Get-ChildItem -Path $BackupDir -Filter 'StageSync_Pro_20*.zip' |

@@ -1,42 +1,97 @@
 -- =============================================================================
--- StageSync Pro v2.1 — Схема Supabase Free ($0, без банковской карты)
+-- StageSync Pro v15.0 Pro Edition — Схема Supabase Free ($0)
 -- Запустите целиком в: Supabase Dashboard -> SQL Editor -> New Query -> Run
--- Безопасно запускать повторно поверх v1 и v2 (IF NOT EXISTS + ALTER).
+-- Безопасно запускать повторно поверх v1/v2/v14 (IF NOT EXISTS + мягкая миграция).
 -- =============================================================================
 
 create table if not exists public.rooms (
   code text primary key,
   title text not null default 'Новое мероприятие',
-  room_pin text not null default '',
+  room_pin text not null,
   current_line_id integer not null default 0,
   control_mode text not null default 'AI_AUTO'
     check (control_mode in ('AI_AUTO', 'MANUAL_LOCK', 'PAUSED')),
+  session_mode text not null default 'REHEARSAL'
+    check (session_mode in ('TEST', 'REHEARSAL', 'SHOW')),
   state_version bigint not null default 1,
+  master_epoch integer not null default 1,
   ai_cooldown_until bigint not null default 0,
   block_started_at bigint not null default 0,
   active_suggestion jsonb,
   ai_status text default 'idle',
-  -- v2: Аренда единственного активного слушателя ИИ (защита от Split-Brain)
+  -- Аренда единственного активного слушателя ИИ (защита от Split-Brain)
   listener_id text default '',
   listener_name text default '',
   listener_lease_until bigint not null default 0,
-  -- v2 / v2.1: Пропущенные блоки, сценарий, метки GO/ACK и STANDBY-готовность
+  -- Лёгкие метаданные шоу (тяжёлый сценарий вынесен в public.room_scripts!)
   skipped_lines jsonb not null default '[]'::jsonb,
   script_json jsonb not null default '[]'::jsonb,
   fired_cues jsonb not null default '[]'::jsonb,
   acked_cues jsonb not null default '[]'::jsonb,
   standby_ready jsonb not null default '[]'::jsonb,
   updated_by text default 'system',
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint rooms_pin_min_len check (length(trim(room_pin)) >= 4)
 );
 
--- Мягкая миграция с v1/v2 на v2.1
+-- Мягкая миграция существующих таблиц на v15.0
 alter table public.rooms add column if not exists listener_id text default '';
 alter table public.rooms add column if not exists listener_name text default '';
 alter table public.rooms add column if not exists listener_lease_until bigint not null default 0;
 alter table public.rooms add column if not exists skipped_lines jsonb not null default '[]'::jsonb;
-alter table public.rooms add column if not exists room_pin text not null default '';
 alter table public.rooms add column if not exists standby_ready jsonb not null default '[]'::jsonb;
+alter table public.rooms add column if not exists session_mode text not null default 'REHEARSAL';
+alter table public.rooms add column if not exists master_epoch integer not null default 1;
+
+-- Запрещаем пустой room_pin в существующих строках и добавляем constraint
+do $$
+begin
+  update public.rooms
+    set room_pin = lpad((floor(random() * 900000 + 100000))::int::text, 6, '0')
+    where room_pin is null or length(trim(room_pin)) < 4;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'rooms_pin_min_len' and conrelid = 'public.rooms'::regclass
+  ) then
+    alter table public.rooms
+      add constraint rooms_pin_min_len check (length(trim(room_pin)) >= 4);
+  end if;
+end $$;
+
+-- Отдельная таблица для тяжёлого сценария (НЕ включена в supabase_realtime!)
+create table if not exists public.room_scripts (
+  room_code text primary key references public.rooms(code) on delete cascade,
+  schema_version integer not null default 15,
+  title text not null default '',
+  script_json jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.touch_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists trg_rooms_updated_at on public.rooms;
+create trigger trg_rooms_updated_at
+before update on public.rooms
+for each row execute function public.touch_updated_at();
+
+drop trigger if exists trg_room_scripts_updated_at on public.room_scripts;
+create trigger trg_room_scripts_updated_at
+before update on public.room_scripts
+for each row execute function public.touch_updated_at();
+
+-- Переносим уже существующие script_json в room_scripts и очищаем из Realtime-таблицы при желании
+insert into public.room_scripts (room_code, schema_version, title, script_json)
+select code, 15, title, script_json
+from public.rooms
+where script_json is not null and jsonb_array_length(script_json) > 0
+on conflict (room_code) do nothing;
 
 create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
@@ -57,19 +112,6 @@ create table if not exists public.messages (
 create index if not exists idx_messages_room_created
   on public.messages (room_code, created_at desc);
 
-create or replace function public.touch_rooms_updated_at()
-returns trigger as $$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$$ language plpgsql;
-
-drop trigger if exists trg_rooms_updated_at on public.rooms;
-create trigger trg_rooms_updated_at
-before update on public.rooms
-for each row execute function public.touch_rooms_updated_at();
-
 do $$
 begin
   if not exists (
@@ -87,12 +129,12 @@ begin
   end if;
 end $$;
 
--- Бакет рации с расширенным списком MIME (Chrome/Android, Safari/iOS, Firefox)
+-- Приватный бакет рации: доступ исключительно по временным Signed URLs
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'walkie-audio',
   'walkie-audio',
-  true,
+  false,
   5242880,
   array[
     'audio/webm',
@@ -108,24 +150,27 @@ values (
   ]
 )
 on conflict (id) do update set
+  public = false,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
 -- =============================================================================
--- RLS-политики с защитой по заголовку x-room-pin (без платной авторизации)
+-- Строгие RLS-политики: пустой room_pin ЗАПРЕЩЁН везде
 -- =============================================================================
 
 create or replace function public.req_room_pin()
 returns text as $$
   select coalesce(
-    (nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-room-pin'),
+    trim((nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-room-pin')),
     ''
   );
 $$ language sql stable;
 
 alter table public.rooms enable row level security;
+alter table public.room_scripts enable row level security;
 alter table public.messages enable row level security;
 
+-- public.rooms
 drop policy if exists "stagesync_rooms_all" on public.rooms;
 drop policy if exists "stagesync_rooms_select" on public.rooms;
 drop policy if exists "stagesync_rooms_insert" on public.rooms;
@@ -133,18 +178,64 @@ drop policy if exists "stagesync_rooms_update" on public.rooms;
 
 create policy "stagesync_rooms_select"
   on public.rooms for select
-  using (room_pin = '' or room_pin = public.req_room_pin());
+  using (length(trim(room_pin)) >= 4 and room_pin = public.req_room_pin());
 
 create policy "stagesync_rooms_insert"
   on public.rooms for insert
-  with check (true);
+  with check (length(trim(room_pin)) >= 4 and room_pin = public.req_room_pin());
 
 create policy "stagesync_rooms_update"
   on public.rooms for update
-  using (room_pin = '' or room_pin = public.req_room_pin())
-  with check (room_pin = '' or room_pin = public.req_room_pin());
--- DELETE для anon полностью запрещён
+  using (length(trim(room_pin)) >= 4 and room_pin = public.req_room_pin())
+  with check (length(trim(room_pin)) >= 4 and room_pin = public.req_room_pin());
 
+-- public.room_scripts (не в Realtime)
+drop policy if exists "stagesync_scripts_select" on public.room_scripts;
+drop policy if exists "stagesync_scripts_insert" on public.room_scripts;
+drop policy if exists "stagesync_scripts_update" on public.room_scripts;
+
+create policy "stagesync_scripts_select"
+  on public.room_scripts for select
+  using (
+    exists (
+      select 1 from public.rooms r
+      where r.code = room_code
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
+    )
+  );
+
+create policy "stagesync_scripts_insert"
+  on public.room_scripts for insert
+  with check (
+    exists (
+      select 1 from public.rooms r
+      where r.code = room_code
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
+    )
+  );
+
+create policy "stagesync_scripts_update"
+  on public.room_scripts for update
+  using (
+    exists (
+      select 1 from public.rooms r
+      where r.code = room_code
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.rooms r
+      where r.code = room_code
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
+    )
+  );
+
+-- public.messages
 drop policy if exists "stagesync_messages_all" on public.messages;
 drop policy if exists "stagesync_messages_select" on public.messages;
 drop policy if exists "stagesync_messages_insert" on public.messages;
@@ -155,7 +246,8 @@ create policy "stagesync_messages_select"
     exists (
       select 1 from public.rooms r
       where r.code = room_code
-        and (r.room_pin = '' or r.room_pin = public.req_room_pin())
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
     )
   );
 
@@ -165,26 +257,42 @@ create policy "stagesync_messages_insert"
     exists (
       select 1 from public.rooms r
       where r.code = room_code
-        and (r.room_pin = '' or r.room_pin = public.req_room_pin())
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
     )
   );
--- DELETE для anon полностью запрещён
 
+-- storage.objects: только участники комнаты с валидным x-room-pin
 drop policy if exists "stagesync_audio_read" on storage.objects;
 create policy "stagesync_audio_read"
   on storage.objects for select
-  using (bucket_id = 'walkie-audio');
+  using (
+    bucket_id = 'walkie-audio'
+    and exists (
+      select 1 from public.rooms r
+      where r.code = (storage.foldername(name))[1]
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
+    )
+  );
 
 drop policy if exists "stagesync_audio_insert" on storage.objects;
 create policy "stagesync_audio_insert"
   on storage.objects for insert
-  with check (bucket_id = 'walkie-audio');
+  with check (
+    bucket_id = 'walkie-audio'
+    and exists (
+      select 1 from public.rooms r
+      where r.code = (storage.foldername(name))[1]
+        and length(trim(r.room_pin)) >= 4
+        and r.room_pin = public.req_room_pin()
+    )
+  );
 
--- Удаляем старую небезопасную политику DELETE на storage.objects
 drop policy if exists "stagesync_audio_delete" on storage.objects;
 
 -- =============================================================================
--- Атомарное переключение меток ACK (GO) и STANDBY_READY (чтобы цеха не затирали друг друга)
+-- Атомарное переключение меток ACK (GO) и STANDBY_READY
 -- =============================================================================
 
 create or replace function public.toggle_room_cue_flag(
@@ -202,7 +310,8 @@ begin
   select * into v_row
   from public.rooms
   where code = p_code
-    and (room_pin = '' or room_pin = public.req_room_pin())
+    and length(trim(room_pin)) >= 4
+    and room_pin = public.req_room_pin()
   for update;
 
   if not found then
@@ -246,11 +355,7 @@ begin
 end;
 $$ language plpgsql security definer;
 
--- =============================================================================
 -- Очистка старых сообщений и возврат путей для удаления через Storage API
--- (Прямой DELETE FROM storage.objects в Supabase запрещён триггером!)
--- =============================================================================
-
 drop function if exists public.cleanup_old_walkie_data();
 
 create or replace function public.pop_expired_walkie_paths()

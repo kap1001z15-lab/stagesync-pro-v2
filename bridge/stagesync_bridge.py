@@ -750,12 +750,20 @@ def create_app(cfg: dict) -> web.Application:
                     await ws.send_str(json.dumps({"type": "error", "detail": "ROOM_CAP_REACHED"}))
                     continue
 
-                room = state.rooms.setdefault(room_hash, {"retained": {}, "clients": set()})
+                room = state.rooms.setdefault(room_hash, {"retained": {}, "clients": set(), "room_token": ""})
 
                 if ptype == "join":
                     if len(room["clients"]) >= 64:
                         await ws.send_str(json.dumps({"type": "error", "detail": "CLIENT_CAP_REACHED"}))
                         continue
+                    req_tok = str(pkt.get("room_token") or "").strip()
+                    existing_tok = str(room.get("room_token") or "")
+                    if existing_tok:
+                        if not req_tok or not hmac.compare_digest(req_tok, existing_tok):
+                            await ws.send_str(json.dumps({"type": "error", "detail": "INVALID_ROOM_TOKEN"}))
+                            continue
+                    elif req_tok:
+                        room["room_token"] = req_tok
                     joined_room = room_hash
                     joined_cid = str(pkt.get("cid") or uuid.uuid4().hex[:8])
                     room["clients"].add((ws, joined_cid))
@@ -806,6 +814,8 @@ def create_app(cfg: dict) -> web.Application:
                             await peer_ws.send_str(bye_out)
                         except Exception:
                             pass
+                if not room["clients"]:
+                    state.rooms.pop(joined_room, None)
         return ws
 
     def _is_destructive_action(act: dict) -> bool:
