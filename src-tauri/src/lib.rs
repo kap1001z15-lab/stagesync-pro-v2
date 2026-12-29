@@ -212,7 +212,8 @@ pub fn run() {
             if let Ok(cmd) = sidecar_cmd {
                 if let Ok((_rx, child)) = cmd.spawn() {
                     let st = app.state::<BridgeProcessState>();
-                    if let Ok(mut guard) = st.child.lock() {
+                    let lock_res = st.child.lock();
+                    if let Ok(mut guard) = lock_res {
                         *guard = Some(child);
                     }
                 }
@@ -231,7 +232,8 @@ pub fn run() {
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
             let st = app_handle.state::<BridgeProcessState>();
-            if let Ok(mut guard) = st.child.lock() {
+            let lock_res = st.child.lock();
+            if let Ok(mut guard) = lock_res {
                 if let Some(child) = guard.take() {
                     let _ = child.kill();
                 }
