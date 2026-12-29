@@ -1,19 +1,19 @@
-const CACHE_NAME = 'stagesync-pro-v14.1';
+const CACHE_NAME = 'stagesync-pro-v15.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './qrcode.min.js',
   './paho-mqtt.min.js',
+  './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
+  // Atomic shell pre-cache: every critical asset must succeed together.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(SHELL_ASSETS.map((url) => cache.add(url)))
-    )
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );
 });
 
@@ -37,7 +37,11 @@ function fetchWithTimeout(request, timeoutMs = 2500) {
 }
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+  } else if (event.data === 'CLEAR_CACHE') {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -79,25 +83,31 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Normalize all navigation requests (?room=...&pin=...) to canonical ./index.html cache key
+  if (isNav) {
+    event.respondWith(
+      fetchWithTimeout(event.request, 3500)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match('./index.html').then((res) => res || Response.error()))
+    );
+    return;
+  }
+
   event.respondWith(
-    fetchWithTimeout(event.request, isNav ? 3500 : 2500)
+    fetchWithTimeout(event.request, 2500)
       .then((response) => {
-        if (
-          response &&
-          response.status === 200 &&
-          (response.type === 'basic' || (isCdnAsset && response.type === 'cors'))
-        ) {
+        if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       })
-      .catch(() =>
-        caches.match(event.request).then((res) => {
-          if (res) return res;
-          if (isNav) return caches.match('./index.html');
-          return Response.error();
-        })
-      )
+      .catch(() => caches.match(event.request).then((res) => res || Response.error()))
   );
 });

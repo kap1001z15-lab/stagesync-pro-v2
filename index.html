@@ -1206,7 +1206,7 @@
       .override-group { display: flex; width: 100%; gap: 6px; flex-wrap: nowrap; }
       #prevLineBtn { min-width: 44px; padding: 6px 10px; }
       #nextLineBtn { flex: 1 1 120px; }
-      #undoJumpBtn { display: none !important; }
+      #undoJumpBtn { display: inline-flex !important; min-width: 44px; min-height: 44px; padding: 6px 8px; }
       #modeToggleBtn { min-width: 64px; padding: 6px 8px; font-size: 12px; }
       #holdShowBtn { min-width: 62px; font-size: 11.5px; padding: 6px 8px; }
       #stopAiBtn { display: none !important; }
@@ -1519,8 +1519,9 @@
 <div class="app-shell">
   <div id="appUpdateBanner" class="app-update-banner">
     <span id="appUpdateText" style="min-width:0;flex:1;">Доступно обновление StageSync Pro</span>
-    <span style="display:flex;gap:6px;flex-shrink:0;">
+    <span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
       <button type="button" class="primary" id="appUpdateNowBtn">Обновить сейчас</button>
+      <button type="button" id="appUpdateRollbackBtn" title="Сбросить кэш Service Worker при сбое">Сброс кэша</button>
       <button type="button" id="appUpdateLaterBtn">Позже</button>
     </span>
   </div>
@@ -1794,6 +1795,22 @@
       </div>
       <div class="feed-scroll" id="sideFeed"></div>
       <div class="intercom-composer" id="intercomComposer">
+        <div id="pttPreviewBar" style="display:none;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-strong);margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;font-weight:700;">
+            <span id="pttPreviewMeta">Предпросмотр отправки</span>
+            <span id="pttPreviewCountdown" style="font-family:var(--mono);color:var(--amber);">1.5s</span>
+          </div>
+          <div id="pttPreviewText" style="font-size:12.5px;color:var(--text);line-height:1.35;"></div>
+          <div id="pttMismatchWarn" style="display:none;font-size:11.5px;color:#fcd34d;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:5px 7px;align-items:center;justify-content:space-between;gap:6px;">
+            <span id="pttMismatchText">Возможная ошибка цеха</span>
+            <button type="button" id="pttMismatchFixBtn" style="font-size:11px;padding:3px 7px;">Сменить</button>
+          </div>
+          <div style="height:3px;width:100%;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;"><div id="pttPreviewFill" style="height:100%;width:100%;background:var(--accent);transition:width 0.1s linear;"></div></div>
+          <div style="display:flex;gap:6px;justify-content:flex-end;">
+            <button type="button" id="pttPreviewCancelBtn" class="danger" style="font-size:11.5px;padding:4px 10px;">Отменить</button>
+            <button type="button" id="pttPreviewSendNowBtn" class="primary" style="font-size:11.5px;padding:4px 10px;">Отправить</button>
+          </div>
+        </div>
         <div class="quick-chips-row" id="quickChipsRow">
           <button type="button" class="quick-chip-btn" data-quick-msg="Готов ✓">Готов ✓</button>
           <button type="button" class="quick-chip-btn" data-quick-msg="Пауза 10 сек">Пауза 10с</button>
@@ -1919,6 +1936,21 @@
     <div class="stage-monitor-next" id="stageMonitorNext">Далее: —</div>
   </div>
   <div style="text-align:center;font-size:12px;color:#94a3b8;">Stage Confidence Monitor · StageSync Pro v14.1</div>
+</div>
+
+<!-- UNIFIED NON-BLOCKING DIALOG MODAL (replaces window.prompt / window.confirm) -->
+<div class="modal-backdrop" id="appDialogModal" style="z-index:1200;">
+  <div class="modal modal-sm">
+    <h3 id="appDialogTitle">Подтверждение</h3>
+    <div id="appDialogMessage" style="font-size:13.5px;line-height:1.45;color:var(--text-dim);white-space:pre-line;margin-bottom:12px;"></div>
+    <div class="field" id="appDialogInputWrap" style="display:none;margin-bottom:12px;">
+      <input type="text" id="appDialogInput" autocomplete="off" />
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="appDialogCancelBtn">Отмена</button>
+      <button type="button" class="primary" id="appDialogOkBtn">Подтвердить</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL: PROFILE / ROLE QUICK SWITCH -->
@@ -2463,10 +2495,12 @@
             <label>Система</label>
             <select id="deptCueHwTarget">
               <option value="NONE">Не отправлять</option>
-              <option value="RESOLUME">Resolume Arena (OSC)</option>
-              <option value="LIGHT">Свет (MA3 / MagicQ / QLC+)</option>
-              <option value="MIXER">Звук. пульт (Mute / Сцена)</option>
-              <option value="COMPANION">Companion / OBS / vMix</option>
+              <option value="RESOLUME">Resolume Arena (OSC / REST)</option>
+              <option value="LIGHT">Свет (MA3 / MagicQ / QLC+ / Onyx)</option>
+              <option value="MIXER">Звук. пульт (Soundcraft / X32 / Yamaha)</option>
+              <option value="COMPANION">Bitfocus Companion v3</option>
+              <option value="OBS">OBS Studio (v5 WS)</option>
+              <option value="VMIX">vMix (HTTP API)</option>
               <option value="TRACK">Локальный плеер подложек</option>
             </select>
           </div>
@@ -2951,7 +2985,7 @@
   const LS_SHOWLOG_KEY = 'stagesync_pro_v8_logs';
   const DEVICE_ID = localStorage.getItem('stagesync_did') || (() => {
     const id = 'devp_' + Math.random().toString(36).slice(2, 10);
-    try { localStorage.setItem('stagesync_did', id); } catch {}
+    safeLsSet('stagesync_did', id);
     return id;
   })();
 
@@ -3056,11 +3090,12 @@
     } catch {}
   }
 
+  let quotaWarnedOnce = false;
   function safeLsSet(key, val) {
     try {
       localStorage.setItem(key, val);
     } catch (e) {
-      if (e && e.name === 'QuotaExceededError') {
+      if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) {
         try {
           const map = loadLocalEvents();
           const codes = Object.keys(map).sort((a, b) => (map[a].updatedAt || 0) - (map[b].updatedAt || 0));
@@ -3076,10 +3111,21 @@
           });
           localStorage.setItem(LS_SHOWLOG_KEY, JSON.stringify(allLogs));
           localStorage.setItem(key, val);
-          return;
-        } catch {}
+          if (!quotaWarnedOnce && typeof toast === 'function') {
+            quotaWarnedOnce = true;
+            toast('Память браузера была почти заполнена — старые логи автоматически сжаты.', 5000);
+          }
+          return true;
+        } catch {
+          if (typeof toast === 'function') {
+            toast('Память браузера переполнена (QuotaExceededError)! Экспортируйте отчёт и очистите старые логи.', 6500);
+          }
+          return false;
+        }
       }
+      return false;
     }
+    return true;
   }
 
   function loadCfg() {
@@ -3477,6 +3523,7 @@
     title: 'Новогодний спектакль · Волшебная деревня Деда Мороза',
     currentLineId: 0,
     controlMode: 'AI_AUTO',
+    sessionMode: 'REHEARSAL',
     stateVersion: 1,
     masterEpoch: 1,
     stateSeq: 1,
@@ -3678,13 +3725,77 @@
     return safeDept(dept) === safeDept(cfg.role);
   }
 
-  function verifyDirectorPinIfNeeded(actionLabel = 'переключение в роль Режиссёра') {
+  // Non-blocking HTML modal helpers (replace window.prompt / window.confirm)
+  let appDialogResolver = null;
+  function openAppDialog({ title = 'Подтверждение', message = '', showInput = false, defaultValue = '', inputType = 'text', okText = 'OK', cancelText = 'Отмена', danger = false }) {
+    return new Promise((resolve) => {
+      const modal = el('appDialogModal');
+      if (!modal) { resolve(showInput ? null : false); return; }
+      if (appDialogResolver) appDialogResolver(showInput ? null : false);
+      appDialogResolver = resolve;
+      if (el('appDialogTitle')) el('appDialogTitle').textContent = title;
+      if (el('appDialogMessage')) el('appDialogMessage').textContent = message;
+      const wrap = el('appDialogInputWrap');
+      const inp = el('appDialogInput');
+      if (wrap && inp) {
+        wrap.style.display = showInput ? 'block' : 'none';
+        inp.type = inputType;
+        inp.value = defaultValue || '';
+      }
+      const okBtn = el('appDialogOkBtn');
+      const cancelBtn = el('appDialogCancelBtn');
+      if (okBtn) {
+        okBtn.textContent = okText;
+        okBtn.className = danger ? 'danger-solid' : 'primary';
+      }
+      if (cancelBtn) cancelBtn.textContent = cancelText;
+      const finish = (val) => {
+        modal.classList.remove('open');
+        if (appDialogResolver === resolve) appDialogResolver = null;
+        if (okBtn) okBtn.onclick = null;
+        if (cancelBtn) cancelBtn.onclick = null;
+        if (inp) inp.onkeydown = null;
+        resolve(val);
+      };
+      if (okBtn) okBtn.onclick = () => finish(showInput ? (inp ? inp.value : '') : true);
+      if (cancelBtn) cancelBtn.onclick = () => finish(showInput ? null : false);
+      if (inp) inp.onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(inp.value); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(null); }
+      };
+      modal.classList.add('open');
+      setTimeout(() => {
+        if (showInput && inp) inp.focus();
+        else if (okBtn) okBtn.focus();
+      }, 30);
+    });
+  }
+  function uiConfirm(message, opts = {}) {
+    return openAppDialog({ title: opts.title || 'Подтверждение', message, showInput: false, okText: opts.okText || 'Подтвердить', cancelText: opts.cancelText || 'Отмена', danger: Boolean(opts.danger) });
+  }
+  function uiPrompt(message, defaultValue = '', opts = {}) {
+    return openAppDialog({ title: opts.title || 'Ввод значения', message, showInput: true, defaultValue, inputType: opts.inputType || 'text', okText: opts.okText || 'Продолжить', cancelText: opts.cancelText || 'Отмена' });
+  }
+
+  function isStageManagerOrDirector() {
+    if (cfg.appMode === 'SOLO') return true;
+    const r = String(cfg.role || '').toUpperCase();
+    return r === 'DIRECTOR' || r === 'STAGE_MANAGER' || r === 'ASSISTANT';
+  }
+
+  async function verifyDirectorPinIfNeeded(actionLabel = 'переключение в роль Режиссёра') {
     const localPin = (state.directorPin || (cfg.directorPins && cfg.directorPins[state.code]) || '').trim();
-    const expectedHash = state.directorPinHash || (localPin ? hashDirectorPin(state.code, localPin) : '');
+    const expectedHash = state.directorPinHash || (localPin ? await hashDirectorPinAsync(state.code, localPin) : '');
     if (!expectedHash) return true;
-    const entered = prompt(`Защита мастер-PIN (${actionLabel}).\nВведите PIN режиссёра:`);
+    const entered = await uiPrompt(`Защита мастер-PIN (${actionLabel}).\nВведите PIN режиссёра:`, '', { title: 'Мастер-PIN режиссёра', inputType: 'password', okText: 'Проверить' });
     if (entered === null) return false;
-    if (hashDirectorPin(state.code, entered.trim()) === expectedHash) return true;
+    const ok = await verifyDirectorPinHashValue(state.code, entered.trim(), expectedHash);
+    if (ok) {
+      if (!String(expectedHash).startsWith('pbkdf2$')) {
+        state.directorPinHash = await hashDirectorPinAsync(state.code, entered.trim());
+      }
+      return true;
+    }
     toast('Неверный мастер-PIN режиссёра.', 3800);
     return false;
   }
@@ -4903,7 +5014,7 @@
     try { return JSON.parse(localStorage.getItem(LS_MQTT_OUTBOX_KEY) || '[]'); } catch { return []; }
   })();
   function saveMqttOutbox() {
-    try { localStorage.setItem(LS_MQTT_OUTBOX_KEY, JSON.stringify(mqttOutbox.slice(-40))); } catch {}
+    safeLsSet(LS_MQTT_OUTBOX_KEY, JSON.stringify(mqttOutbox.slice(-40)));
     const b = el('syncOutboxBadge');
     if (b) b.textContent = `В очереди: ${mqttOutbox.length}`;
   }
@@ -6005,8 +6116,14 @@
     toast(`Откат на строку #${prevId}`);
   }
 
+  let lastGoStepPerfMs = 0;
   function stepLine(delta) {
     if (!canControlShow()) return;
+    if (delta > 0) {
+      const nowPerf = performance.now();
+      if (nowPerf - lastGoStepPerfMs < 300) return; // Debounce accidental double-GO / Space
+      lastGoStepPerfMs = nowPerf;
+    }
     let idx = getLineIndexById(state.currentLineId) + delta;
     while (idx >= 0 && idx < state.script.length && state.skippedLines.includes(state.script[idx].id)) {
       idx += delta;
@@ -6077,12 +6194,89 @@
     if (tb) tb.classList.toggle('hw-armed', hwSafetyMode === 'ARMED');
   }
 
-  function setBridgeMode(mode) {
+  function validateScenarioForArmed() {
+    const errors = [];
+    const warnings = [];
+    const exitPhraseMap = new Map();
+    let prevCueSig = '';
+    let prevCueLine = -1;
+    let draftCount = 0;
+
+    (state.script || []).forEach((line) => {
+      if (!line || state.skippedLines.includes(line.id)) return;
+      if (line.approvalStatus === 'DRAFT_AI') draftCount++;
+      if ((line.blockType === 'MUSIC' || line.blockType === 'GAME') && line.isHeader) {
+        const ep = normalizeText(line.exitPhrase || '');
+        if (!ep) {
+          warnings.push({ lineId: line.id, kind: 'EMPTY_EXIT', msg: `Q${String(line.id).padStart(3, '0')}: пустая exitPhrase у блока ${line.blockType}` });
+        } else {
+          if (exitPhraseMap.has(ep)) {
+            errors.push({ lineId: line.id, kind: 'DUP_EXIT', msg: `Q${String(line.id).padStart(3, '0')} и Q${String(exitPhraseMap.get(ep)).padStart(3, '0')}: конфликт exitPhrase «${line.exitPhrase}»` });
+          } else {
+            exitPhraseMap.set(ep, line.id);
+          }
+        }
+      }
+      if (Array.isArray(line.cues) && line.cues.length) {
+        line.cues.forEach((c) => {
+          const hw = c.hwAction && c.hwAction.target && c.hwAction.target !== 'NONE'
+            ? `${c.hwAction.target}:${c.hwAction.cmd}`
+            : '';
+          const sig = `${c.dept}|${normalizeText(c.text || '')}|${hw}`;
+          if (sig === prevCueSig && prevCueLine >= 0 && Math.abs(line.id - prevCueLine) <= 2) {
+            warnings.push({ lineId: line.id, kind: 'ADJ_DUP_CUE', msg: `Q${String(prevCueLine).padStart(3, '0')} → Q${String(line.id).padStart(3, '0')}: дублирующаяся соседняя метка [${c.dept}] «${c.text}»` });
+          }
+          prevCueSig = sig;
+          prevCueLine = line.id;
+        });
+      }
+    });
+    if (draftCount > 0) {
+      errors.push({ lineId: -1, kind: 'UNAPPROVED_DRAFT', msg: `Неподтверждённых строк со статусом DRAFT_AI: ${draftCount} (требуется APPROVED)` });
+    }
+    return { ok: errors.length === 0, errors, warnings, draftCount };
+  }
+
+  function approveAllDraftLines() {
+    let n = 0;
+    (state.script || []).forEach((l) => {
+      if (l && l.approvalStatus === 'DRAFT_AI') {
+        l.approvalStatus = 'APPROVED';
+        n++;
+      }
+    });
+    if (n > 0) {
+      bumpStateVersion();
+      persistLocalSnapshot();
+      renderAll();
+      toast(`Утверждено строк: ${n} (DRAFT_AI → APPROVED)`);
+    }
+    return n;
+  }
+
+  async function setBridgeMode(mode) {
+    if (mode === 'ARMED') {
+      const report = validateScenarioForArmed();
+      if (!report.ok) {
+        const lines = report.errors.slice(0, 6).map((x) => `• ${x.msg}`).join('\n');
+        const forceApprove = report.draftCount > 0 && report.errors.length === 1;
+        const ok = await uiConfirm(
+          `Валидатор сценария нашёл проблемы перед ARMED:\n${lines}${report.warnings.length ? `\nПредупреждений: ${report.warnings.length}` : ''}\n\n${forceApprove ? 'Утвердить все DRAFT_AI строки и продолжить?' : 'Устраните ошибки в сценарии или перейдите в DRY-RUN.'}`,
+          { title: 'Проверка перед ARMED', okText: forceApprove ? 'Утвердить и ARMED' : 'Всё равно ARMED', danger: true }
+        );
+        if (!ok) return;
+        if (forceApprove) approveAllDraftLines();
+      } else if (report.warnings.length > 0) {
+        addBridgeLog(`Pre-ARMED warnings: ${report.warnings.length}`);
+      }
+    }
     hwSafetyMode = mode;
     updateHwSafetyUI();
+    if (typeof updateMonolithNotchStatus === 'function') updateMonolithNotchStatus();
     if (studioBridgeWs && studioBridgeConnected) {
       studioBridgeWs.send(JSON.stringify({ type: 'SET_MODE', mode }));
     }
+    logShowEvent('HW_MODE', `Режим оборудования: ${mode}`);
     toast(`Предохранитель оборудования: ${mode}`, 2200);
   }
 
@@ -6095,20 +6289,50 @@
   function parseHwCmdToAction(target, cmdText) {
     const raw = String(cmdText || '').trim();
     if (!target || target === 'NONE' || !raw) return null;
-    if (target === 'RESOLUME') {
+    const t = String(target).toUpperCase();
+    if (t === 'RESOLUME') {
       const mCol = raw.match(/columns?\/(\d+)|^(?:col|колонка)\s*(\d+)/i);
       if (mCol) return { target: 'resolume_main', cmd: 'column_connect', params: { column: Number(mCol[1] || mCol[2]), allowRetrigger: false } };
+      const mClip = raw.match(/layers?\/(\d+)\/clips?\/(\d+)/i);
+      if (mClip) return { target: 'resolume_main', cmd: 'clip_connect', params: { layer: Number(mClip[1]), clip: Number(mClip[2]) } };
+      const mBpm = raw.match(/^(?:bpm|tempo)\s+(\d+(?:\.\d+)?)/i);
+      if (mBpm) return { target: 'resolume_main', cmd: 'tempo_bpm', params: { bpm: Number(mBpm[1]) } };
       return { target: 'resolume_main', cmd: 'raw_osc', params: { address: raw, args: [1] } };
     }
-    if (target === 'MIXER') {
+    if (t === 'LIGHT') {
+      if (raw.startsWith('/')) return { target: 'lights_foh', cmd: 'raw_osc', params: { address: raw, args: [1] } };
+      return { target: 'lights_foh', cmd: raw, params: { text: raw } };
+    }
+    if (t === 'MIXER') {
       const mMute = raw.match(/ch\s*(\d+)\s*(mute|unmute)/i);
       if (mMute) return { target: 'mixer_foh', cmd: 'channel_mute', params: { channel: Number(mMute[1]), mute: mMute[2].toLowerCase() === 'mute' } };
+      const mScene = raw.match(/^(?:scene|сцена)\s+(\S+)/i);
+      if (mScene) return { target: 'mixer_foh', cmd: 'scene_recall', params: { scene: mScene[1] } };
       return { target: 'mixer_foh', cmd: raw, params: {} };
     }
-    if (target === 'COMPANION') {
+    if (t === 'COMPANION') {
       const mComp = raw.match(/(\d+)\s*[\/,]\s*(\d+)\s*[\/,]\s*(\d+)/);
       if (mComp) return { target: 'companion', cmd: 'press', params: { page: Number(mComp[1]), row: Number(mComp[2]), col: Number(mComp[3]) } };
       return { target: 'companion', cmd: raw, params: {} };
+    }
+    if (t === 'OBS') {
+      const mScene = raw.match(/^(?:scene|сцена)\s+(.+)/i);
+      if (mScene) return { target: 'obs_stream', cmd: 'scene', params: { sceneName: mScene[1].trim() } };
+      const mMute = raw.match(/^mute\s+(.+)/i);
+      if (mMute) return { target: 'obs_stream', cmd: 'mute', params: { inputName: mMute[1].trim(), mute: true } };
+      return { target: 'obs_stream', cmd: raw.toLowerCase().replace(/\s+/g, '_'), params: {} };
+    }
+    if (t === 'VMIX') {
+      const m = raw.match(/^([A-Za-z0-9]+)(?:\s+(\S+))?(?:\s+(\S+))?/);
+      if (m) return { target: 'vmix_main', cmd: 'api', params: { function: m[1], input: m[2] || '1', value: m[3] } };
+      return { target: 'vmix_main', cmd: 'api', params: { function: 'Fade', input: '1' } };
+    }
+    if (t === 'TRACK') {
+      const mPlay = raw.match(/^(?:play|трек)\s+(.+)/i);
+      if (mPlay) return { target: 'tracks_local', cmd: 'play', params: { track: mPlay[1].trim() } };
+      if (/fade/i.test(raw)) return { target: 'tracks_local', cmd: 'fade_stop_all', params: { fade_ms: 1000 } };
+      if (/stop|стоп/i.test(raw)) return { target: 'tracks_local', cmd: 'stop', params: {} };
+      return { target: 'tracks_local', cmd: 'play', params: { track: raw } };
     }
     return { target, cmd: raw, params: {} };
   }
@@ -6140,14 +6364,26 @@
     }));
   }
 
-  function sendBridgePanic() {
+  async function sendBridgePanic(scope = ['light', 'sound', 'video']) {
+    if (!isStageManagerOrDirector()) {
+      toast('Safe Macros / PANIC доступны только ролям DIRECTOR и STAGE_MANAGER (Помреж).', 4200);
+      return;
+    }
+    const ok = await uiConfirm(
+      'Активировать безопасные макросы (Safe Macros)?\n• Свет: дежурный / зальный свет (House / Work Light)\n• Звук: убрать фонограмму (микрофон объявлений открыт)\n• Видео: безопасная статичная заставка (Safe Slide)',
+      { title: 'PANIC — Safe Macros', okText: 'ВЫПОЛНИТЬ SAFE MACROS', cancelText: 'Отмена', danger: true }
+    );
+    if (!ok) return;
     hwSafetyMode = 'SAFE';
     bridgeArmToken = '';
     updateHwSafetyUI();
+    if (typeof updateMonolithNotchStatus === 'function') updateMonolithNotchStatus();
     if (studioBridgeWs && studioBridgeConnected) {
-      studioBridgeWs.send(JSON.stringify({ type: 'PANIC_ALL_SAFE' }));
+      const callerRole = cfg.role === 'ASSISTANT' ? 'STAGE_MANAGER' : String(cfg.role || 'DIRECTOR').toUpperCase();
+      studioBridgeWs.send(JSON.stringify({ type: 'SAFE_MACRO', targets: scope, caller_role: callerRole }));
     }
-    toast('🛑 PANIC / ALL-SAFE выполнен!', 3500);
+    logShowEvent('SAFE_MACRO', `PANIC Safe Macros выполнены (${scope.join(', ')})`);
+    toast('PANIC Safe Macros активированы (Свет / Звук / Видео).', 3500);
   }
 
   let bridgePingTimer = null;
@@ -6475,8 +6711,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (isListening) { stopListening(true); return; }
 
     if (!forceTakeover && isAnotherListenerActive()) {
-      const ok = confirm(
-        `Сцену уже слушает «${state.listenerName}».\n\nЧтобы не было конфликта двух микрофонов, одновременно слушать может только 1 устройство.\n\nЗабрать микрофон себе?`
+      const ok = await uiConfirm(
+        `Сцену уже слушает «${state.listenerName}».\n\nЧтобы не было конфликта двух микрофонов, одновременно слушать может только 1 устройство.\n\nЗабрать микрофон себе?`,
+        { title: 'Активный слушатель', okText: 'Забрать микрофон' }
       );
       if (!ok) return;
     }
@@ -7389,6 +7626,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       ts: now,
       iso: new Date(now).toISOString(),
       relSec,
+      session_mode: state.sessionMode || 'REHEARSAL',
       type,
       actor: cfg.userName || 'Оператор',
       role: cfg.role || 'ALL',
@@ -8102,14 +8340,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (dictationRec) {
       try { dictationRec.stop(); } catch {}
     }
-    // Ждём dictationRec.onend (с fallback 1100мс), затем отправляем и снимаем mute!
+    // Показываем 1.5с предпросмотр расшифровки с кнопкой «Отменить» до рассылки по залу
     if (pttStopFlushTimer) clearTimeout(pttStopFlushTimer);
     pttStopFlushTimer = setTimeout(async () => {
       pttStopFlushTimer = null;
       const msgText = el('quickMsgInput').value.trim();
-      if (msgText) await sendTextMessage();
+      if (msgText) queuePttPreviewSend(msgText);
       muteStageMicForIntercom(false);
-    }, 1100);
+    }, 900);
   }
 
   async function startWorkerWhisperDictation() {
@@ -8295,6 +8533,86 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       duration_ms: durationMs,
       created_at: new Date().toISOString(),
     });
+  }
+
+  let pttPreviewTimer = null;
+  let pttPreviewTick = null;
+  let pttPendingText = '';
+
+  function detectPttDeptMismatch(text, selectedDept) {
+    const low = String(text || '').toLowerCase();
+    const hints = [
+      { dept: 'LIGHT', label: 'Свет', re: /свет|софит|пушк|луч|dmx|стробоскоп|затемн/ },
+      { dept: 'SOUND', label: 'Звук', re: /звук|микрофон|громч|тише|фонограмм|трек|музык|колонк/ },
+      { dept: 'VIDEO', label: 'Видео / LED', re: /видео|экран|лед|led|проекц|слайд|футаж|resolume/ },
+      { dept: 'BACKSTAGE', label: 'Закулисье', re: /занавес|кулис|выход|реквизит|акт[её]р/ },
+    ];
+    if (!selectedDept || selectedDept === 'ALL' || selectedDept === 'DIRECTOR') return null;
+    for (const h of hints) {
+      if (h.re.test(low) && h.dept !== selectedDept) {
+        return h;
+      }
+    }
+    return null;
+  }
+
+  function cancelPttPreview(keepText = true) {
+    if (pttPreviewTimer) { clearTimeout(pttPreviewTimer); pttPreviewTimer = null; }
+    if (pttPreviewTick) { clearInterval(pttPreviewTick); pttPreviewTick = null; }
+    const bar = el('pttPreviewBar');
+    if (bar) bar.style.display = 'none';
+    if (keepText && pttPendingText && el('quickMsgInput')) {
+      el('quickMsgInput').value = pttPendingText;
+    }
+    pttPendingText = '';
+  }
+
+  function queuePttPreviewSend(text, overrideTarget = '') {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    cancelPttPreview(false);
+    pttPendingText = clean;
+    if (el('quickMsgInput')) el('quickMsgInput').value = '';
+    const bar = el('pttPreviewBar');
+    if (!bar) { sendTextMessage(clean); return; }
+    const sel = el('pttTargetSelect');
+    const target = overrideTarget || (sel ? sel.value : 'ALL');
+    const mismatch = detectPttDeptMismatch(clean, target);
+    const totalMs = mismatch ? 2600 : 1600;
+    const endTs = Date.now() + totalMs;
+
+    if (el('pttPreviewMeta')) el('pttPreviewMeta').textContent = `Отправка → ${DEPT_LABELS[target] || target}`;
+    if (el('pttPreviewText')) el('pttPreviewText').textContent = clean;
+    const warnEl = el('pttMismatchWarn');
+    if (warnEl) {
+      if (mismatch) {
+        warnEl.style.display = 'flex';
+        if (el('pttMismatchText')) el('pttMismatchText').textContent = `Похоже на команду для «${mismatch.label}», но выбран «${DEPT_LABELS[target] || target}»`;
+        if (el('pttMismatchFixBtn')) {
+          el('pttMismatchFixBtn').textContent = `→ ${mismatch.label}`;
+          el('pttMismatchFixBtn').onclick = () => {
+            if (sel) sel.value = mismatch.dept;
+            queuePttPreviewSend(clean, mismatch.dept);
+          };
+        }
+      } else {
+        warnEl.style.display = 'none';
+      }
+    }
+    bar.style.display = 'flex';
+    const sendNow = async () => {
+      const toSend = pttPendingText;
+      cancelPttPreview(false);
+      if (toSend) await sendTextMessage(toSend);
+    };
+    if (el('pttPreviewCancelBtn')) el('pttPreviewCancelBtn').onclick = () => { cancelPttPreview(true); toast('Отправка рации отменена.', 2000); };
+    if (el('pttPreviewSendNowBtn')) el('pttPreviewSendNowBtn').onclick = sendNow;
+    pttPreviewTick = setInterval(() => {
+      const rem = Math.max(0, endTs - Date.now());
+      if (el('pttPreviewCountdown')) el('pttPreviewCountdown').textContent = `${(rem / 1000).toFixed(1)}s`;
+      if (el('pttPreviewFill')) el('pttPreviewFill').style.width = `${Math.round((rem / totalMs) * 100)}%`;
+    }, 80);
+    pttPreviewTimer = setTimeout(sendNow, totalMs);
   }
 
   async function sendTextMessage(overrideText = '') {
@@ -8848,7 +9166,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     arr.push(sec);
     if (arr.length > 5) arr.shift();
     rehearsalDurations[k] = arr;
-    try { localStorage.setItem(getRehearsalKey(), JSON.stringify(rehearsalDurations)); } catch {}
+    safeLsSet(getRehearsalKey(), JSON.stringify(rehearsalDurations));
   }
 
   function updateShowEtaDisplay() {
@@ -9927,8 +10245,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           del.className = 'danger';
           del.title = 'Удалить сохранённое мероприятие';
           del.textContent = '🗑';
-          del.onclick = () => {
-            if (!confirm(`Удалить локальную копию мероприятия ${ev.code}?`)) return;
+          del.onclick = async () => {
+            if (!(await uiConfirm(`Удалить локальную копию мероприятия ${ev.code}?`, { title: 'Удаление комнаты', okText: 'Удалить', danger: true }))) return;
             const map = loadLocalEvents();
             delete map[ev.code];
             saveLocalEvents(map);
@@ -10235,7 +10553,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       await navigator.clipboard.writeText(url);
       toast('Ссылка для команды скопирована!', 3500);
       closeModal('shareModal');
-    } catch { prompt('Скопируйте ссылку:', url); }
+    } catch { await uiPrompt('Скопируйте ссылку вручную:', url, { title: 'Ссылка для команды', okText: 'Готово' }); }
   };
 
   function maybeShowOnboarding() {
@@ -10254,7 +10572,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('onbConfirmBtn').onclick = async () => {
     const name = el('onbUserName').value.trim() || 'Участник';
     let role = el('onbRole').value || 'ALL';
-    if (role === 'DIRECTOR' && !verifyDirectorPinIfNeeded('вход в роли Режиссёра')) {
+    if (role === 'DIRECTOR' && !(await verifyDirectorPinIfNeeded('вход в роли Режиссёра'))) {
       role = 'ALL';
     }
     const pin = el('onbRoomPin').value.trim();
@@ -10294,7 +10612,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('saveProfileBtn').onclick = async () => {
     const name = el('profUserName').value.trim() || 'Оператор';
     const role = el('profRole').value || 'ALL';
-    if (role === 'DIRECTOR' && cfg.role !== 'DIRECTOR' && !verifyDirectorPinIfNeeded('роль Режиссёра')) {
+    if (role === 'DIRECTOR' && cfg.role !== 'DIRECTOR' && !(await verifyDirectorPinIfNeeded('роль Режиссёра'))) {
       el('profRole').value = cfg.role || 'ALL';
       return;
     }
@@ -10448,7 +10766,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (typeof renderProductionHub === 'function') renderProductionHub();
   }
   function saveHubData() {
-    try { localStorage.setItem(getHubStorageKey(), JSON.stringify(hubData)); } catch {}
+    safeLsSet(getHubStorageKey(), JSON.stringify(hubData));
     syncGlossarySet();
   }
 
@@ -10810,7 +11128,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     el('hardOutInput').value = hardOutTime || '';
     el('hardOutInput').onchange = () => {
       hardOutTime = el('hardOutInput').value || '';
-      localStorage.setItem(getHardOutKey(), hardOutTime);
+      safeLsSet(getHardOutKey(), hardOutTime);
       updateShowEtaDisplay();
     };
   }
@@ -11378,6 +11696,36 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return trainingDbPromise;
   }
 
+  const TRAINING_MAX_CHUNKS = 60;
+  const TRAINING_MAX_BYTES = 40 * 1024 * 1024;
+  const TRAINING_MAX_TELEMETRY = 4000;
+
+  async function pruneTrainingStoreFifo(db, storeName, maxCount, maxBytes = 0) {
+    return new Promise((res) => {
+      try {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const allReq = store.getAll();
+        allReq.onsuccess = () => {
+          const rows = allReq.result || [];
+          let totalBytes = maxBytes > 0 ? rows.reduce((s, r) => s + (r.size || 0), 0) : 0;
+          let count = rows.length;
+          let idx = 0;
+          while (idx < rows.length && (count > maxCount || (maxBytes > 0 && totalBytes > maxBytes))) {
+            const victim = rows[idx++];
+            if (victim && victim.id !== undefined) {
+              store.delete(victim.id);
+              count--;
+              if (maxBytes > 0) totalBytes -= (victim.size || 0);
+            }
+          }
+        };
+        tx.oncomplete = res;
+        tx.onerror = res;
+      } catch { res(); }
+    });
+  }
+
   async function saveTrainingAudioChunk(blob, mime) {
     if (!blob || blob.size < 512) return;
     const ts = Date.now();
@@ -11390,6 +11738,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         tx.oncomplete = res;
         tx.onerror = () => rej(tx.error);
       });
+      await pruneTrainingStoreFifo(db, 'audio_chunks', TRAINING_MAX_CHUNKS, TRAINING_MAX_BYTES);
     } catch {}
     if (linkedTrainingDirHandle) {
       try {
@@ -11426,6 +11775,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         tx.oncomplete = res;
         tx.onerror = res;
       });
+      await pruneTrainingStoreFifo(db, 'telemetry', TRAINING_MAX_TELEMETRY, 0);
     } catch {}
     if (linkedTrainingDirHandle && (extra.aiDecision || extra.manualCorrection)) {
       try {
@@ -11620,8 +11970,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     };
   }
 
-  if (el('clearLogBtn')) el('clearLogBtn').onclick = () => {
-    if (!confirm('Очистить записанный лог текущей комнаты?')) return;
+  if (el('clearLogBtn')) el('clearLogBtn').onclick = async () => {
+    if (!(await uiConfirm('Очистить записанный лог текущей комнаты?', { title: 'Очистка лога', okText: 'Очистить', danger: true }))) return;
     showLogEvents = [];
     flushShowLog();
     renderAnalyticsModal();
@@ -11688,7 +12038,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
   if (el('clearTrainingDataBtn')) {
     el('clearTrainingDataBtn').onclick = async () => {
-      if (!confirm('Удалить локально накопленные аудиозаписи и телеметрию для обучения?')) return;
+      if (!(await uiConfirm('Удалить локально накопленные аудиозаписи и телеметрию для обучения?', { title: 'Очистка датасета', okText: 'Удалить', danger: true }))) return;
       try {
         const db = await openTrainingDb();
         await new Promise((res) => {
@@ -11771,9 +12121,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   el('myRoleSelect').value = cfg.role;
-  el('myRoleSelect').onchange = (e) => {
+  el('myRoleSelect').onchange = async (e) => {
     const nextRole = e.target.value;
-    if (nextRole === 'DIRECTOR' && cfg.role !== 'DIRECTOR' && !verifyDirectorPinIfNeeded('роль Режиссёра')) {
+    if (nextRole === 'DIRECTOR' && cfg.role !== 'DIRECTOR' && !(await verifyDirectorPinIfNeeded('роль Режиссёра'))) {
       el('myRoleSelect').value = cfg.role;
       return;
     }
@@ -11787,9 +12137,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     broadcastMyHello();
     toast(`Роль: ${DEPT_LABELS[cfg.role] || cfg.role}`);
   };
-  el('overridePermBtn').onclick = () => {
+  el('overridePermBtn').onclick = async () => {
     if (cfg.role === 'DIRECTOR') { toast('У роли Режиссёр управление включено всегда.'); return; }
-    if (!cfg.allowControlOverride && !verifyDirectorPinIfNeeded('ручное управление строками')) return;
+    if (!cfg.allowControlOverride && !(await verifyDirectorPinIfNeeded('ручное управление строками'))) return;
     cfg.allowControlOverride = !cfg.allowControlOverride;
     saveCfg();
     updatePermUI();
@@ -11895,9 +12245,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     el('followScrollBtn').className = autoScroll ? 'active-pill' : '';
   };
 
-  el('resetCuesBtn').onclick = () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
-    if (!confirm('Сбросить статусы меток (GO/STANDBY) и вернуть все снятые блоки для ВСЕЙ команды?')) return;
+  el('resetCuesBtn').onclick = async () => {
+    if (!canControlShow()) { toast('Только в режиме управления.'); return; }
+    if (!(await uiConfirm('Сбросить статусы меток (GO/STANDBY) и вернуть все снятые блоки для ВСЕЙ команды?', { title: 'Сброс меток', okText: 'Сбросить', danger: true }))) return;
     locallyAlertedCues.clear();
     state.firedCues = [];
     state.ackedCues = [];
@@ -11975,7 +12325,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     else delete cfg.directorPins[newCode];
     saveCfg();
     state.code = newCode; roomCode = newCode; state.roomPin = pin; state.directorPin = dPin;
-    state.directorPinHash = dPin ? hashDirectorPin(newCode, dPin) : '';
+    state.directorPinHash = dPin ? await hashDirectorPinAsync(newCode, dPin) : '';
     state.title = el('inputEventTitle').value.trim() || state.title;
     history.replaceState(null, '', `?room=${encodeURIComponent(state.code)}`);
     closeModal('eventsModal');
@@ -11991,7 +12341,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     cfg.allowControlOverride = true;
     saveCfg();
     state.code = code; roomCode = code; state.roomPin = pin; state.directorPin = dPin;
-    state.directorPinHash = dPin ? hashDirectorPin(code, dPin) : '';
+    state.directorPinHash = dPin ? await hashDirectorPinAsync(code, dPin) : '';
     state.title = el('inputEventTitle').value.trim() || `Мероприятие ${code}`;
     state.currentLineId = 0; state.masterEpoch = 1; state.stateSeq = 1; state.stateVersion = 1e13 + 1;
     state.masterId = DEVICE_ID; state.masterName = cfg.userName || 'Режиссёр';
@@ -12138,10 +12488,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       toast(`Добавлена строка #${created.id}`);
     }
   };
-  el('deleteLineBtn').onclick = () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+  el('deleteLineBtn').onclick = async () => {
+    if (!canControlShow()) { toast('Только в режиме управления.'); return; }
     if (state.script.length <= 1) { toast('Нельзя удалить последнюю строку сценария.'); return; }
-    if (!confirm(`Удалить строку #${editingLineId}?`)) return;
+    if (!(await uiConfirm(`Удалить строку #${editingLineId}?`, { title: 'Удаление строки', okText: 'Удалить', danger: true }))) return;
     const idx = state.script.findIndex((l) => l.id === editingLineId);
     if (idx < 0) return;
     const removedId = state.script[idx].id;
@@ -12182,15 +12532,28 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
 
   window.addEventListener('keydown', (e) => {
+    const pocketOpen = Boolean(el('pocketOverlay')?.classList.contains('open'));
+    const tallyOpen = Boolean(el('tallyOverlay')?.classList.contains('open'));
+    const stageOpen = Boolean(el('stageMonitorOverlay')?.classList.contains('open'));
+    if (pocketOpen || tallyOpen || stageOpen) {
+      if (e.code === 'Escape' && !pocketOpen) {
+        e.preventDefault();
+        if (tallyOpen) el('tallyOverlay').classList.remove('open');
+        if (stageOpen) el('stageMonitorOverlay').classList.remove('open');
+        return;
+      }
+      // Strictly block live transport & PTT hotkeys inside overlays
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || (e.shiftKey && e.code === 'KeyR')) {
+        e.preventDefault();
+        return;
+      }
+      if (pocketOpen) return;
+    }
     if (e.code === 'Escape') {
-      const tallyOv = el('tallyOverlay');
-      const stageOv = el('stageMonitorOverlay');
       const hwPop = el('hwSafetyPopover');
       const dr = el('toolsDrawer');
-      if ((tallyOv && tallyOv.classList.contains('open')) || (stageOv && stageOv.classList.contains('open')) || (hwPop && hwPop.classList.contains('open')) || (dr && dr.classList.contains('open'))) {
+      if ((hwPop && hwPop.classList.contains('open')) || (dr && dr.classList.contains('open'))) {
         e.preventDefault();
-        if (tallyOv) tallyOv.classList.remove('open');
-        if (stageOv) stageOv.classList.remove('open');
         if (hwPop) hwPop.classList.remove('open');
         if (dr) dr.classList.remove('open');
         if (el('toolsDrawerBtn')) el('toolsDrawerBtn').classList.remove('active-pill');
@@ -12206,7 +12569,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
       return;
     }
-    if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+    const actEl = document.activeElement;
+    if (actEl && (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(actEl.tagName) || actEl.isContentEditable)) return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undoLastJump(); }
     else if (e.code === 'Space' && !e.repeat) { e.preventDefault(); stepLine(1); }
     else if (e.code === 'ArrowDown') { e.preventDefault(); stepLine(1); }
@@ -12215,7 +12579,13 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     else if (e.code === 'Escape') { e.preventDefault(); setControlMode('PAUSED'); }
     else if (e.shiftKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && cfg.appMode === 'TEAM') { e.preventDefault(); startPttRecording(); }
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'KeyR') stopPttRecording(); });
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== 'KeyR') return;
+    if (!pttHolding) return;
+    const actEl = document.activeElement;
+    if (actEl && (['INPUT', 'TEXTAREA', 'SELECT'].includes(actEl.tagName) || actEl.isContentEditable)) return;
+    stopPttRecording();
+  });
 
   setInterval(() => {
     const now = new Date();
@@ -12244,8 +12614,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderLeaseBadge();
   }, 1000);
 
-  const APP_VERSION = '14.1';
+  const APP_VERSION = '15.0';
   let pendingSwReg = null;
+  let userRequestedUpdateReload = false;
   async function checkForAppUpdate() {
     if (!networkOnline) return;
     try {
@@ -12255,24 +12626,32 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (info && info.version && String(info.version) !== APP_VERSION) {
         const b = el('appUpdateBanner');
         const t = el('appUpdateText');
-        if (t) t.textContent = `Доступна новая версия StageSync Pro v${info.version}: ${info.notes || 'улучшения стабильности'}`;
+        if (t) t.textContent = `Доступна новая версия StageSync Pro v${info.version}: ${info.notes || 'улучшения стабильности'}. Автоперезагрузка отключена для защиты эфира.`;
         if (b) b.style.display = 'flex';
-        const inActiveShow = (cfg.appMode === 'TEAM' && (mqttConnected || lanWsConnected || isCloudOnline)) || (state.currentLineId > 0);
-        if (!isListening && !showRunning && !inActiveShow) {
-          setTimeout(() => {
-            if (!isListening && !showRunning && !inActiveShow && el('appUpdateBanner')?.style.display === 'flex') {
-              if (pendingSwReg?.waiting) pendingSwReg.waiting.postMessage('SKIP_WAITING');
-              window.location.reload();
-            }
-          }, 5000);
-        }
       }
     } catch {}
   }
   if (el('appUpdateNowBtn')) {
     el('appUpdateNowBtn').onclick = () => {
-      if (pendingSwReg?.waiting) pendingSwReg.waiting.postMessage('SKIP_WAITING');
-      window.location.reload();
+      userRequestedUpdateReload = true;
+      if (pendingSwReg?.waiting) {
+        pendingSwReg.waiting.postMessage('SKIP_WAITING');
+        setTimeout(() => window.location.reload(), 600);
+      } else {
+        window.location.reload();
+      }
+    };
+  }
+  if (el('appUpdateRollbackBtn')) {
+    el('appUpdateRollbackBtn').onclick = async () => {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage('CLEAR_CACHE');
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      toast('Кэш Service Worker очищен. Перезагрузите страницу при необходимости.', 4000);
     };
   }
   if (el('appUpdateLaterBtn')) {
@@ -12285,8 +12664,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       reg.addEventListener('updatefound', () => { checkForAppUpdate(); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      const inActiveShow = (cfg.appMode === 'TEAM' && (mqttConnected || lanWsConnected || isCloudOnline)) || (state.currentLineId > 0);
-      if (!isListening && !showRunning && !inActiveShow) window.location.reload();
+      // Never auto-reload mid-show; reload strictly after explicit user click
+      if (userRequestedUpdateReload) window.location.reload();
+      else checkForAppUpdate();
     });
     setTimeout(checkForAppUpdate, 2500);
     setInterval(checkForAppUpdate, 180000);

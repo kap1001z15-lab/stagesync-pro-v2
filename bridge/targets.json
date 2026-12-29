@@ -8,6 +8,7 @@
     "http://localhost"
   ],
   "default_ttl_ms": 2500,
+  "announce_mic_channel": 1,
   "targets": {
     "resolume_main": {
       "type": "resolume",
@@ -50,29 +51,44 @@
       "base_dir": "C:\\StageSync_Pro\\tracks"
     }
   },
-  "panic_macro": [
-    {
-      "target": "tracks_local",
-      "cmd": "fade_stop_all",
-      "params": {
-        "fade_ms": 1500
+  "safe_macros": {
+    "light": [
+      {
+        "target": "lights_foh",
+        "cmd": "Goto Cue 999 / House Light",
+        "params": {},
+        "label": "Дежурный / зальный свет (House / Work Light)"
       }
-    },
-    {
-      "target": "mixer_foh",
-      "cmd": "channel_mute",
-      "params": {
-        "channel": 1,
-        "mute": false
+    ],
+    "sound": [
+      {
+        "target": "tracks_local",
+        "cmd": "fade_stop_all",
+        "params": {
+          "fade_ms": 1200
+        },
+        "label": "Убрать фонограмму (fade-out 1.2s)"
+      },
+      {
+        "target": "mixer_foh",
+        "cmd": "channel_mute",
+        "params": {
+          "channel": 15,
+          "mute": true
+        },
+        "label": "Заглушить музыку (канал 15), микрофон объявлений оставить открытым"
       }
-    },
-    {
-      "target": "resolume_main",
-      "cmd": "column_connect",
-      "params": {
-        "column": 1,
-        "allowRetrigger": false
+    ],
+    "video": [
+      {
+        "target": "resolume_main",
+        "cmd": "column_connect",
+        "params": {
+          "column": 1,
+          "allowRetrigger": false
+        },
+        "label": "Безопасная статичная заставка (Safe Slide, колонка 1)"
       }
-    }
-  ]
+    ]
+  }
 }

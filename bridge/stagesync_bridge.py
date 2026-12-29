@@ -875,7 +875,7 @@ def create_app(cfg: dict) -> web.Application:
                     await ws.send_str(json.dumps({"v": 1, "type": "AUTH_RESULT", "authed": authed}))
                     continue
 
-                if not authed and ptype in ("SET_MODE", "PANIC_ALL_SAFE", "EXEC_CUE", "ha_role", "PRECHECK_TARGETS", "START_STT", "STOP_STT"):
+                if not authed and ptype in ("SET_MODE", "PANIC_ALL_SAFE", "SAFE_MACRO", "EXEC_CUE", "CANCEL_PENDING", "ha_role", "PRECHECK_TARGETS", "START_STT", "STOP_STT"):
                     await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": "UNAUTHORIZED_BRIDGE_TOKEN"}))
                     continue
 
@@ -989,17 +989,40 @@ def create_app(cfg: dict) -> web.Application:
                     await ws.send_str(json.dumps({"v": 1, "type": "HA_ACK", "ha_role": state.ha_role, "mode": state.mode}))
                     continue
 
-                if ptype == "PANIC_ALL_SAFE":
+                if ptype in ("SAFE_MACRO", "PANIC_ALL_SAFE"):
+                    caller_role = str(pkt.get("caller_role") or "").upper()
+                    if caller_role not in ("DIRECTOR", "STAGE_MANAGER"):
+                        await ws.send_str(json.dumps({
+                            "v": 1,
+                            "type": "ERROR",
+                            "detail": "BLOCKED_ROLE_FORBIDDEN: Safe Macros / PANIC доступны только DIRECTOR и STAGE_MANAGER",
+                        }))
+                        continue
                     state.mode = "SAFE"
                     state.arm_token = ""
-                    macro = cfg.get("panic_macro") or []
+                    safe_macros = cfg.get("safe_macros") or {}
+                    scope = pkt.get("targets") or ["light", "sound", "video"]
+                    if isinstance(scope, str):
+                        scope = [scope]
+                    actions_to_run = []
+                    for group_name in scope:
+                        for act in safe_macros.get(str(group_name).lower()) or []:
+                            # Safety invariant: never blindly unmute channel 1 in panic macros
+                            if act.get("cmd") == "channel_mute" and (act.get("params") or {}).get("mute") is False:
+                                continue
+                            actions_to_run.append(act)
+                    if not actions_to_run and cfg.get("panic_macro"):
+                        for act in cfg.get("panic_macro") or []:
+                            if act.get("cmd") == "channel_mute" and (act.get("params") or {}).get("mute") is False:
+                                continue
+                            actions_to_run.append(act)
                     results = await asyncio.gather(
-                        *(dispatch_action(state, act, http_session, dry_run=False) for act in macro),
+                        *(dispatch_action(state, act, http_session, dry_run=False) for act in actions_to_run),
                         return_exceptions=True,
                     )
                     clean_res = [r if isinstance(r, dict) else {"status": "ERROR", "detail": str(r)} for r in results]
-                    state.audit_log({"event": "PANIC_ALL_SAFE", "results": clean_res})
-                    panic_pkt = json.dumps({"v": 1, "type": "PANIC_EXECUTED", "mode": state.mode, "results": clean_res})
+                    state.audit_log({"event": "SAFE_MACRO", "caller_role": caller_role, "scope": scope, "results": clean_res})
+                    panic_pkt = json.dumps({"v": 1, "type": "PANIC_EXECUTED", "mode": state.mode, "scope": scope, "results": clean_res})
                     for peer in list(state.bridge_clients):
                         try:
                             await peer.send_str(panic_pkt)
