@@ -3,63 +3,342 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090b0f" />
+  <meta name="theme-color" content="#111318" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>StageSync Pro v14.1 — Studio Console</title>
+  <title>StageSync Pro v15.0 Pro Edition</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script defer src="./qrcode.min.js"></script>
   <script defer src="./paho-mqtt.min.js"></script>
   <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
-    :root {
+    :root, [data-theme="dark"] {
       color-scheme: dark;
-      --bg: #090b0f;
-      --surface-0: #0e1117;
-      --surface-1: #131720;
-      --surface-2: #1a1f2b;
-      --surface-3: #232a38;
-      --border: rgba(255, 255, 255, 0.075);
+      /* v15.0 Pro Edition Design System Tokens (Apple Pro x Linear x QLab, 80/20 rule) */
+      --bg-canvas: #111318;
+      --bg-surface: #1A1D24;
+      --bg-elevated: #222631;
+      --border-hairline: #262B36;
+      --text-primary: #EAEAE6;
+      --text-secondary: #9CA3AF;
+      --signal-go: #10B981;
+      --signal-standby: #F97316;
+      --signal-danger: #EF4444;
+
+      /* Back-compat aliases */
+      --bg: var(--bg-canvas);
+      --surface-0: var(--bg-canvas);
+      --surface-1: var(--bg-surface);
+      --surface-2: var(--bg-elevated);
+      --surface-3: #2B303D;
+      --border: var(--border-hairline);
       --border-strong: rgba(255, 255, 255, 0.14);
-      --text: #f1f5f9;
-      --text-dim: #a8b3c4;
-      --text-muted: #8b95a5;
-      --accent: #2fd08e;
+      --text: var(--text-primary);
+      --text-dim: var(--text-secondary);
+      --text-muted: #7B8494;
+      --accent: var(--signal-go);
       --blue: #3b82f6;
       --cyan: #38bdf8;
-      --green: #2fd08e;
-      --amber: #f0b429;
-      --red: #ef4444;
-      --cue-now-bg: rgba(47, 208, 142, 0.11);
-      --cue-now-border: rgba(47, 208, 142, 0.44);
-      --cue-next-bg: rgba(240, 180, 41, 0.08);
-      --cue-next-border: rgba(240, 180, 41, 0.40);
-      --danger-bg: rgba(239, 68, 68, 0.13);
+      --green: var(--signal-go);
+      --amber: var(--signal-standby);
+      --red: var(--signal-danger);
+      --cue-now-bg: rgba(16, 185, 129, 0.12);
+      --cue-now-border: rgba(16, 185, 129, 0.45);
+      --cue-next-bg: rgba(249, 115, 22, 0.10);
+      --cue-next-border: rgba(249, 115, 22, 0.42);
+      --danger-bg: rgba(239, 68, 68, 0.12);
       --dept-sound: #38bdf8;
-      --dept-light: #fbbf24;
+      --dept-light: #F97316;
       --dept-video: #a78bfa;
-      --dept-backstage: #34d399;
+      --dept-backstage: #10B981;
       --dept-director: #f472b6;
       --r-sm: 8px;
-      --r-md: 12px;
-      --r-lg: 16px;
-      --r-xl: 20px;
-      --shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
-      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
-      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace;
+      --r-md: 11px;
+      --r-lg: 14px;
+      --r-xl: 15px;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --script-font-size: 15.5px;
-      --col-left-w: 240px;
-      --col-right-w: 330px;
-      --script-max-w: 960px;
+      --script-font-size: 16px;
+      --col-left-w: 252px;
+      --col-right-w: 332px;
+      --script-max-w: 980px;
       --card-pad-y: 10px;
-      --card-pad-x: 12px;
+      --card-pad-x: 13px;
       --card-gap: 4px;
     }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #F2F3F5;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #F8F9FB;
+      --border-hairline: rgba(15, 23, 42, 0.10);
+      --text-primary: #111827;
+      --text-secondary: #4B5563;
+      --signal-go: #059669;
+      --signal-standby: #EA580C;
+      --signal-danger: #DC2626;
+      --surface-3: #ECEFF3;
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-muted: #6B7280;
+      --cue-now-bg: rgba(5, 150, 105, 0.10);
+      --cue-now-border: rgba(5, 150, 105, 0.42);
+      --cue-next-bg: rgba(234, 88, 12, 0.08);
+      --cue-next-border: rgba(234, 88, 12, 0.36);
+      --danger-bg: rgba(220, 38, 38, 0.08);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="light"] * { scrollbar-color: rgba(15, 23, 42, 0.18) transparent; }
+    [data-theme="light"] *::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); }
+    [data-theme="light"] .modal-backdrop { background: rgba(15, 23, 42, 0.36); }
+    [data-theme="light"] .callout { background: rgba(59, 130, 246, 0.08); color: #1E3A8A; border-color: rgba(59, 130, 246, 0.25); }
+    [data-theme="light"] .dock button, [data-theme="light"] .topbar button, [data-theme="light"] select, [data-theme="light"] input { color: var(--text-primary); }
+
+    /* Monolith Dial animated status notch */
+    .ss-logo-monolith { display: block; color: var(--text-primary); flex-shrink: 0; }
+    .ss-logo-notch { transition: fill 0.22s ease; fill: var(--signal-go); }
+    .ss-logo-monolith[data-status="standby"] .ss-logo-notch { fill: var(--signal-standby); }
+    .ss-logo-monolith[data-status="danger"] .ss-logo-notch { fill: var(--signal-danger); }
+    .ss-logo-monolith[data-status="go"] .ss-logo-notch { fill: var(--signal-go); }
+
+    .ic { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.75; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; vertical-align: middle; }
+    .tabular { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* 3-way theme & session mode segmented controls */
+    .seg-v15 {
+      display: inline-flex; align-items: center; padding: 2px;
+      background: var(--bg-elevated); border: 1px solid var(--border-hairline);
+      border-radius: 9px; gap: 2px; flex-shrink: 0;
+    }
+    .seg-v15 button {
+      border: none !important; background: transparent !important;
+      color: var(--text-secondary) !important; font-size: 11px !important;
+      font-weight: 600 !important; padding: 4px 8px !important;
+      border-radius: 7px !important; min-height: 26px !important; cursor: pointer;
+    }
+    .seg-v15 button.active {
+      background: var(--bg-surface) !important; color: var(--text-primary) !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Master Bar isolated PANIC outline button */
+    .btn-panic-outline {
+      background: transparent !important;
+      color: var(--signal-danger) !important;
+      border: 1.5px solid var(--signal-danger) !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em;
+      padding: 5px 10px !important;
+      border-radius: 8px !important;
+      min-height: 32px !important;
+      white-space: nowrap;
+    }
+    .btn-panic-outline:hover { background: var(--danger-bg) !important; }
+
+    /* Network capsule (LAN MASTER · RTT · devices) */
+    .net-capsule {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-variant-numeric: tabular-nums;
+      font-size: 11px; font-weight: 600; color: var(--text-secondary);
+      background: var(--bg-elevated); border: 1px solid var(--border-hairline);
+      border-radius: 999px; padding: 4px 10px; white-space: nowrap; cursor: pointer;
+    }
+    .net-capsule .net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--signal-go); flex-shrink: 0; }
+    .net-capsule.offline .net-dot { background: var(--signal-standby); }
+
+    /* Anchor countdown timer & flat progress bar (single-line, never wraps!) */
+    .anchor-timer-strip {
+      display: flex; align-items: center; gap: 14px;
+      padding: 10px 16px 8px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+    .anchor-timer-val {
+      font-family: var(--mono); font-variant-numeric: tabular-nums;
+      font-size: clamp(28px, 3.2vw, 40px); font-weight: 700;
+      line-height: 1; white-space: nowrap; flex-shrink: 0;
+      color: var(--signal-standby); letter-spacing: -0.02em;
+    }
+    .anchor-timer-val.overrun { color: var(--signal-danger); }
+    .anchor-timer-val.calm { color: var(--text-primary); }
+    .anchor-timer-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .anchor-timer-label {
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .anchor-flat-track {
+      height: 5px; width: 100%; border-radius: 999px;
+      background: var(--bg-elevated); overflow: hidden;
+    }
+    .anchor-flat-fill {
+      height: 100%; width: 0%; background: var(--signal-standby);
+      transition: width 0.25s linear, background-color 0.2s ease;
+    }
+    .anchor-flat-fill.overrun { background: var(--signal-danger); width: 100% !important; }
+    .anchor-flat-fill.go { background: var(--signal-go); }
+
+    /* Pinned bottom bridge status bar in RUNDOWN rail */
+    .bridge-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      padding: 7px 10px; border-top: 1px solid var(--border-hairline);
+      background: var(--bg-canvas); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      color: var(--text-secondary); flex-shrink: 0;
+    }
+    .bridge-chip { display: inline-flex; align-items: center; gap: 4px; }
+    .bridge-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); display: inline-block; }
+    .bridge-chip.ok i { background: var(--signal-go); }
+    .bridge-chip.warn i { background: var(--signal-standby); }
+    .bridge-chip.err i { background: var(--signal-danger); }
+
+    /* Embedded Bottom Quick Inspector inside center column */
+    .quick-inspector {
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface); flex-shrink: 0;
+    }
+    .qi-tabs {
+      display: flex; align-items: center; gap: 4px; padding: 5px 10px;
+      border-bottom: 1px solid var(--border-hairline); overflow-x: auto;
+    }
+    .qi-tab {
+      border: 1px solid transparent !important; background: transparent !important;
+      color: var(--text-secondary) !important; font-size: 11px !important; font-weight: 700 !important;
+      letter-spacing: 0.04em; padding: 4px 9px !important; border-radius: 7px !important;
+      min-height: 28px !important; white-space: nowrap; cursor: pointer;
+    }
+    .qi-tab.active {
+      background: var(--bg-elevated) !important; color: var(--text-primary) !important;
+      border-color: var(--border-hairline) !important;
+    }
+    .qi-toggle-btn { margin-left: auto; font-size: 11px !important; min-height: 26px !important; padding: 2px 8px !important; }
+    .qi-body { display: none; padding: 9px 12px; gap: 8px; flex-wrap: wrap; align-items: center; max-height: 220px; overflow-y: auto; }
+    .qi-body.open { display: flex; }
+    .qi-pane { display: none; width: 100%; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .qi-pane.active { display: flex; }
+
+    /* Dept 4-dot compact status strip */
+    .dept-dots-bar {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--bg-elevated); border: 1px solid var(--border-hairline);
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .dept-dot-item { display: inline-flex; align-items: center; gap: 3px; }
+    .dept-dot-item i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); display: inline-block; }
+    .dept-dot-item.ready i { background: var(--signal-go); }
+    .dept-dot-item.standby i { background: var(--signal-standby); }
+    .dept-dot-item.alert i { background: var(--signal-danger); }
+
+    /* Fitts Law: ONLY ONE solid green button (GO); HOLD/STOP/PANIC isolated with red outline */
+    #nextLineBtn, .btn-go-primary {
+      background: var(--signal-go) !important;
+      color: #062118 !important;
+      border: 1px solid var(--signal-go) !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.03em;
+    }
+    #holdShowBtn, #stopAiBtn {
+      background: transparent !important;
+      color: var(--signal-danger) !important;
+      border: 1.5px solid var(--signal-danger) !important;
+      font-weight: 700 !important;
+    }
+    #holdShowBtn.danger-solid, #stopAiBtn.active-hold {
+      background: var(--danger-bg) !important;
+    }
+    #modeToggleBtn {
+      background: var(--bg-elevated) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--border-hairline) !important;
+    }
+    #modeToggleBtn.success {
+      border-color: rgba(16, 185, 129, 0.45) !important;
+      color: var(--signal-go) !important;
+    }
+    .dock .override-group { display: flex; align-items: center; width: 100%; gap: 8px; }
+    .dock #nextLineBtn { min-width: 150px; padding: 9px 22px; font-size: 14.5px; }
+    .dock #holdShowBtn { margin-left: auto; }
+
+    /* Tablet (768px-1199px): dedicated right thumb-control column */
+    .tablet-thumb-rail { display: none; }
+    @media (min-width: 768px) and (max-width: 1199px) {
+      .tablet-thumb-rail {
+        display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+        width: 96px; flex-shrink: 0; padding: 10px 8px;
+        background: var(--bg-surface); border-left: 1px solid var(--border-hairline);
+      }
+      .tablet-thumb-rail button {
+        width: 100%; min-height: 64px; border-radius: 12px; font-size: 12px; font-weight: 800;
+        flex-direction: column; gap: 4px;
+      }
+      #tabRailHoldBtn { background: transparent; color: var(--signal-danger); border: 1.5px solid var(--signal-danger); }
+      #tabRailPttBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 84px; }
+      #tabRailGoBtn { background: var(--signal-go); color: #062118; border: 1px solid var(--signal-go); min-height: 112px; font-size: 16px; }
+      .dock { display: none !important; }
+    }
+
+    /* Smartphone OLED (<= 767px) — strict #000000 OLED canvas & single bottom thumb row */
+    @media (max-width: 767px) {
+      :root, [data-theme="dark"] {
+        --bg-canvas: #000000;
+        --bg-surface: #0A0B0E;
+        --bg-elevated: #121418;
+        --border-hairline: rgba(255, 255, 255, 0.10);
+        --text-primary: #F6F6F3;
+      }
+      .quick-inspector { display: none !important; }
+      .seg-v15 { display: none !important; }
+      #topPanicBtn { display: none !important; }
+      .anchor-timer-strip { padding: 8px 12px; gap: 10px; }
+      .anchor-timer-val { font-size: 28px; }
+      .dock { padding: 8px 10px calc(8px + var(--safe-bottom)) !important; }
+      .dock .override-group { display: grid !important; grid-template-columns: 76px 1fr 94px; gap: 8px; }
+      #prevLineBtn, #modeToggleBtn, #holdShowBtn, #stopAiBtn { display: none !important; }
+      #undoJumpBtn { display: inline-flex !important; justify-content: center; min-height: 52px; font-size: 13px; font-weight: 700; }
+      #nextLineBtn { min-height: 52px !important; font-size: 16px !important; width: 100%; }
+      #mobDockPttBtn { display: inline-flex !important; justify-content: center; min-height: 52px; font-size: 13px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-hairline); color: var(--text-primary); border-radius: 11px; }
+      /* Avoid duplicate trigger banners above script on compact phone */
+      .cue-hud .cue-card.next { display: none; }
+    }
+    #mobDockPttBtn { display: none; }
+
+    /* Stage / TV Confidence Monitor (10-15m readability, zero neon glow) */
+    .stage-monitor-overlay {
+      background: #0B0D11 !important;
+      padding: 28px 36px !important;
+    }
+    .stage-dept-bars {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      margin-top: 12px;
+    }
+    .stage-dept-bar {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-radius: 10px;
+      background: #14171D; border: 1px solid #262B36;
+      border-left: 8px solid #374151;
+      font-size: 15px; font-weight: 700; color: #9CA3AF;
+    }
+    .stage-dept-bar.ready { border-left-color: #10B981; color: #EAEAE6; }
+    .stage-dept-bar.standby { border-left-color: #F97316; color: #EAEAE6; }
+    .stage-dept-bar.alert { border-left-color: #EF4444; color: #EAEAE6; }
+    #stageMonitorTimer {
+      font-family: var(--mono); font-variant-numeric: tabular-nums;
+      font-size: clamp(42px, 8vw, 96px) !important; font-weight: 800 !important;
+      line-height: 1; white-space: nowrap; color: #F97316 !important;
+    }
+    #stageMonitorTimer.overrun { color: #EF4444 !important; }
 
     * {
       box-sizing: border-box;
@@ -213,7 +492,7 @@
       background: var(--green); box-shadow: 0 0 8px var(--green);
     }
 
-    /* ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] — КОМПАКТНОЕ МЕНЮ v7.0 */
+    /* ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ — КОМПАКТНОЕ МЕНЮ */
     .tools-drawer {
       display: none;
       position: fixed;
@@ -1085,8 +1364,8 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%; max-width: 720px; max-height: 90dvh; overflow-y: auto;
-      background: var(--surface-1); border: 1px solid var(--border-strong);
-      border-radius: var(--r-xl); box-shadow: var(--shadow); padding: 20px;
+      background: var(--bg-surface); border: 1px solid var(--border-hairline);
+      border-radius: 15px; box-shadow: var(--shadow); padding: 20px;
     }
     .modal.modal-sm { max-width: 460px; }
     .modal h3 { margin: 0 0 12px; font-size: 18px; letter-spacing: -0.02em; }
@@ -1525,19 +1804,36 @@
       <button type="button" id="appUpdateLaterBtn">Позже</button>
     </span>
   </div>
-  <!-- ПОЛОСА 1 — ЕДИНЫЙ TOPBAR (48-50px) -->
+  <!-- ПОЛОСА 1 — MASTER BAR (StageSync Pro v15.0 + Monolith Dial) -->
   <header class="topbar">
     <div class="brand-group">
-      <div class="logo" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M3 12h3l2.2-6 3.5 12 2.8-8 1.9 2H21" stroke="#30d158" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <div class="logo" aria-hidden="true" style="background:transparent;border:none;width:32px;height:32px;">
+        <svg width="32" height="32" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" class="ss-logo-monolith" id="ssLogoMonolith" data-status="go">
+          <path class="ss-logo-ring" d="M 18.33 62.44 A 31.20 31.20 0 0 1 34.58 9.27" fill="none" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/>
+          <path class="ss-logo-ring" d="M 45.42 9.27 A 31.20 31.20 0 0 1 61.67 62.44" fill="none" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/>
+          <rect class="ss-logo-notch" x="38.2" y="5.0" width="3.6" height="7.6" rx="1.8" fill="currentColor"/>
+          <rect x="22.2" y="33.0" width="4.6" height="14.0" rx="2.3" fill="#10B981"/>
+          <rect x="30.0" y="25.5" width="4.6" height="29.0" rx="2.3" fill="#10B981"/>
+          <rect class="ss-logo-center-bar" x="37.8" y="19.5" width="4.6" height="41.0" rx="2.3" fill="currentColor"/>
+          <rect x="45.6" y="25.5" width="4.6" height="29.0" rx="2.3" fill="#F97316"/>
+          <rect x="53.4" y="33.0" width="4.6" height="14.0" rx="2.3" fill="#EF4444"/>
+          <rect x="26.5" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#10B981"/>
+          <rect x="36.3" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#F97316"/>
+          <rect x="46.1" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#EF4444"/>
         </svg>
       </div>
       <div class="brand-title">
-        <span class="brand-name-text">StageSync</span>
-        <button type="button" class="room-pill" id="roomPillBtn" title="Команда, QR-код и права доступа">
-          <span class="dot local" id="connDot"></span>
+        <span class="brand-name-text" style="font-weight:700;letter-spacing:-0.02em;">StageSync Pro</span>
+        <div class="seg-v15" id="sessionModeSwitcher" title="Режим сессии">
+          <button type="button" data-smode="TEST">ПОДГ</button>
+          <button type="button" data-smode="REHEARSAL" class="active">РЕП</button>
+          <button type="button" data-smode="SHOW">ЭФИР</button>
+          <button type="button" data-smode="LOG">ЛОГ</button>
+        </div>
+        <button type="button" class="net-capsule room-pill" id="roomPillBtn" title="Команда, QR-код, RTT и права доступа">
+          <span class="dot local net-dot" id="connDot"></span>
           <span id="connLabel">Solo</span>
+          <span id="rttCapsuleBadge" style="opacity:0.75;"></span>
         </button>
         <button type="button" class="stage-phase-chip" id="stagePhaseCard" title="Открыть/закрыть список этапов">
           <span id="stagePhaseTitle">01/15</span>
@@ -1548,19 +1844,24 @@
 
     <div class="transport-center">
       <div class="telemetry-cluster">
-        <span class="show-clocks" id="showClocksBtn" title="Таймер шоу (клик — старт/пауза, 2× — сброс)">
+        <span class="show-clocks tabular" id="showClocksBtn" title="Таймер шоу (клик — старт/пауза, 2× — сброс)">
           <span id="showClock">00:00:00</span>
           <span class="elapsed" id="showElapsed">+00:00</span>
         </span>
-        <span class="progress-pill" id="showProgressPill" title="Прогресс по сценарию">Q001/203</span>
-        <span class="progress-pill" id="showEtaPill" title="Ориентировочное время финала">Финал ~ —</span>
-        <span class="progress-pill" id="tempoDeltaPill" title="Темп шоу относительно репетиции">Темп 1.00×</span>
-        <span class="progress-pill hard-out-pill" id="hardOutPill" title="Жёсткий дедлайн финала (Hard-Out)">Hard-Out —</span>
+        <span class="progress-pill tabular" id="showProgressPill" title="Прогресс по сценарию">Q001/203</span>
+        <span class="progress-pill tabular" id="showEtaPill" title="Ориентировочное время финала">Финал ~ —</span>
+        <span class="progress-pill tabular" id="tempoDeltaPill" title="Темп шоу относительно репетиции">Темп 1.00×</span>
+        <span class="progress-pill hard-out-pill tabular" id="hardOutPill" title="Жёсткий дедлайн финала (Hard-Out)">Hard-Out —</span>
       </div>
     </div>
 
     <div class="topbar-actions">
-      <button type="button" class="desktop-secondary" id="quickStartBtn" title="Быстрый старт и настройка перед концертом"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
+      <div class="seg-v15" id="themeSwitcher" title="Тема интерфейса">
+        <button type="button" data-theme-choice="light">Светлая</button>
+        <button type="button" data-theme-choice="dark" class="active">Тёмная</button>
+        <button type="button" data-theme-choice="auto">Авто</button>
+      </div>
+      <button type="button" class="desktop-secondary" id="quickStartBtn" title="Pre-Flight Check и быстрый старт"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
       <button type="button" class="hw-safety-pill" id="hwSafetyPill" title="Предохранитель автоматики оборудования (SAFE / DRY-RUN / ARMED)"><svg class="ic"><use href="#ic-shield"/></svg> <span id="hwSafetyLabel">SAFE</span></button>
       <button id="listenBtn" class="listen-hw-btn">
         <span class="listen-led"></span>
@@ -1570,6 +1871,7 @@
       <button type="button" class="profile-chip team-only desktop-secondary" id="profileChipBtn" title="Быстрая смена имени, роли и PIN"><svg class="ic"><use href="#ic-user"/></svg> <span class="prof-lbl">Оператор</span></button>
       <button id="pocketLockBtn" title="Замок от случайных нажатий в кармане"><svg class="ic"><use href="#ic-lock"/></svg></button>
       <button id="toolsDrawerBtn" title="Панель инструментов и настроек"><svg class="ic"><use href="#ic-menu"/></svg></button>
+      <button type="button" class="btn-panic-outline" id="topPanicBtn" title="PANIC — Safe Macros (Свет / Звук / Видео)">PANIC</button>
     </div>
   </header>
 
@@ -1592,7 +1894,7 @@
     <button type="button" class="danger-solid" id="hwPanicBtn" style="font-weight:800;"><svg class="ic"><use href="#ic-stop"/></svg> PANIC / ALL-SAFE</button>
   </div>
 
-  <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [☰] — v14.1 -->
+  <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [<svg class="ic"><use href="#ic-menu"/></svg>] — v14.1 -->
   <div class="tools-drawer" id="toolsDrawer">
     <div class="mobile-tools-status">
       <span class="progress-pill" id="mobileProgressPill">Q001 / 203</span>
@@ -1661,12 +1963,12 @@
           <button class="seg-btn" id="btnModeSolo">Solo</button>
           <button class="seg-btn active" id="btnModeTeam">Team</button>
         </div>
-        <button id="profileToolsBtn" class="team-only">👤 Ник и роль</button>
+        <button id="profileToolsBtn" class="team-only"><svg class="ic"><use href="#ic-user"/></svg> Ник и роль</button>
         <button id="undoToolsBtn" title="Откатить последний перескок (Ctrl+Z)" disabled>↩ Откат</button>
-        <button id="soundcheckToolsBtn">🧪 Саундчек</button>
-        <button id="calibrateNoiseBtn">🎚 Шум (3с)</button>
-        <button id="checkAiNowBtn">✨ Сверить ИИ</button>
-        <button id="settingsBtn">⚙️ Облако</button>
+        <button id="soundcheckToolsBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек</button>
+        <button id="calibrateNoiseBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Шум (3с)</button>
+        <button id="checkAiNowBtn"><svg class="ic"><use href="#ic-zap"/></svg> Сверить ИИ</button>
+        <button id="settingsBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Облако</button>
         <button id="forwardOnlyBtn" class="active-pill">ИИ: вперёд</button>
         <button id="followScrollBtn" class="active-pill">Автоскролл</button>
         <button id="addLineQuickBtn">+ Строка</button>
@@ -1685,7 +1987,7 @@
     <div class="cue-compact-bar" id="cueCompactBar">
       <button type="button" class="cue-compact-pill mode-now" id="cueModeFlipBtn" title="Переключить: Сейчас / Готовность">● СЕЙЧАС</button>
       <div class="cue-compact-text" id="cueCompactText">Нет активных команд</div>
-      <button type="button" class="cue-compact-btn success" id="cueCompactAckBtn" style="display:none;" title="Подтвердить выполнение">✓</button>
+      <button type="button" class="cue-compact-btn success" id="cueCompactAckBtn" style="display:none;" title="Подтвердить выполнение"><svg class="ic"><use href="#ic-check"/></svg></button>
       <button type="button" class="cue-compact-btn" id="cueExpandBtn" title="Развернуть полный HUD"><svg class="ic"><use href="#ic-chevron-down"/></svg></button>
       <div class="cue-compact-eta-track"><div class="cue-compact-eta-fill" id="cueCompactEtaFill"></div></div>
     </div>
@@ -1710,18 +2012,18 @@
       <button type="button" class="primary" id="inlineNextBlockBtn" style="min-height:22px;padding:1px 8px;font-size:11px;">След. →</button>
     </div>
     <div class="standby-matrix-bar" id="standbyMatrixBar"></div>
-    <div class="show-hold-banner" id="showHoldBanner">⏸ ШОУ НА ПАУЗЕ (HOLD) — автопереходы заморожены</div>
+    <div class="show-hold-banner" id="showHoldBanner"><svg class="ic"><use href="#ic-pause"/></svg> ШОУ НА ПАУЗЕ (HOLD) — автопереходы заморожены</div>
     <div class="banners" id="bannersArea"></div>
     <div class="mic-live-subbar" id="micLiveSubbar">
       <div class="mic-sub-left">
-        <span class="heard-pill" id="heardPill">🎙 Слушаю сцену…</span>
+        <span class="heard-pill" id="heardPill"><svg class="ic"><use href="#ic-mic"/></svg> Слушаю сцену…</span>
         <span class="next-line-eta-pill" id="nextLineEtaPill" title="Точный расчёт до следующей реплики / метки">След. ~—</span>
         <span class="match-radar-badge" id="matchRadarBadge"></span>
         <button class="warn radar-jump-btn" id="radarJumpBtn">Перейти</button>
       </div>
       <div class="mic-sub-right">
-        <button type="button" class="mic-source-chip" id="micSourceChip" title="Источник звука и каналы пульта">🎙 Зал</button>
-        <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;">🔴 В эфире</span>
+        <button type="button" class="mic-source-chip" id="micSourceChip" title="Источник звука и каналы пульта"><svg class="ic"><use href="#ic-mic"/></svg> Зал</button>
+        <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;"> В эфире</span>
         <span class="mode-badge badge-clip" id="clipBadge" style="display:none;">CLIP!</span>
         <span id="vadStatus" style="color:var(--text-dim);">VAD: —</span>
         <span class="vu-db-val" id="vuDbVal">-60 dB</span>
@@ -1739,10 +2041,19 @@
     <!-- STAGES RAIL (RUNDOWN) -->
     <aside class="panel" id="stagesRail">
       <div class="stages-rail-header">
-        <span>ЭТАПЫ МЕРОПРИЯТИЯ</span>
-        <button type="button" class="mini-btn stages-toggle-btn" id="stagesRailCloseBtn">✕</button>
+        <span>RUNDOWN</span>
+        <span style="display:flex;gap:4px;align-items:center;">
+          <button type="button" class="mini-btn" id="rundownAddCueBtn" title="Добавить строку/кью">+ CUE</button>
+          <button type="button" class="mini-btn stages-toggle-btn" id="stagesRailCloseBtn"><svg class="ic"><use href="#ic-x"/></svg></button>
+        </span>
       </div>
       <div class="stages-rail-scroll" id="stagesRailList"></div>
+      <div class="bridge-strip" id="bridgeStatusStrip" title="Статус подключений Studio Bridge">
+        <span class="bridge-chip" id="bChipRes"><i></i>RES</span>
+        <span class="bridge-chip" id="bChipMa3"><i></i>MA3</span>
+        <span class="bridge-chip" id="bChipSc"><i></i>SC</span>
+        <span class="bridge-chip" id="bChipObs"><i></i>OBS</span>
+      </div>
     </aside>
     <div class="col-resizer" id="resizerLeft" role="separator" aria-orientation="vertical" title="Потяните для изменения ширины (2× клик — сброс)"></div>
 
@@ -1765,11 +2076,96 @@
 
       <div class="script-search-bar" id="scriptSearchBar">
         <input type="search" id="scriptSearchInput" placeholder="Поиск по тексту, спикеру или меткам..." />
-        <button id="scriptSearchClearBtn" title="Очистить поиск">✕</button>
+        <button id="scriptSearchClearBtn" title="Очистить поиск"><svg class="ic"><use href="#ic-x"/></svg></button>
       </div>
 
+      <div class="anchor-timer-strip" id="anchorTimerStrip">
+        <div class="anchor-timer-val tabular" id="anchorCountdownTimer">-00:00</div>
+        <div class="anchor-timer-meta">
+          <div class="anchor-timer-label" id="anchorTimerLabel">Ожидание старта блока</div>
+          <div class="anchor-flat-track"><div class="anchor-flat-fill" id="anchorProgressBar"></div></div>
+        </div>
+        <div class="dept-dots-bar" id="compactDeptDotsBar" title="Готовность цехов">
+          <span class="dept-dot-item" id="dDotSND"><i></i>SND</span>
+          <span class="dept-dot-item" id="dDotLGT"><i></i>LGT</span>
+          <span class="dept-dot-item" id="dDotVID"><i></i>VID</span>
+          <span class="dept-dot-item" id="dDotSTG"><i></i>STG</span>
+        </div>
+      </div>
       <div class="script-scroll" id="scriptContainer"></div>
       <button type="button" class="jump-back-active-btn" id="jumpBackActiveBtn">↓ К активной строке</button>
+      <div class="quick-inspector" id="quickInspector">
+        <div class="qi-tabs">
+          <button type="button" class="qi-tab active" data-qi-tab="triggers">ТРИГГЕРЫ</button>
+          <button type="button" class="qi-tab" data-qi-tab="hw">ЖЕЛЕЗО</button>
+          <button type="button" class="qi-tab" data-qi-tab="audio">ЗВУК</button>
+          <button type="button" class="qi-tab" data-qi-tab="screens">ЭКРАНЫ</button>
+          <button type="button" class="qi-tab" data-qi-tab="rules">ПРАВИЛА</button>
+          <button type="button" class="qi-toggle-btn" id="qiToggleBtn">Развернуть</button>
+        </div>
+        <div class="qi-body" id="qiBody">
+          <div class="qi-pane active" data-qi-pane="triggers">
+            <input type="text" id="qiTriggerInput" placeholder="Триггер выхода (exitPhrase) текущей строки..." style="flex:1;min-width:180px;font-size:12px;" />
+            <select id="qiFollowMode" style="font-size:12px;">
+              <option value="MANUAL">Ручной GO</option>
+              <option value="AUTO_FOLLOW">Auto-Follow</option>
+              <option value="AUTO_CONTINUE">Auto-Continue</option>
+              <option value="VAMP">Vamp / Loop</option>
+            </select>
+            <button type="button" class="primary" id="qiTriggerSaveBtn" style="font-size:12px;">Сохранить</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="hw">
+            <select id="qiHwTarget" style="font-size:12px;">
+              <option value="NONE">Без железа</option>
+              <option value="RESOLUME">Resolume</option>
+              <option value="LIGHT">Свет (MA3/OSC)</option>
+              <option value="MIXER">Пульт звука</option>
+              <option value="OBS">OBS v5</option>
+              <option value="VMIX">vMix</option>
+              <option value="COMPANION">Companion</option>
+              <option value="TRACK">Трек</option>
+            </select>
+            <input type="text" id="qiHwCmd" placeholder="Команда (/composition/columns/4/connect)" style="flex:1;min-width:180px;font-family:var(--mono);font-size:12px;" />
+            <button type="button" class="primary" id="qiHwSaveBtn" style="font-size:12px;">Применить к Q</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="audio">
+            <button type="button" id="qiOpenRackBtn" style="font-size:12px;">Открыть аудио-рэк</button>
+            <button type="button" id="qiOpenPreflightBtn" style="font-size:12px;">Pre-Flight Check</button>
+            <button type="button" id="qiFlightRecBtn" style="font-size:12px;">Flight Recorder (.zip)</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="screens">
+            <button type="button" id="qiOpenTallyBtn" style="font-size:12px;">Tally OLED</button>
+            <button type="button" id="qiOpenStageBtn" style="font-size:12px;">TV Confidence Monitor</button>
+            <button type="button" id="qiOpenPromptBookBtn" style="font-size:12px;">Prompt Book (PDF/CSV)</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="rules" id="qiRulesPane" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="ruleWhenType" style="font-size:11.5px;">
+                <option value="line_uid">WHEN: line_uid</option>
+                <option value="VOICE_ANCHOR">WHEN: VOICE_ANCHOR</option>
+                <option value="timer">WHEN: timer</option>
+                <option value="incoming_osc_midi">WHEN: OSC/MIDI</option>
+                <option value="ACK">WHEN: ACK</option>
+              </select>
+              <input type="text" id="ruleWhenVal" placeholder="Значение (напр. 15)" style="width:120px;font-size:11.5px;" />
+              <input type="text" id="ruleIfGuard" placeholder="IF (напр. mode==SHOW && armed)" style="flex:1;min-width:140px;font-size:11.5px;font-family:var(--mono);" />
+              <select id="ruleThenTarget" style="font-size:11.5px;">
+                <option value="RESOLUME">THEN: Resolume</option>
+                <option value="LIGHT">THEN: Свет</option>
+                <option value="MIXER">THEN: Пульт</option>
+                <option value="OBS">THEN: OBS</option>
+                <option value="VMIX">THEN: vMix</option>
+                <option value="TRACK">THEN: Трек</option>
+              </select>
+              <input type="text" id="ruleThenCmd" placeholder="Абсолютная команда (без toggle_*)" style="flex:1;min-width:140px;font-size:11.5px;font-family:var(--mono);" />
+              <input type="text" id="ruleSetVar" placeholder="set_var (k=v)" style="width:100px;font-size:11.5px;font-family:var(--mono);" />
+              <button type="button" class="primary" id="ruleAddBtn" style="font-size:11.5px;">+ Правило</button>
+              <button type="button" id="ruleDryRunBtn" style="font-size:11.5px;">DRY-RUN</button>
+            </div>
+            <div id="rulesListWrap" style="font-size:11.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+        </div>
+      </div>
     </section>
     <div class="col-resizer team-only" id="resizerRight" role="separator" aria-orientation="vertical" title="Потяните для изменения ширины (2× клик — сброс)"></div>
 
@@ -1812,7 +2208,7 @@
           </div>
         </div>
         <div class="quick-chips-row" id="quickChipsRow">
-          <button type="button" class="quick-chip-btn" data-quick-msg="Готов ✓">Готов ✓</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Готов OK">Готов <svg class="ic"><use href="#ic-check"/></svg></button>
           <button type="button" class="quick-chip-btn" data-quick-msg="Пауза 10 сек">Пауза 10с</button>
           <button type="button" class="quick-chip-btn" data-quick-msg="Выход на сцену!">Выход!</button>
           <button type="button" class="quick-chip-btn" data-quick-msg="Тише зал / микрофон">Тише</button>
@@ -1827,9 +2223,9 @@
             <option value="BACKSTAGE">Кому: Закулисье</option>
             <option value="DIRECTOR">Кому: Режиссёр</option>
           </select>
-          <button id="urgentToggleBtn" style="padding:4px 10px;font-size:12px;" title="Пометить команду как СРОЧНУЮ">⚡ Срочно</button>
+          <button id="urgentToggleBtn" style="padding:4px 10px;font-size:12px;" title="Пометить команду как СРОЧНУЮ"><svg class="ic"><use href="#ic-zap"/></svg> Срочно</button>
         </div>
-        <div class="intercom-row-input">
+      <div class="intercom-row-input">
           <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Команда текстом…" />
           <button id="sendTextBtn" class="primary intercom-send-btn">Отпр.</button>
         </div>
@@ -1839,6 +2235,12 @@
         </button>
       </div>
     </section>
+    <!-- TABLET THUMB CONTROL RAIL (768-1199px) -->
+    <aside class="tablet-thumb-rail" id="tabletThumbRail" aria-label="Управление большим пальцем">
+      <button type="button" id="tabRailHoldBtn" title="Экстренная пауза (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
+      <button type="button" id="tabRailPttBtn" title="Рация PTT"><svg class="ic"><use href="#ic-mic"/></svg> PTT</button>
+      <button type="button" id="tabRailGoBtn" title="Следующая строка (GO)"><svg class="ic"><use href="#ic-play"/></svg> GO</button>
+    </aside>
   </main>
 
   <div class="rail-backdrop" id="railBackdrop"></div>
@@ -1849,18 +2251,19 @@
       <div class="incoming-msg-head" id="incomingMsgHead">Режиссёр → Всем</div>
       <div class="incoming-msg-text" id="incomingMsgText">Текст команды</div>
     </div>
-    <button type="button" class="primary" id="incomingMsgAckBtn">Понял ✓</button>
+    <button type="button" class="primary" id="incomingMsgAckBtn">Понял <svg class="ic"><use href="#ic-check"/></svg></button>
   </div>
 
-  <!-- BOTTOM DOCK (DIRECTOR TRANSPORT — ABOVE MOBILE TAB BAR) -->
+  <!-- BOTTOM DOCK (DIRECTOR TRANSPORT — sole solid green GO, isolated HOLD) -->
   <footer class="dock">
     <div class="override-group">
       <button id="prevLineBtn" title="Назад на 1 строку (↑)">←</button>
-      <button id="nextLineBtn" class="primary" title="Дальше на 1 строку (↓ или Space)">GO · ДАЛЬШЕ →</button>
-      <button id="undoJumpBtn" title="Откатить последний перескок (Ctrl+Z)" disabled><svg class="ic"><use href="#ic-undo"/></svg> Откат</button>
-      <button id="modeToggleBtn" class="success" title="Переключить AI_AUTO / MANUAL_LOCK">Авто ИИ</button>
-      <button id="holdShowBtn" class="warn" title="Экстренная пауза шоу (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
-      <button id="stopAiBtn" class="danger-solid" title="Жёсткий стоп ИИ (Esc)"><svg class="ic"><use href="#ic-stop"/></svg> СТОП</button>
+      <button id="undoJumpBtn" title="Откатить последний перескок (Ctrl+Z)" disabled><svg class="ic"><use href="#ic-undo"/></svg> Назад</button>
+      <button id="modeToggleBtn" class="success" title="Переключить AI_AUTO / MANUAL_LOCK">AUTO AI</button>
+      <button id="nextLineBtn" class="btn-go-primary" title="Дальше на 1 строку (↓ или Space)"><svg class="ic"><use href="#ic-play"/></svg> GO</button>
+      <button type="button" id="mobDockPttBtn" title="Рация PTT (удерживайте)">РАЦИЯ</button>
+      <button id="holdShowBtn" title="Экстренная пауза шоу (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
+      <button id="stopAiBtn" title="Жёсткий стоп ИИ (Esc)"><svg class="ic"><use href="#ic-stop"/></svg> СТОП</button>
     </div>
 
     <div style="display:flex;align-items:center;gap:6px;margin-left:auto;padding-left:8px;border-left:1px solid var(--border);">
@@ -1879,7 +2282,7 @@
 
 <!-- LIVE POCKET LOCK OVERLAY -->
 <div class="pocket-overlay" id="pocketOverlay">
-  <div style="font-size:24px;">🔒</div>
+  <div style="font-size:24px;"><svg class="ic"><use href="#ic-lock"/></svg></div>
   <div class="pocket-clock" id="pocketClock">00:00:00</div>
   <div style="font-size:13px;font-weight:700;color:var(--text-dim);letter-spacing:0.04em;text-transform:uppercase;">Замок от случайных нажатий</div>
   <div id="pocketNowText" style="font-size:15px;color:var(--text);max-width:380px;font-weight:600;line-height:1.45;">Сценарий синхронизируется…</div>
@@ -1931,11 +2334,17 @@
   </div>
   <div class="stage-prompt-banner" id="stagePromptBanner"></div>
   <div class="stage-monitor-main">
-    <div id="stageMonitorSpeaker" style="font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#38bdf8;">—</div>
+    <div id="stageMonitorSpeaker" style="font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);">—</div>
     <div class="stage-monitor-current" id="stageMonitorCurrent">Ожидание сценария…</div>
     <div class="stage-monitor-next" id="stageMonitorNext">Далее: —</div>
+    <div class="stage-dept-bars" id="stageDeptBars">
+      <div class="stage-dept-bar" id="sBarSND">SND · ЗВУК</div>
+      <div class="stage-dept-bar" id="sBarLGT">LGT · СВЕТ</div>
+      <div class="stage-dept-bar" id="sBarVID">VID · ВИДЕО</div>
+      <div class="stage-dept-bar" id="sBarSTG">STG · СЦЕНА</div>
+    </div>
   </div>
-  <div style="text-align:center;font-size:12px;color:#94a3b8;">Stage Confidence Monitor · StageSync Pro v14.1</div>
+  <div style="text-align:center;font-size:12px;color:#9CA3AF;">Stage Confidence Monitor · StageSync Pro v15.0</div>
 </div>
 
 <!-- UNIFIED NON-BLOCKING DIALOG MODAL (replaces window.prompt / window.confirm) -->
@@ -1956,7 +2365,7 @@
 <!-- MODAL: PROFILE / ROLE QUICK SWITCH -->
 <div class="modal-backdrop" id="profileModal">
   <div class="modal modal-sm">
-    <h3>👤 Профиль и роль в комнате</h3>
+    <h3><svg class="ic"><use href="#ic-user"/></svg> Профиль и роль в комнате</h3>
     <div class="field">
       <label>Ваше имя / позиция</label>
       <input type="text" id="profUserName" placeholder="Например: Алексей (Свет)" />
@@ -1987,7 +2396,7 @@
 <!-- MODAL: AUDIO RACK -->
 <div class="modal-backdrop" id="audioRackModal">
   <div class="modal">
-    <h3>🎛 Студийный пульт и Pro-настройки</h3>
+    <h3><svg class="ic"><use href="#ic-sliders"/></svg> Студийный пульт и Pro-настройки</h3>
     <div class="studio-tabs" id="rackStudioTabs">
       <button type="button" class="studio-tab active" data-rack-tab="audio">Звук &amp; DSP</button>
       <button type="button" class="studio-tab" data-rack-tab="ai">ИИ &amp; Речь</button>
@@ -2001,7 +2410,7 @@
           <div style="font-size:12px;font-weight:700;color:var(--text);" id="activeListenerDeviceText">Слушатель: не выбран</div>
           <div style="font-size:11px;color:var(--text-dim);" id="devicePlatformHint">Устройство: —</div>
         </div>
-        <button type="button" class="primary" id="takeoverMicDeviceBtn" style="font-size:12px;padding:6px 10px;">🎙 Принимать звук с ЭТОГО устройства</button>
+        <button type="button" class="primary" id="takeoverMicDeviceBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-mic"/></svg> Принимать звук с ЭТОГО устройства</button>
       </div>
       <div class="callout" id="mixerTipBox">
         <b>Как отсечь шумы зала и фонограмму:</b> заведите с микшерного пульта отдельный <b>Aux / Sub-Group (Pre-Fader)</b>, куда посланы <b>только радиомикрофоны ведущих</b>, в линейный вход карты захвата или USB-аудио пульта. Профиль <b>«Пульт / Карта захвата»</b> отключает AGC/NS и включает 400 мс pre-roll буфер для Whisper.
@@ -2015,9 +2424,9 @@
         <div class="field">
           <label>Профиль обработки сигнала</label>
           <select id="rackProfile">
-            <option value="HALL_MIC">🎙 Микрофон в зале (Ноутбук / Телефон)</option>
-            <option value="MIXER_LINE">🎛 Пульт / Карта звукозахвата (Line-In / USB)</option>
-            <option value="HEADSET">🎧 Гарнитура / Петличка</option>
+            <option value="HALL_MIC">Микрофон в зале (Ноутбук / Телефон)</option>
+            <option value="MIXER_LINE">Пульт / Карта звукозахвата (Line-In / USB)</option>
+            <option value="HEADSET">Гарнитура / Петличка</option>
           </select>
         </div>
         <div class="field">
@@ -2065,7 +2474,7 @@
           <select id="rackEngine">
             <option value="HYBRID">Гибрид: Web Speech API + ИИ при шуме (экономит квоту)</option>
             <option value="DIRECT_WHISPER">Прямой канал карты → Whisper VAD (Pre-roll 400мс WAV)</option>
-            <option value="LOCAL_BRIDGE">🖥 Локальный Bridge ПК (WASAPI + Vosk Офлайн)</option>
+            <option value="LOCAL_BRIDGE">Локальный Bridge ПК (WASAPI + Vosk Офлайн)</option>
           </select>
         </div>
         <div class="field">
@@ -2081,19 +2490,19 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="rackRefreshDevsBtn">🔄 Обновить устройства</button>
-        <button id="rackCalibrateBtn">🎚 Калибровать шум зала (3с)</button>
-        <button id="soundcheckRackBtn">🧪 Саундчек</button>
+        <button id="rackRefreshDevsBtn"><svg class="ic"><use href="#ic-refresh"/></svg> Обновить устройства</button>
+        <button id="rackCalibrateBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Калибровать шум зала (3с)</button>
+        <button id="soundcheckRackBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек</button>
       </div>
       <div class="mic-test-card" id="micTestCard">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong style="font-size:12.5px;">🎧 Тест записи и прослушивание входа (до концерта)</strong>
+          <strong style="font-size:12.5px;"><svg class="ic"><use href="#ic-radio"/></svg> Тест записи и прослушивание входа (до концерта)</strong>
           <span style="font-size:11.5px;color:var(--text-dim);" id="micTestStatus">Нажмите «Тест записи», чтобы проверить чистоту звука</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="primary" id="micTestRecBtn" style="font-size:12px;padding:6px 10px;">🔴 Тест записи (5с)</button>
+          <button type="button" class="primary" id="micTestRecBtn" style="font-size:12px;padding:6px 10px;"> Тест записи (5с)</button>
           <button type="button" id="micTestPlayBtn" style="font-size:12px;padding:6px 10px;" disabled>▶ Прослушать</button>
-          <button type="button" id="micLiveMonitorBtn" style="font-size:12px;padding:6px 10px;">🎧 Мониторинг: ВЫКЛ</button>
+          <button type="button" id="micLiveMonitorBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-radio"/></svg> Мониторинг: ВЫКЛ</button>
           <select id="micTestOutputSelect" style="flex:1;min-width:160px;font-size:12px;" title="Куда выводить звук теста (наушники / динамик)">
             <option value="">Вывод звука: системный по умолчанию</option>
           </select>
@@ -2166,7 +2575,7 @@
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <button type="button" class="primary" id="bridgeConnectBtn">🔌 Подключить Bridge</button>
+        <button type="button" class="primary" id="bridgeConnectBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Подключить Bridge</button>
         <span class="mode-badge badge-soft" id="bridgeStatusBadge">Bridge: не подключён</span>
       </div>
       <div class="field">
@@ -2228,8 +2637,8 @@
 <div class="modal-backdrop" id="shareModal">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-      <h3 style="margin:0;">👥 Команда в сети, QR и права</h3>
-      <button type="button" id="openProfileFromShareBtn" style="font-size:12px;padding:5px 10px;">✏️ Мой ник и цех</button>
+      <h3 style="margin:0;"><svg class="ic"><use href="#ic-user"/></svg> Команда в сети, QR и права</h3>
+      <button type="button" id="openProfileFromShareBtn" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-edit"/></svg> Мой ник и цех</button>
     </div>
     <div class="callout" id="syncStatusInfo">
       Главный пульт (режиссёр) собирает звук со сцены и автоматически прокручивает сценарий на всех подключённых устройствах в реальном времени.
@@ -2250,7 +2659,7 @@
         <label style="margin:0;">Подключённые участники (<span id="rosterCountLabel">1</span>)</label>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span id="syncPingSummary" style="font-size:11.5px;color:var(--text-dim);"></span>
-          <button type="button" id="syncPingAllBtn" class="sync-ping-btn">📡 Проверить синхронизацию</button>
+          <button type="button" id="syncPingAllBtn" class="sync-ping-btn"><svg class="ic"><use href="#ic-signal"/></svg> Проверить синхронизацию</button>
         </div>
       </div>
       <div class="roster-list" id="crewRosterList"></div>
@@ -2264,7 +2673,7 @@
         <label>PIN комнаты</label>
         <div style="display:flex;gap:6px;">
           <input type="text" id="sharePinDisplay" readonly style="flex:1;min-width:0;" />
-          <button type="button" id="rotateRoomPinBtn" title="Сменить PIN и обновить QR-код" style="white-space:nowrap;">🔄 Сменить PIN</button>
+          <button type="button" id="rotateRoomPinBtn" title="Сменить PIN и обновить QR-код" style="white-space:nowrap;"><svg class="ic"><use href="#ic-refresh"/></svg> Сменить PIN</button>
         </div>
       </div>
     </div>
@@ -2274,7 +2683,7 @@
     </div>
     <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
       <input type="checkbox" id="roomAuthStrictToggle" checked style="width:auto;" />
-      🔒 Защита от посторонних: вход только по QR или PIN
+      <svg class="ic"><use href="#ic-lock"/></svg> Защита от посторонних: вход только по QR или PIN
     </label>
     <label id="shareKeyToggleWrap" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
       <input type="checkbox" id="shareIncludeAccessKey" style="width:auto;" />
@@ -2291,7 +2700,7 @@
     </div>
     <div class="modal-footer">
       <button onclick="closeModal('shareModal')">Закрыть</button>
-      <button class="primary" id="copyShareUrlBtn">📋 Скопировать ссылку</button>
+      <button class="primary" id="copyShareUrlBtn"><svg class="ic"><use href="#ic-doc"/></svg> Скопировать ссылку</button>
     </div>
   </div>
 </div>
@@ -2299,7 +2708,7 @@
 <!-- MODAL: ONBOARDING (JOIN VIA LINK) -->
 <div class="modal-backdrop" id="onboardingModal">
   <div class="modal modal-sm">
-    <h3>👋 Вход в команду</h3>
+    <h3> Вход в команду</h3>
     <div class="callout" id="onbRoomBanner">Укажите ваш никнейм и цех — сценарий будет автоматически прокручиваться за режиссёром (режим просмотра).</div>
     <div class="field">
       <label>Ваш никнейм / позиция</label>
@@ -2335,14 +2744,14 @@
 <!-- MODAL: ANTI-INTRUDER ROOM PIN GATE -->
 <div class="modal-backdrop" id="authGateModal">
   <div class="modal modal-sm">
-    <h3>🔒 Защищённый эфир</h3>
+    <h3><svg class="ic"><use href="#ic-lock"/></svg> Защищённый эфир</h3>
     <div class="callout" id="authGateRoomLabel">Комната защищена от посторонних. Отсканируйте QR-код режиссёра или введите PIN комнаты.</div>
     <div class="field">
       <label>PIN комнаты</label>
       <input type="text" id="authGatePinInput" placeholder="4 цифры (напр. 4821)" maxlength="12" />
     </div>
     <div class="modal-footer">
-      <button class="primary" id="authGateUnlockBtn" style="width:100%;">🔓 Подтвердить PIN и войти</button>
+      <button class="primary" id="authGateUnlockBtn" style="width:100%;"><svg class="ic"><use href="#ic-lock"/></svg> Подтвердить PIN и войти</button>
     </div>
   </div>
 </div>
@@ -2353,18 +2762,18 @@
     <h3>Импорт и редактирование сценария</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <label class="btn primary" style="cursor:pointer;">
-        📂 .docx / .txt / .json
+        <svg class="ic"><use href="#ic-folder"/></svg> .docx / .txt / .json
         <input type="file" id="scriptFileInput" accept=".docx,.txt,.md,.json" hidden />
       </label>
-      <button id="localAutoTagBtn">⚡ Авторазметка цехов</button>
-      <button id="aiAutoTagBtn">✨ ИИ-авторазметка</button>
-      <button id="insertTemplateBtn">📋 Шаблон</button>
-      <button id="exportJsonBtn">💾 Экспорт JSON</button>
-      <button id="loadDemoBtn">🎄 Сценарий спектакля</button>
+      <button id="localAutoTagBtn"><svg class="ic"><use href="#ic-zap"/></svg> Авторазметка цехов</button>
+      <button id="aiAutoTagBtn"><svg class="ic"><use href="#ic-zap"/></svg> ИИ-авторазметка</button>
+      <button id="insertTemplateBtn"><svg class="ic"><use href="#ic-doc"/></svg> Шаблон</button>
+      <button id="exportJsonBtn"><svg class="ic"><use href="#ic-download"/></svg> Экспорт JSON</button>
+      <button id="loadDemoBtn"> Сценарий спектакля</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <input type="url" id="gdocUrlInput" placeholder="Ссылка на Google Документ (docs.google.com/document/d/...)" style="flex:1;min-width:220px;" />
-      <button type="button" id="importGdocBtn">🌐 Загрузить из Google Docs</button>
+      <button type="button" id="importGdocBtn"><svg class="ic"><use href="#ic-signal"/></svg> Загрузить из Google Docs</button>
     </div>
     <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
       <input type="checkbox" id="autoTagOnApply" checked style="width:auto;" />
@@ -2450,7 +2859,7 @@
     </div>
     <div class="modal-footer" style="justify-content:space-between;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="danger" id="deleteLineBtn">🗑 Удалить строку</button>
+        <button class="danger" id="deleteLineBtn"><svg class="ic"><use href="#ic-trash"/></svg> Удалить строку</button>
         <button id="addLineAfterBtn">+ Строка ниже</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -2488,7 +2897,7 @@
       <input type="text" id="deptCueTechNoteInput" style="font-family:var(--mono);" placeholder="Напр: Track #04 · -12dB / DMX Scene 12" />
     </div>
     <details id="deptCueHwDetails" style="margin-bottom:10px;padding:8px 10px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-md);">
-      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text-dim);">⚡ Аппаратная команда (Resolume / Свет / Пульт / Companion)</summary>
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text-dim);"><svg class="ic"><use href="#ic-zap"/></svg> Аппаратная команда (Resolume / Свет / Пульт / Companion)</summary>
       <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
         <div class="grid-2">
           <div class="field" style="margin:0;">
@@ -2507,8 +2916,8 @@
           <div class="field" style="margin:0;">
             <label>Режим запуска</label>
             <select id="deptCueHwModeSelect">
-              <option value="confirm">✋ По подтверждению (безопасно)</option>
-              <option value="auto">⚡ Авто при GO (только ARMED)</option>
+              <option value="confirm">По подтверждению (безопасно)</option>
+              <option value="auto">Авто при GO (только ARMED)</option>
             </select>
           </div>
         </div>
@@ -2535,7 +2944,7 @@
 <!-- MODAL: CLOUD / AI SETTINGS -->
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
-    <h3>⚙️ Облако (0 ₽) и ИИ-параметры</h3>
+    <h3><svg class="ic"><use href="#ic-sliders"/></svg> Облако (0 ₽) и ИИ-параметры</h3>
     <div class="hint" style="margin-bottom:12px;">
       В режиме <b>1 устройство (Solo)</b> эти поля заполнять необязательно. Для синхронизации нескольких телефонов и рации укажите Supabase Free и Cloudflare Worker. <b>GEMINI_API_KEY хранится только в Worker!</b>
     </div>
@@ -2581,7 +2990,7 @@
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
       <button id="testWorkerBtn">Проверить Worker / ИИ</button>
-      <button id="soundcheckSettingsBtn">🧪 Саундчек</button>
+      <button id="soundcheckSettingsBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек</button>
     </div>
     <div id="healthResult" class="hint" style="margin-top:8px;"></div>
     <div class="modal-footer">
@@ -2594,7 +3003,7 @@
 <!-- MODAL: SOUNDCHECK / SELF-CHECK -->
 <div class="modal-backdrop" id="soundcheckModal">
   <div class="modal">
-    <h3>🧪 Саундчек и самопроверка перед эфиром</h3>
+    <h3><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек и самопроверка перед эфиром</h3>
     <div class="callout">
       Быстрая диагностика звука, экрана, микрофона/пульта, облака и уведомлений перед началом мероприятия.
     </div>
@@ -2618,7 +3027,7 @@
           <div class="sc-title">3. Микрофон / пульт</div>
           <div class="sc-status" id="scMicStatus">Не активен</div>
         </div>
-        <button type="button" id="scOpenMicTestBtn">🎧 Тест записи</button>
+        <button type="button" id="scOpenMicTestBtn"><svg class="ic"><use href="#ic-radio"/></svg> Тест записи</button>
       </div>
       <div class="sc-item">
         <div class="sc-info">
@@ -2637,7 +3046,7 @@
       <div class="sc-item">
         <div class="sc-info">
           <div class="sc-title">6. Тест распознавания речи (репетиция)</div>
-          <div class="sc-status" id="scSpeechStatus">Включите «🎙 Слушать» и произнесите фразу из сценария</div>
+          <div class="sc-status" id="scSpeechStatus">Включите «<svg class="ic"><use href="#ic-mic"/></svg> Слушать» и произнесите фразу из сценария</div>
         </div>
       </div>
     </div>
@@ -2651,7 +3060,7 @@
 <!-- MODAL: LAYOUT & COLUMN WIDTH CUSTOMIZER -->
 <div class="modal-backdrop" id="layoutModal">
   <div class="modal modal-sm">
-    <h3>🎛 Вид, адаптация и ширина полей</h3>
+    <h3><svg class="ic"><use href="#ic-sliders"/></svg> Вид, адаптация и ширина полей</h3>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
       <button type="button" data-layout-preset="standard">Стандарт</button>
       <button type="button" data-layout-preset="max_script">Максимум сценария</button>
@@ -2714,16 +3123,16 @@
 <!-- MODAL: FIRST LAUNCH WELCOME -->
 <div class="modal-backdrop" id="welcomeModal">
   <div class="modal modal-sm">
-    <h3>👋 Добро пожаловать в StageSync Pro</h3>
+    <h3> Добро пожаловать в StageSync Pro</h3>
     <div class="callout">Выберите, как вы работаете сегодня — настройку можно изменить в любой момент.</div>
     <button type="button" class="primary" id="welcDirectorBtn" style="width:100%;min-height:48px;margin-bottom:8px;">
-      🎬 Вести мероприятие (Режиссёр / Главный пульт)
+      <svg class="ic"><use href="#ic-play"/></svg> Вести мероприятие (Режиссёр / Главный пульт)
     </button>
     <button type="button" id="welcQuickStartBtn" style="width:100%;min-height:42px;margin-bottom:12px;">
-      ⚡ Быстрый старт (настроить всё за 60 сек)
+      <svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт (настроить всё за 60 сек)
     </button>
     <div style="border-top:1px solid var(--border);padding-top:12px;">
-      <div style="font-size:12.5px;font-weight:700;color:var(--text-dim);margin-bottom:8px;">📱 Или войти в готовую команду:</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--text-dim);margin-bottom:8px;"><svg class="ic"><use href="#ic-monitor"/></svg> Или войти в готовую команду:</div>
       <div class="grid-3">
         <div class="field">
           <label>Код комнаты</label>
@@ -2757,7 +3166,7 @@
 <!-- MODAL: QUICK DIRECTOR SETUP WIZARD (60s LAUNCH) -->
 <div class="modal-backdrop" id="quickStartModal">
   <div class="modal">
-    <h3>⚡ Быстрый старт шоу (главный компьютер)</h3>
+    <h3><svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт шоу (главный компьютер)</h3>
     <div class="callout" style="margin-bottom:10px;">
       Настройте комнату, микрофон/пульт и ИИ-трекер за 1 минуту перед выходом на площадку.
     </div>
@@ -2775,17 +3184,17 @@
         <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">2. ИСТОЧНИК ЗВУКА / ПУЛЬТ</div>
         <div class="field" style="margin-bottom:6px;">
           <select id="qsProfileSelect" style="font-size:12px;">
-            <option value="HALL_MIC">🎙 Микрофон в зале</option>
-            <option value="MIXER_LINE">🎛 Пульт / Карта захвата</option>
-            <option value="HEADSET">🎧 Гарнитура / Петличка</option>
+            <option value="HALL_MIC">Микрофон в зале</option>
+            <option value="MIXER_LINE">Пульт / Карта захвата</option>
+            <option value="HEADSET">Гарнитура / Петличка</option>
           </select>
         </div>
         <div class="field" style="margin-bottom:8px;">
           <select id="qsDeviceSelect" style="font-size:12px;"><option value="">Системное по умолчанию</option></select>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="qsMicTestBtn" style="font-size:12px;padding:5px 9px;">🎧 Тест звука</button>
-          <button type="button" id="qsCalibBtn" style="font-size:12px;padding:5px 9px;">🎚 Шум (3с)</button>
+          <button type="button" id="qsMicTestBtn" style="font-size:12px;padding:5px 9px;"><svg class="ic"><use href="#ic-radio"/></svg> Тест звука</button>
+          <button type="button" id="qsCalibBtn" style="font-size:12px;padding:5px 9px;"><svg class="ic"><use href="#ic-sliders"/></svg> Шум (3с)</button>
         </div>
       </div>
     </div>
@@ -2809,13 +3218,13 @@
 <div class="modal-backdrop" id="productionHubModal">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-      <h3 style="margin:0;">🧰 Production Hub</h3>
+      <h3 style="margin:0;"><svg class="ic"><use href="#ic-layers"/></svg> Production Hub</h3>
       <button type="button" onclick="closeModal('productionHubModal')">Закрыть</button>
     </div>
     <div class="hub-tabs">
-      <button type="button" class="hub-tab-btn active" data-hub-tab="patch" id="hubTabPatchBtn">🎙 Пач-лист и чеклист</button>
-      <button type="button" class="hub-tab-btn" data-hub-tab="glossary" id="hubTabGlossaryBtn">🧠 Глоссарий ИИ</button>
-      <button type="button" class="hub-tab-btn" data-hub-tab="print" id="hubTabPrintBtn">🖨 Печать и CSV</button>
+      <button type="button" class="hub-tab-btn active" data-hub-tab="patch" id="hubTabPatchBtn"><svg class="ic"><use href="#ic-mic"/></svg> Пач-лист и чеклист</button>
+      <button type="button" class="hub-tab-btn" data-hub-tab="glossary" id="hubTabGlossaryBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Глоссарий ИИ</button>
+      <button type="button" class="hub-tab-btn" data-hub-tab="print" id="hubTabPrintBtn"><svg class="ic"><use href="#ic-print"/></svg> Печать и CSV</button>
     </div>
     <div class="hub-pane active" id="hubPanePatch">
       <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">RF-МИКРОФОНЫ И КАНАЛЫ ПУЛЬТА</div>
@@ -2856,8 +3265,8 @@
           <option value="BACKSTAGE">Закулисье</option>
           <option value="DIRECTOR">Режиссёр</option>
         </select>
-        <button type="button" class="primary" id="printCueSheetBtn">🖨 Печать Cue Sheet (A4)</button>
-        <button type="button" id="exportTimingCsvBtn">📊 Скачать тайминг (.csv)</button>
+        <button type="button" class="primary" id="printCueSheetBtn"><svg class="ic"><use href="#ic-print"/></svg> Печать Cue Sheet (A4)</button>
+        <button type="button" id="exportTimingCsvBtn"><svg class="ic"><use href="#ic-chart"/></svg> Скачать тайминг (.csv)</button>
       </div>
     </div>
   </div>
@@ -2867,7 +3276,7 @@
 <div class="modal-backdrop" id="analyticsModal">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-      <h3 style="margin:0;">📊 Аналитика мероприятия и обучение</h3>
+      <h3 style="margin:0;"><svg class="ic"><use href="#ic-chart"/></svg> Аналитика мероприятия и обучение</h3>
       <div style="display:flex;align-items:center;gap:6px;">
         <button type="button" id="logRecToggleBtn" class="success" style="min-height:34px;font-size:12px;">● REC Запись лога</button>
         <button type="button" id="clearLogBtn" style="min-height:34px;font-size:12px;">Очистить</button>
@@ -2881,7 +3290,7 @@
     </div>
     <div class="field" style="margin-bottom:10px;padding:10px 12px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-md);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <label style="margin:0;">🎙 Запись звука и телеметрии для дообучения ИИ</label>
+        <label style="margin:0;"><svg class="ic"><use href="#ic-mic"/></svg> Запись звука и телеметрии для дообучения ИИ</label>
         <span class="mode-badge badge-soft" id="trainingStatsBadge">Сегментов: 0 · 0.0 МБ</span>
       </div>
       <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
@@ -2889,17 +3298,17 @@
         Автоматически сохранять аудио (Opus 60с) и лог распознавания во время эфира
       </label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button type="button" id="linkTrainingDirBtn" class="primary" style="font-size:12px;padding:6px 10px;">📁 Привязать папку ПК (Авто-Google Диск)</button>
+        <button type="button" id="linkTrainingDirBtn" class="primary" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-folder"/></svg> Привязать папку ПК (Авто-Google Диск)</button>
         <button type="button" id="downloadTrainingDatasetBtn" style="font-size:12px;padding:6px 10px;">⬇ Скачать датасет (.jsonl + аудио)</button>
-        <button type="button" id="openDriveTrainingBtn" style="font-size:12px;padding:6px 10px;">☁ Папка обучения в Google Диске</button>
-        <button type="button" id="clearTrainingDataBtn" style="font-size:12px;padding:6px 10px;">🗑 Очистить записи</button>
+        <button type="button" id="openDriveTrainingBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-signal"/></svg> Папка обучения в Google Диске</button>
+        <button type="button" id="clearTrainingDataBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-trash"/></svg> Очистить записи</button>
       </div>
       <div class="hint" id="trainingDirStatusHint" style="margin-top:5px;">Выберите папку <code style="font-family:var(--mono);">C:\StageSync_Pro\training_data</code> на ПК — файлы будут автоматически улетать в Google Диск.</div>
     </div>
     <div class="field" style="margin-bottom:10px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
         <label style="margin:0;">Проблемные строки (где человек поправлял ИИ)</label>
-        <button type="button" id="learnContextBtn" class="warn" style="min-height:34px;font-size:12px;">🧠 Обучить контекст комнаты</button>
+        <button type="button" id="learnContextBtn" class="warn" style="min-height:34px;font-size:12px;"><svg class="ic"><use href="#ic-cpu"/></svg> Обучить контекст комнаты</button>
       </div>
       <div id="analyticsIssuesBox" class="hint" style="padding:8px 10px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-sm);">Пока поправок нет — ИИ идёт точно по сценарию.</div>
       <div class="hint" id="analyticsAliasCount" style="margin-top:4px;">Выученных фраз контекста: 0</div>
@@ -2910,8 +3319,8 @@
     </div>
     <div class="modal-footer" style="justify-content:space-between;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" id="downloadTxtReportBtn">📄 Отчёт (.txt)</button>
-        <button type="button" id="downloadJsonLogBtn">📦 Лог (.json)</button>
+        <button type="button" id="downloadTxtReportBtn"><svg class="ic"><use href="#ic-doc"/></svg> Отчёт (.txt)</button>
+        <button type="button" id="downloadJsonLogBtn"><svg class="ic"><use href="#ic-layers"/></svg> Лог (.json)</button>
       </div>
       <button type="button" class="primary" onclick="closeModal('analyticsModal')">Готово</button>
     </div>
@@ -2935,9 +3344,9 @@
   };
 
   const PROFILE_LABELS = {
-    HALL_MIC: '🎙 Зал',
-    MIXER_LINE: '🎛 Пульт',
-    HEADSET: '🎧 Гарнитура',
+    HALL_MIC: ' Зал',
+    MIXER_LINE: ' Пульт',
+    HEADSET: ' Гарнитура',
   };
 
   const STOP_WORDS = new Set([
@@ -4081,7 +4490,7 @@
         if (pct <= 20 && !bat.charging) {
           badge.style.display = 'inline-flex';
           badge.style.color = '#ff8a82';
-          badge.textContent = `🪫 ${pct}% — питание!`;
+          badge.textContent = `[Низкий заряд] ${pct}% — питание!`;
         } else {
           badge.style.display = 'none';
         }
@@ -4104,7 +4513,7 @@
       cur.cues.filter((c) => deptFilter === 'ALL' || c.dept === deptFilter).forEach((c) => {
         const d = document.createElement('div');
         d.className = 'pocket-cue-box go';
-        d.textContent = `🟢 GO [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`;
+        d.textContent = ` GO [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`;
         area.appendChild(d);
       });
     }
@@ -4113,7 +4522,7 @@
       nextLine.cues.filter((c) => deptFilter === 'ALL' || c.dept === deptFilter).slice(0, 2).forEach((c) => {
         const d = document.createElement('div');
         d.className = 'pocket-cue-box standby';
-        d.textContent = `⏳ STANDBY [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`;
+        d.textContent = ` STANDBY [${DEPT_LABELS[c.dept] || c.dept}]: ${c.text}`;
         area.appendChild(d);
       });
     }
@@ -4199,7 +4608,7 @@
     document.body.classList.toggle('solo-mode', isSolo);
     el('btnModeSolo').classList.toggle('active', isSolo);
     el('btnModeTeam').classList.toggle('active', !isSolo);
-    if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || ' Зал';
     updatePermUI();
     if (isSolo) {
       onlineRoster = [getMyProfileEntry()];
@@ -5178,7 +5587,7 @@
           } else if (data.type === 'stage_prompt' && data.text) {
             activeStagePrompt = { text: String(data.text), ts: Number(data.ts || Date.now()) };
             updateStageMonitor();
-            toast(`⚡ На сцену: ${data.text}`, 4000);
+            toast(` На сцену: ${data.text}`, 4000);
           } else if (data.type === 'dept_page' && data.dept) {
             handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
           } else if (data.type === 'show_hold') {
@@ -5261,7 +5670,7 @@
     }
     updateFailoverHealthUI();
     renderAll();
-    toast(`✓ Вы — Главный пульт (Epoch #${state.masterEpoch}).`, 4000);
+    toast(`OK Вы — Главный пульт (Epoch #${state.masterEpoch}).`, 4000);
   }
 
   function updateFailoverHealthUI() {
@@ -5269,7 +5678,7 @@
     if (el('failoverEpochBadge')) el('failoverEpochBadge').textContent = `Epoch #${state.masterEpoch || 1}`;
     const backup = (onlineRoster || []).find((u) => u.cid !== CLIENT_ID && (u.role === 'ASSISTANT' || u.role === 'DIRECTOR' || u.canControl));
     if (el('failoverBackupLabel')) {
-      el('failoverBackupLabel').textContent = backup ? `✓ Готов · ${backup.name}` : '⚠ Резерв не подключён';
+      el('failoverBackupLabel').textContent = backup ? `OK Готов · ${backup.name}` : '! Резерв не подключён';
       el('failoverBackupLabel').style.color = backup ? '#86efac' : '#fde68a';
     }
   }
@@ -5580,7 +5989,7 @@
             if (typeof activeStagePrompt !== 'undefined') {
               activeStagePrompt = { text: String(data.text), ts: Number(data.ts || Date.now()) };
               if (typeof updateStageMonitor === 'function') updateStageMonitor();
-              toast(`⚡ На сцену: ${data.text}`, 4000);
+              toast(` На сцену: ${data.text}`, 4000);
             }
           } else if (data.type === 'dept_page' && data.dept) {
             if (typeof handleIncomingDeptPage === 'function') handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
@@ -5624,7 +6033,7 @@
             if (sumEl) {
               const vals = Array.from(lastSyncPingResults.values());
               const avg = Math.round(vals.reduce((s, x) => s + x.rtt, 0) / Math.max(1, vals.length));
-              sumEl.textContent = `Ответили ${vals.length} · ср. ${avg}мс ✓`;
+              sumEl.textContent = `Ответили ${vals.length} · ср. ${avg}мс OK`;
               sumEl.style.color = '#86efac';
             }
           } else if (data.type === 'talking' && data.payload) showTalkingIndicator(data.payload);
@@ -6006,7 +6415,7 @@
     const b = el('listenerLeaseBadge');
     if (state.listenerId && state.listenerLeaseUntil > Date.now()) {
       const isMe = state.listenerId === CLIENT_ID;
-      b.textContent = isMe ? '🎙 Слушатель: Вы (Master)' : `🎙 Слушает: ${state.listenerName}`;
+      b.textContent = isMe ? ' Слушатель: Вы (Master)' : ` Слушает: ${state.listenerName}`;
       b.style.color = isMe ? '#7ef098' : '#ffd58a';
     } else {
       b.textContent = 'Слушатель: нет';
@@ -6029,7 +6438,7 @@
 
   function jumpToLine(lineId, isManual = true, recordUndo = true) {
     if (isManual && !canControlShow()) {
-      toast('Режим просмотра: нажмите 🛡 сверху справа, чтобы включить управление строками.', 3200);
+      toast('Режим просмотра: нажмите [Упр.] сверху справа, чтобы включить управление строками.', 3200);
       return;
     }
     const idx = state.script.findIndex((l) => l.id === lineId);
@@ -6082,7 +6491,7 @@
     if (el('radarJumpBtn')) el('radarJumpBtn').classList.remove('visible');
     if (el('matchRadarBadge')) {
       el('matchRadarBadge').className = 'match-radar-badge' + (isListening ? ' hit' : '');
-      el('matchRadarBadge').textContent = isListening ? '🎙 Слушаю речь…' : '🎙 Готов к прослушиванию речи';
+      el('matchRadarBadge').textContent = isListening ? ' Слушаю речь…' : ' Готов к прослушиванию речи';
     }
 
     if (isManual) {
@@ -6399,7 +6808,7 @@
       studioBridgeWs = ws;
       ws.onopen = () => {
         studioBridgeConnected = true;
-        if (el('bridgeStatusBadge')) { el('bridgeStatusBadge').textContent = 'Bridge: Подключён ✓'; el('bridgeStatusBadge').style.color = '#86efac'; }
+        if (el('bridgeStatusBadge')) { el('bridgeStatusBadge').textContent = 'Bridge: Подключён OK'; el('bridgeStatusBadge').style.color = '#86efac'; }
         if (tok) ws.send(JSON.stringify({ type: 'AUTH', token: tok }));
         ws.send(JSON.stringify({ type: 'PING', client_ms: Date.now() }));
         if (haState === 'ACTIVE_MASTER') sendBridgeHaRole(haState, state.masterEpoch || 1);
@@ -6434,7 +6843,7 @@
             if (el('bridgeStatusBadge')) { el('bridgeStatusBadge').textContent = 'Bridge: Неверный токен'; el('bridgeStatusBadge').style.color = '#fca5a5'; }
             toast('Неверный токен Studio Bridge (см. bridge/.bridge_token)', 3500);
           } else if (el('bridgeStatusBadge')) {
-            el('bridgeStatusBadge').textContent = 'Bridge: Авторизован ✓';
+            el('bridgeStatusBadge').textContent = 'Bridge: Авторизован OK';
             el('bridgeStatusBadge').style.color = '#86efac';
           }
         } else if (d.type === 'MODE_CHANGED' || d.type === 'PANIC_EXECUTED') {
@@ -6451,7 +6860,7 @@
           if (el('deptCueHwTestStatus')) el('deptCueHwTestStatus').textContent = `Статус: ${st}`;
         } else if (d.type === 'stt_interim' || d.type === 'stt_final') {
           if (isListening && cfg.recognitionEngine === 'LOCAL_BRIDGE' && d.text) {
-            el('heardPill').textContent = `🖥 «${d.text.slice(-58)}»`;
+            el('heardPill').textContent = ` «${d.text.slice(-58)}»`;
             highlightActiveLineWords(d.text);
             if (d.type === 'stt_final') pushFinalTranscript(d.text);
             evaluateLocalMatch(d.text, d.type === 'stt_final', 0);
@@ -6889,7 +7298,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
               const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru', prompt: getWhisperContextPrompt() }, 10000);
               if (res && res.text && res.text.trim().length >= 3) {
                 const phrase = res.text.trim();
-                el('heardPill').textContent = `🎛 «${phrase.slice(-58)}»`;
+                el('heardPill').textContent = ` «${phrase.slice(-58)}»`;
                 pushFinalTranscript(phrase);
                 evaluateLocalMatch(phrase, true);
               }
@@ -6927,11 +7336,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       el('listenBtn').innerHTML = '<span class="listen-led"></span><span><svg class="ic"><use href="#ic-mic"/></svg> <span class="listen-label">Слушаю</span></span><span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>';
       updateMicSourceChip();
       logShowEvent('MIC_START', `Профиль: ${cfg.audioProfile}, канал: ${chSel}`);
-      const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+      const profileName = PROFILE_LABELS[cfg.audioProfile] || ' Зал';
       el('heardPill').textContent = `${profileName} (${chSel}) · активен`;
       if (el('matchRadarBadge')) {
         el('matchRadarBadge').className = 'match-radar-badge hit';
-        el('matchRadarBadge').textContent = '🎙 Слушаю речь…';
+        el('matchRadarBadge').textContent = ' Слушаю речь…';
       }
 
       startVadEngine();
@@ -6997,7 +7406,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     document.querySelectorAll('#vuLeds .vu-led').forEach((led) => { led.className = 'vu-led'; });
     if (el('matchRadarBadge')) {
       el('matchRadarBadge').className = 'match-radar-badge';
-      el('matchRadarBadge').textContent = '🎙 Готов к прослушиванию речи';
+      el('matchRadarBadge').textContent = ' Готов к прослушиванию речи';
     }
     if (el('radarJumpBtn')) el('radarJumpBtn').classList.remove('visible');
     el('vadStatus').textContent = 'VAD: —';
@@ -7007,7 +7416,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function startNoiseCalibration() {
     if (!isListening || !vadAnalyserNode) {
-      toast('Сначала нажмите «🎙 Слушать», чтобы замерить шум с выбранного входа.');
+      toast('Сначала нажмите « Слушать», чтобы замерить шум с выбранного входа.');
       return;
     }
     isCalibrating = true;
@@ -7281,7 +7690,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
               const res = await workerPost('/api/transcribe', { audioBase64, language: 'ru', prompt: getWhisperContextPrompt() }, 10000);
               if (res && res.text && res.text.trim().length >= 3) {
                 const phrase = res.text.trim();
-                el('heardPill').textContent = `🎛 «${phrase.slice(-58)}»`;
+                el('heardPill').textContent = ` «${phrase.slice(-58)}»`;
                 pushFinalTranscript(phrase);
                 evaluateLocalMatch(phrase, true);
               }
@@ -7308,7 +7717,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   function pushFinalTranscript(phrase) {
     const now = Date.now();
     lastRecognizedPhrase = phrase;
-    if (el('scSpeechStatus')) el('scSpeechStatus').textContent = `✓ Услышано: «${phrase.slice(-60)}»`;
+    if (el('scSpeechStatus')) el('scSpeechStatus').textContent = `OK Услышано: «${phrase.slice(-60)}»`;
     finalTranscriptBuffer.push({ text: phrase, ts: now });
     finalTranscriptBuffer = finalTranscriptBuffer.filter((item) => now - item.ts < 45000);
     liveInterim = '';
@@ -7340,7 +7749,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       try { oldRec.onresult = null; oldRec.onerror = null; oldRec.onend = null; oldRec.abort(); } catch {}
     }
     logShowEvent('SR_WATCHDOG_RESTART', `Авто-перезапуск STT (${reason})`);
-    if (el('heardPill')) el('heardPill').textContent = '🔄 Перезапуск распознавания…';
+    if (el('heardPill')) el('heardPill').textContent = ' Перезапуск распознавания…';
     setTimeout(() => {
       if (isListening && !isIntercomDictating && cfg.recognitionEngine !== 'DIRECT_WHISPER') {
         startSpeechRecognition();
@@ -7431,7 +7840,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
         if (srFailCount >= 5) {
           el('heardPill').textContent = 'Web Speech конфликт — переключите на Direct Whisper';
-          toast('Мобильный браузер блокирует Web Speech при активном аудио. В «🎛 Пульт» выберите движок Direct Whisper.', 6000);
+          toast('Мобильный браузер блокирует Web Speech при активном аудио. В « Пульт» выберите движок Direct Whisper.', 6000);
           return;
         }
         const delay = srFailCount === 0 ? 180 : Math.min(2500, 300 * Math.pow(2, srFailCount));
@@ -7916,7 +8325,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }
 
     if (latestTokens.length >= 2 && best.score < 0.48) {
-      if (el('heardPill')) el('heardPill').textContent = `🎙 «${latestPhrase.slice(-46)}» · импровизация, жду ключевую фразу`;
+      if (el('heardPill')) el('heardPill').textContent = ` «${latestPhrase.slice(-46)}» · импровизация, жду ключевую фразу`;
       if (isFinal && now - lastImprovLogTs > 8000) {
         lastImprovLogTs = now;
         logShowEvent('IMPROV_HOLD', `Импровизация: «${latestPhrase.slice(-80)}»`, { floor: Math.round(ambientFloorPct) });
@@ -7964,7 +8373,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     }, timeoutMs);
     const data = await resp.json().catch(() => ({}));
     if (resp.status === 401) {
-      toast('Worker 401: неверный или пустой ACCESS_KEY в ⚙️ Облако.', 5000);
+      toast('Worker 401: неверный или пустой ACCESS_KEY в  Облако.', 5000);
     } else if (resp.status === 429) {
       toast('Лимит ИИ (429): временная пауза, работает локальный трекер.', 4000);
     }
@@ -8003,7 +8412,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   async function runTier2AiCheck(isRecover = false) {
     if (tier2InFlight || (typeof showHold !== 'undefined' && showHold)) return;
-    if (!cfg.workerUrl) { toast('Укажите URL Worker в ⚙️ Облако для ИИ-анализа.'); return; }
+    if (!cfg.workerUrl) { toast('Укажите URL Worker в  Облако для ИИ-анализа.'); return; }
     tier2InFlight = true;
     try {
       const reqVersion = state.stateVersion;
@@ -8092,7 +8501,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     clearTimeout(talkingTimer);
     if (p.active) {
       b.style.display = 'inline-flex';
-      b.textContent = `💬 Печатает/диктует: ${p.name}`;
+      b.textContent = ` Печатает/диктует: ${p.name}`;
       talkingTimer = setTimeout(() => { b.style.display = 'none'; }, 22000);
     } else {
       b.style.display = 'none';
@@ -8182,7 +8591,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         if (directRec && directRec.state === 'recording') {
           try { directRec.stop(); } catch {}
         }
-        if (el('heardPill')) el('heardPill').textContent = '🔇 Основной микрофон заглушен (идёт рация)…';
+        if (el('heardPill')) el('heardPill').textContent = ' Основной микрофон заглушен (идёт рация)…';
         if (el('vadStatus')) el('vadStatus').textContent = 'VAD: mute';
       }
       return;
@@ -8196,7 +8605,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           const targetGain = Math.pow(10, (Number(cfg.inputGainDb) || 0) / 20);
           try { gainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02); } catch { gainNode.gain.value = targetGain; }
         }
-        const profileName = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+        const profileName = PROFILE_LABELS[cfg.audioProfile] || ' Зал';
         if (el('heardPill')) el('heardPill').textContent = `${profileName} · слушаю сцену`;
         if (dictationPausedStageSr) {
           dictationPausedStageSr = false;
@@ -8433,7 +8842,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     activeIncomingMsgId = msg.id || '';
     const targetLabel = DEPT_LABELS[msg.target_role] || msg.target_role;
     const senderRoleLabel = DEPT_LABELS[msg.sender_role] || msg.sender_role;
-    el('incomingMsgHead').textContent = `${msg.priority === 'URGENT' ? '🚨 СРОЧНО · ' : ''}${msg.sender_name} (${senderRoleLabel}) → ${targetLabel}`;
+    el('incomingMsgHead').textContent = `${msg.priority === 'URGENT' ? '[СРОЧНО] СРОЧНО · ' : ''}${msg.sender_name} (${senderRoleLabel}) → ${targetLabel}`;
     el('incomingMsgText').textContent = msg.text_content || '';
     box.className = 'incoming-msg-alert open' + (msg.priority === 'URGENT' ? ' urgent' : '');
     if (msg.priority !== 'URGENT') {
@@ -8931,7 +9340,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const bt = escapeHtml(l.blockType || '');
       const badge = l.blockType && l.blockType !== 'DIALOGUE'
         ? `<span class="stage-badge ${bt}">${bt}</span>`
-        : (isDone ? '<span class="stage-badge">✓</span>' : '');
+        : (isDone ? '<span class="stage-badge">OK</span>' : '');
       const shortTitle = String(l.text || '').split('\n')[0].trim();
       btn.innerHTML = `<span class="stage-num">${numLabel}</span><span class="stage-name" title="${escapeHtml(shortTitle)}">${escapeHtml(shortTitle)}</span>${badge}`;
       btn.onclick = () => {
@@ -9108,6 +9517,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function renderAll() {
+    if (typeof updateMonolithNotchStatus === 'function') updateMonolithNotchStatus();
+    if (typeof updateBridgeStatusStrip === 'function') updateBridgeStatusStrip();
+    if (typeof syncQuickInspectorToCurrentLine === 'function') syncQuickInspectorToCurrentLine();
     el('modeBadge').className = `mode-badge mode-${state.controlMode}`;
     el('modeBadge').textContent = `● ${state.controlMode}`;
     el('versionBadge').textContent = `v${state.stateVersion}`;
@@ -9290,7 +9702,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const b = el('stagePromptBanner');
     if (b) {
       if (activeStagePrompt.text && Date.now() - activeStagePrompt.ts < 45000) {
-        b.textContent = `⚡ ${activeStagePrompt.text}`;
+        b.textContent = ` ${activeStagePrompt.text}`;
         b.classList.add('visible');
       } else {
         b.classList.remove('visible');
@@ -9485,7 +9897,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const row = document.createElement('div');
         row.className = 'cue-card-item';
         const prefix = c.missed ? `[Q${String(c.fromLineId).padStart(3, '0')}] ` : '';
-        row.innerHTML = `<span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(prefix + c.text)}</span><button type="button" class="success">✓</button>`;
+        row.innerHTML = `<span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(prefix + c.text)}</span><button type="button" class="success">OK</button>`;
         row.querySelector('button').onclick = () => toggleCueFlag('ACK', c.id);
         nowList.appendChild(row);
       });
@@ -9562,7 +9974,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         row.className = 'cue-card-item';
         row.innerHTML = `
           <span class="cue-item-txt"><span class="cue-chip cue-${dKey}" style="margin-right:6px;padding:1px 6px;">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span>${escapeHtml(cue.text)}${steps > firstSteps ? ` <span style="color:var(--text-muted);font-size:11px;">(Q${String(line.id).padStart(3, '0')})</span>` : ''}</span>
-          <button type="button" class="${ready ? 'success' : ''}">${ready ? '✓ Готов' : 'Готов'}</button>
+          <button type="button" class="${ready ? 'success' : ''}">${ready ? 'OK Готов' : 'Готов'}</button>
         `;
         row.querySelector('button').onclick = () => toggleCueFlag('STANDBY', cue.id);
         nextList.appendChild(row);
@@ -9601,7 +10013,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         pillEl.textContent = `● СЕЙЧАС${nowCues.length > 1 ? ' +' + (nowCues.length - 1) : ''}`;
         cTextEl.textContent = `${DEPT_LABELS[dKey] || dKey}: ${firstNow.text}`;
         cAckEl.style.display = 'inline-flex';
-        cAckEl.textContent = '✓';
+        cAckEl.textContent = 'OK';
         cAckEl.className = 'cue-compact-btn success';
         cAckEl.onclick = () => toggleCueFlag('ACK', firstNow.id);
       } else if (upcomingItems.length) {
@@ -9613,7 +10025,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         pillEl.textContent = `~${etaSec}с`;
         cTextEl.textContent = `${DEPT_LABELS[dKey] || dKey}: ${firstUp.cue.text}`;
         cAckEl.style.display = 'inline-flex';
-        cAckEl.textContent = ready ? '✓' : 'Готов';
+        cAckEl.textContent = ready ? 'OK' : 'Готов';
         cAckEl.className = ready ? 'cue-compact-btn success' : 'cue-compact-btn';
         cAckEl.onclick = () => toggleCueFlag('STANDBY', firstUp.cue.id);
       } else {
@@ -9639,7 +10051,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         div.className = 'banner suggest';
         div.innerHTML = `
           <span>Подсказка <b>Q${String(sLine.id).padStart(3, '0')}</b>: «${escapeHtml(sLine.text.slice(0, 62))}…»</span>
-          <span style="display:flex;gap:6px;"><button class="warn" id="acceptSugBtn">Перейти</button><button id="dismissSugBtn">✕</button></span>
+          <span style="display:flex;gap:6px;"><button class="warn" id="acceptSugBtn">Перейти</button><button id="dismissSugBtn">x</button></span>
         `;
         area.appendChild(div);
         div.querySelector('#acceptSugBtn').onclick = () => jumpToLine(sLine.id, true);
@@ -9655,7 +10067,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const div = document.createElement('div');
       div.className = 'banner block-timer';
       div.innerHTML = `
-        <span>${curLine.blockType === 'MUSIC' ? '🎵' : '🎮'} <b id="blockTimerVal">${formatBlockTimerStr(curLine)}</b> <span class="block-warn-tag" id="blockWarnTag">Скоро выход!</span></span>
+        <span>${curLine.blockType === 'MUSIC' ? 'MUSIC' : 'GAME'} <b id="blockTimerVal">${formatBlockTimerStr(curLine)}</b> <span class="block-warn-tag" id="blockWarnTag">Скоро выход!</span></span>
         <div class="block-progress-track"><div class="block-progress-fill" id="blockProgressFill"></div></div>
         <button class="primary" id="nextBlockQuickBtn">След. →</button>
       `;
@@ -9747,7 +10159,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const dKey = safeDept(c.dept);
         const own = canEditDeptCue(dKey);
         const techHtml = c.techNote ? `<span class="cue-tech-note">${escapeHtml(c.techNote)}</span>` : '';
-        const editBtnHtml = own ? `<button type="button" class="cue-edit-inline" data-edit-cue-id="${escapeHtml(c.id)}" title="Изменить метку цеха">✎</button>` : '';
+        const editBtnHtml = own ? `<button type="button" class="cue-edit-inline" data-edit-cue-id="${escapeHtml(c.id)}" title="Изменить метку цеха">Изм.</button>` : '';
         return `<span class="cue-chip cue-${dKey} ${acked ? 'acked' : ''} ${own ? 'cue-own' : ''}" data-ack-id="${escapeHtml(c.id)}">${escapeHtml(DEPT_LABELS[dKey] || dKey)}: ${escapeHtml(c.text)}${techHtml}${editBtnHtml}</span>`;
       }).join('');
       const myEditDept = canControlShow() ? (deptFilter !== 'ALL' ? deptFilter : 'SOUND') : (cfg.role !== 'ALL' ? cfg.role : '');
@@ -9768,12 +10180,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           </div>
           <div class="line-actions">
             <button class="mini-btn" data-skip-id="${escapeHtml(line.id)}" title="${skipped ? 'Вернуть в программу' : 'Пропустить / снять блок'}">${skipped ? '↺' : '⊘'}</button>
-            <button class="mini-btn" data-edit-id="${escapeHtml(line.id)}" title="Редактировать строку и метки">✎</button>
+            <button class="mini-btn" data-edit-id="${escapeHtml(line.id)}" title="Редактировать строку и метки">Изм.</button>
           </div>
         </div>
         <div class="line-text">${idx === curIdx ? wrapLineWordsHtml(line.text) : escapeHtml(line.text).replace(/(\([^)]+\))/g, '<span class="stage-dir">$1</span>')}</div>
         ${line.exitPhrase ? `<div class="exit-hint">Якорь выхода: «${escapeHtml(line.exitPhrase)}»</div>` : ''}
-        ${line.sceneNote ? `<div class="scene-note-badge">✎ ${escapeHtml(line.sceneNote)}</div>` : ''}
+        ${line.sceneNote ? `<div class="scene-note-badge">Изм. ${escapeHtml(line.sceneNote)}</div>` : ''}
         ${(cuesHtml || addDeptBtnHtml) ? `<div class="cues-row">${cuesHtml}${addDeptBtnHtml}</div>` : ''}
         <div class="line-read-bar"><div class="line-read-fill"></div></div>
       `;
@@ -9824,10 +10236,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         const div = document.createElement('div');
         div.className = 'msg-card' + (m.priority === 'URGENT' ? ' urgent' : '') + (m.kind === 'SYSTEM' ? ' system' : '');
         const t = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const durBadge = m.kind === 'VOICE' ? `<span class="voice-dur-badge">🎙 ${formatDurationBadge(m.duration_ms)}</span>` : '';
+        const durBadge = m.kind === 'VOICE' ? `<span class="voice-dur-badge"> ${formatDurationBadge(m.duration_ms)}</span>` : '';
         const acks = Array.isArray(m.acked_by) ? m.acked_by : [];
         const ackChipsHtml = acks.length
-          ? `<div class="ack-chips-row">${acks.map((a) => `<span class="ack-chip">✓ ${escapeHtml(DEPT_LABELS[safeDept(a.role)] || a.role)} (${escapeHtml(a.name)})</span>`).join('')}</div>`
+          ? `<div class="ack-chips-row">${acks.map((a) => `<span class="ack-chip">OK ${escapeHtml(DEPT_LABELS[safeDept(a.role)] || a.role)} (${escapeHtml(a.name)})</span>`).join('')}</div>`
           : '';
         const iAcked = acks.some((a) => a.cid === CLIENT_ID);
         const canAckBtn = m.kind !== 'SYSTEM' && !iAcked;
@@ -9837,10 +10249,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             <span><b>${escapeHtml(m.sender_name)}</b> → ${targetText}${durBadge}</span>
             <span>${t}</span>
           </div>
-          <div>${m.priority === 'URGENT' ? '🚨 ' : ''}${escapeHtml(m.text_content)}</div>
+          <div>${m.priority === 'URGENT' ? '[СРОЧНО] ' : ''}${escapeHtml(m.text_content)}</div>
           ${m.audio_url ? `<audio controls preload="none" src="${escapeHtml(m.audio_url)}"></audio>` : ''}
           ${ackChipsHtml}
-          ${canAckBtn ? `<div class="msg-actions-row"><span></span><button type="button" class="mini-btn" data-msg-ack="${escapeHtml(m.id)}">✓ Принял</button></div>` : ''}
+          ${canAckBtn ? `<div class="msg-actions-row"><span></span><button type="button" class="mini-btn" data-msg-ack="${escapeHtml(m.id)}">OK Принял</button></div>` : ''}
         `;
         const ackBtn = div.querySelector('[data-msg-ack]');
         if (ackBtn) ackBtn.onclick = () => acknowledgeMessage(m.id);
@@ -9871,7 +10283,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           <div class="msg-head"><span class="cue-chip cue-${dKey}">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</span><span>#${escapeHtml(line.id)} ${idx === curIdx ? '· СЕЙЧАС' : ''}</span></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span style="${acked ? 'text-decoration:line-through;opacity:0.7;' : ''}">${escapeHtml(cue.text)}</span>
-            <button style="padding:4px 9px;font-size:11.5px;" data-a="${cid}">${acked ? 'Снять' : '✓'}</button>
+            <button style="padding:4px 9px;font-size:11.5px;" data-a="${cid}">${acked ? 'Снять' : 'OK'}</button>
           </div>
         `;
         div.onclick = (e) => {
@@ -10126,7 +10538,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function openLineEditor(lineId) {
-    if (!canControlShow()) { toast('Редактирование доступно только в режиме управления (🛡).'); return; }
+    if (!canControlShow()) { toast('Редактирование доступно только в режиме управления ([Упр.]).'); return; }
     const line = state.script.find((l) => l.id === lineId);
     if (!line) return;
     editingLineId = lineId;
@@ -10146,7 +10558,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   function insertNewLineAfter(afterLineId) {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return null; }
+    if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return null; }
     const maxId = state.script.reduce((m, l) => Math.max(m, Number(l.id) || 0), 0);
     const newId = maxId + 1;
     const newLine = {
@@ -10176,7 +10588,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-size:12.5px;';
       const dKey = safeDept(c.dept);
-      row.innerHTML = `<span><b class="cue-chip cue-${dKey}">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</b> ${escapeHtml(c.text)}</span><button class="danger" style="padding:3px 8px;font-size:11.5px;">✕</button>`;
+      row.innerHTML = `<span><b class="cue-chip cue-${dKey}">${escapeHtml(DEPT_LABELS[dKey] || dKey)}</b> ${escapeHtml(c.text)}</span><button class="danger" style="padding:3px 8px;font-size:11.5px;">x</button>`;
       row.querySelector('button').onclick = () => { editCuesDraft.splice(idx, 1); renderEditCuesDraft(); };
       wrap.appendChild(row);
     });
@@ -10244,7 +10656,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           const del = document.createElement('button');
           del.className = 'danger';
           del.title = 'Удалить сохранённое мероприятие';
-          del.textContent = '🗑';
+          del.textContent = 'Удалить';
           del.onclick = async () => {
             if (!(await uiConfirm(`Удалить локальную копию мероприятия ${ev.code}?`, { title: 'Удаление комнаты', okText: 'Удалить', danger: true }))) return;
             const map = loadLocalEvents();
@@ -10277,21 +10689,21 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     el('scWakeStatus').textContent = wakeLock ? 'Активен (экран не гаснет)' : ('wakeLock' in navigator ? 'Отключён' : 'Не поддерживается браузером');
     el('scMicStatus').textContent = isListening
       ? `Активен · ${PROFILE_LABELS[cfg.audioProfile] || 'Зал'} · каналы: ${lastKnownChannelCount} · уровень: ${currentVuPct}%`
-      : 'Выключен (нажмите «🎙 Слушать» для замера)';
+      : 'Выключен (нажмите « Слушать» для замера)';
     el('scCloudStatus').textContent = cfg.appMode === 'SOLO'
       ? 'Режим Solo (облако не требуется)'
       : `Supabase: ${isCloudOnline ? 'Онлайн' : 'Офлайн'} · Worker: ${cfg.workerUrl ? 'задан' : 'не задан'}`;
     if (el('scSpeechStatus')) {
       el('scSpeechStatus').textContent = lastRecognizedPhrase
-        ? `✓ Последняя фраза: «${lastRecognizedPhrase.slice(-60)}»`
-        : 'Включите «🎙 Слушать» и произнесите фразу из сценария';
+        ? `OK Последняя фраза: «${lastRecognizedPhrase.slice(-60)}»`
+        : 'Включите « Слушать» и произнесите фразу из сценария';
     }
     openModal('soundcheckModal');
   }
 
   async function runSoundcheckAudio() {
     if (cfg.silentMode) {
-      el('scAudioStatus').textContent = 'Тихий режим включён — звук отключён (можно включить в ☰)';
+      el('scAudioStatus').textContent = 'Тихий режим включён — звук отключён (можно включить в Меню)';
       el('scAudioStatus').style.color = '#ffc566';
       return;
     }
@@ -10299,10 +10711,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       await ensureAudioCtxRunning();
       playTone('standby');
       setTimeout(() => playTone('go'), 240);
-      el('scAudioStatus').textContent = `✓ Работает (${audioCtx.state})`;
+      el('scAudioStatus').textContent = `OK Работает (${audioCtx.state})`;
       el('scAudioStatus').style.color = '#7ef098';
     } catch (e) {
-      el('scAudioStatus').textContent = `✗ Ошибка: ${e.message}`;
+      el('scAudioStatus').textContent = `X Ошибка: ${e.message}`;
       el('scAudioStatus').style.color = '#ff8a82';
     }
   }
@@ -10313,23 +10725,23 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       return;
     }
     if (!wakeLock) wakeLock = await requestWakeLockSafe();
-    el('scWakeStatus').textContent = wakeLock ? '✓ Активен (экран удерживается)' : '✗ Отклонён системой';
+    el('scWakeStatus').textContent = wakeLock ? 'OK Активен (экран удерживается)' : 'X Отклонён системой';
     el('scWakeStatus').style.color = wakeLock ? '#7ef098' : '#ffc566';
   }
 
   async function runSoundcheckCloud() {
     if (!cfg.workerUrl) {
-      el('scCloudStatus').textContent = `Supabase: ${isCloudOnline ? '✓ Онлайн' : 'Офлайн'} · Worker URL не задан`;
+      el('scCloudStatus').textContent = `Supabase: ${isCloudOnline ? 'OK Онлайн' : 'Офлайн'} · Worker URL не задан`;
       return;
     }
     el('scCloudStatus').textContent = 'Проверяю /api/health…';
     try {
       const base = cfg.workerUrl.trim().replace(/\/+$/, '');
       const d = await (await fetchWithTimeout(base + '/api/health', {}, 7000)).json();
-      el('scCloudStatus').textContent = `Supabase: ${isCloudOnline ? '✓' : '—'} · Worker OK (v${d.version || '2'}) · Whisper: ${d.whisper_bound ? '✓' : '✗'} · Gemini: ${d.gemini_configured ? '✓' : '✗'}`;
+      el('scCloudStatus').textContent = `Supabase: ${isCloudOnline ? 'OK' : '—'} · Worker OK (v${d.version || '2'}) · Whisper: ${d.whisper_bound ? 'OK' : 'X'} · Gemini: ${d.gemini_configured ? 'OK' : 'X'}`;
       el('scCloudStatus').style.color = '#7ef098';
     } catch (e) {
-      el('scCloudStatus').textContent = `Supabase: ${isCloudOnline ? '✓' : 'Офлайн'} · Worker ошибка: ${e.message}`;
+      el('scCloudStatus').textContent = `Supabase: ${isCloudOnline ? 'OK' : 'Офлайн'} · Worker ошибка: ${e.message}`;
       el('scCloudStatus').style.color = '#ff8a82';
     }
   }
@@ -10437,15 +10849,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const safeLine = Number(pingInfo?.lineId) || 0;
       const safeRtt = Number(pingInfo?.rtt) || 0;
       const safeEpoch = Number(u.masterEpoch) || 1;
-      const pingBadge = pingInfo ? `<span class="roster-tag" style="background:rgba(47,208,142,0.14);color:#86efac;border:1px solid rgba(47,208,142,0.35);">Q${String(safeLine).padStart(3, '0')} · ${safeRtt}мс ✓</span>` : '';
-      const masterTag = u.haState === 'ACTIVE_MASTER' ? `<span class="roster-tag" style="background:rgba(47,208,142,0.18);color:#86efac;">★ MASTER · E#${safeEpoch}</span>` : (u.haState === 'HOT_STANDBY' ? '<span class="roster-tag">STANDBY</span>' : '');
-      const batTag = typeof u.batteryPct === 'number' ? ` · 🔋${u.batteryPct}%` : '';
+      const pingBadge = pingInfo ? `<span class="roster-tag" style="background:rgba(47,208,142,0.14);color:#86efac;border:1px solid rgba(47,208,142,0.35);">Q${String(safeLine).padStart(3, '0')} · ${safeRtt}мс OK</span>` : '';
+      const masterTag = u.haState === 'ACTIVE_MASTER' ? `<span class="roster-tag" style="background:rgba(47,208,142,0.18);color:#86efac;">* MASTER · E#${safeEpoch}</span>` : (u.haState === 'HOT_STANDBY' ? '<span class="roster-tag">STANDBY</span>' : '');
+      const batTag = typeof u.batteryPct === 'number' ? ` · ${u.batteryPct}%` : '';
       const netTag = u.netType ? ` · ${escapeHtml(u.netType)}` : '';
       info.innerHTML = `
         <div class="roster-name">
           <span>${escapeHtml(u.name || 'Участник')}${isMe ? ' (Вы)' : ''}</span>
           ${masterTag}
-          ${u.isListening ? '<span class="roster-tag mic">🎙 Микрофон</span>' : ''}
+          ${u.isListening ? '<span class="roster-tag mic"> Микрофон</span>' : ''}
           ${pingBadge}
         </div>
         <div class="roster-sub">${escapeHtml(roleLabel)} · ${escapeHtml(u.device || 'Web')}${batTag}${netTag}${u.isHost ? ' · Главный пульт' : ''}</div>
@@ -10457,14 +10869,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         btn.type = 'button';
         btn.className = u.canControl ? 'success' : '';
         btn.style.cssText = 'min-height:34px;padding:4px 9px;font-size:11.5px;';
-        btn.textContent = u.canControl ? '🛡 Упр.' : '🔒 Чтен.';
+        btn.textContent = u.canControl ? '[Упр.] Упр.' : ' Чтен.';
         btn.title = u.canControl ? 'Нажмите, чтобы перевести в режим просмотра' : 'Нажмите, чтобы разрешить управление сценарием';
         btn.onclick = () => toggleRemoteControlPerm(u.cid, !u.canControl);
         right.appendChild(btn);
       } else {
         const badge = document.createElement('span');
         badge.className = 'roster-tag';
-        badge.textContent = u.canControl ? '🛡 Упр.' : '🔒 Просмотр';
+        badge.textContent = u.canControl ? '[Упр.] Упр.' : ' Просмотр';
         right.appendChild(badge);
       }
 
@@ -10794,14 +11206,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const myRole = String(cfg.role || 'ALL').toUpperCase();
     if (myRole === 'ALL' || myRole === String(dept).toUpperCase() || myRole === 'DIRECTOR') {
       try { if (navigator.vibrate) navigator.vibrate([180, 70, 180]); } catch {}
-      toast(`📣 Вызов цеха [${dept}] от ${fromName}!`, 4500);
+      toast(` Вызов цеха [${dept}] от ${fromName}!`, 4500);
     }
   }
 
   function pageDepartment(dept) {
     if (!canControlShow()) { toast('Вызов цехов доступен ведущему.'); return; }
     publishRoomEvent('dept_page', { dept, from: cfg.userName || 'Режиссёр', ts: Date.now() });
-    toast(`📣 Послан вызов цеху: ${dept}`);
+    toast(` Послан вызов цеху: ${dept}`);
   }
 
   function renderStandbyMatrix() {
@@ -10877,7 +11289,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       hubData.rfPatch.forEach((item, idx) => {
         const row = document.createElement('div');
         row.className = 'hub-row';
-        row.innerHTML = `<span><b>${escapeHtml(item.actor)}</b> · <code>${escapeHtml(item.ch)}</code></span><button type="button" class="hub-del-btn">✕</button>`;
+        row.innerHTML = `<span><b>${escapeHtml(item.actor)}</b> · <code>${escapeHtml(item.ch)}</code></span><button type="button" class="hub-del-btn">x</button>`;
         row.querySelector('button').onclick = () => { hubData.rfPatch.splice(idx, 1); saveHubData(); renderProductionHub(); };
         rfEl.appendChild(row);
       });
@@ -10888,7 +11300,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       hubData.checklist.forEach((item, idx) => {
         const row = document.createElement('div');
         row.className = 'hub-row';
-        row.innerHTML = `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" ${item.done ? 'checked' : ''} style="width:auto;" /> <span style="${item.done ? 'text-decoration:line-through;opacity:0.6;' : ''}">${escapeHtml(item.text)}</span></label><button type="button" class="hub-del-btn">✕</button>`;
+        row.innerHTML = `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" ${item.done ? 'checked' : ''} style="width:auto;" /> <span style="${item.done ? 'text-decoration:line-through;opacity:0.6;' : ''}">${escapeHtml(item.text)}</span></label><button type="button" class="hub-del-btn">x</button>`;
         row.querySelector('input').onchange = (e) => { item.done = e.target.checked; saveHubData(); renderProductionHub(); };
         row.querySelector('button').onclick = () => { hubData.checklist.splice(idx, 1); saveHubData(); renderProductionHub(); };
         chkEl.appendChild(row);
@@ -10900,7 +11312,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       hubData.glossary.forEach((item, idx) => {
         const row = document.createElement('div');
         row.className = 'hub-row';
-        row.innerHTML = `<span><b>${escapeHtml(item.word)}</b>${item.aliases ? ` <span style="color:var(--text-dim);">(${escapeHtml(item.aliases)})</span>` : ''}</span><button type="button" class="hub-del-btn">✕</button>`;
+        row.innerHTML = `<span><b>${escapeHtml(item.word)}</b>${item.aliases ? ` <span style="color:var(--text-dim);">(${escapeHtml(item.aliases)})</span>` : ''}</span><button type="button" class="hub-del-btn">x</button>`;
         row.querySelector('button').onclick = () => { hubData.glossary.splice(idx, 1); saveHubData(); rebuildWordWeights(); renderProductionHub(); };
         glEl.appendChild(row);
       });
@@ -11042,7 +11454,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const curCues = (cur && Array.isArray(cur.cues) ? cur.cues : []).filter((c) => !state.ackedCues.includes(c.id) && matchCue(c));
       if (curCues.length) {
         curCues.forEach((c) => toggleCueFlag('ACK', c.id));
-        toast('Выполнение подтверждено ✓');
+        toast('Выполнение подтверждено OK');
       } else {
         const curIdx = getLineIndexById(state.currentLineId);
         for (let i = curIdx + 1; i < Math.min(state.script.length, curIdx + 5); i++) {
@@ -11051,7 +11463,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           const found = (l.cues || []).filter((c) => !state.ackedCues.includes(c.id) && matchCue(c));
           if (found.length) {
             found.forEach((c) => toggleCueFlag('STANDBY', c.id));
-            toast('Готовность цеха подтверждена ✓');
+            toast('Готовность цеха подтверждена OK');
             break;
           }
         }
@@ -11191,7 +11603,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   el('scSimGoBtn').onclick = () => {
     playTone('go');
     flashScreen('cue');
-    toast('🟢 СИМУЛЯЦИЯ GO [Свет]: Тестовый световой переход', 4000);
+    toast(' СИМУЛЯЦИЯ GO [Свет]: Тестовый световой переход', 4000);
   };
   el('scRunAllBtn').onclick = async () => {
     await runSoundcheckAudio();
@@ -11257,7 +11669,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (liveMonitorStream) { liveMonitorStream.getTracks().forEach((t) => t.stop()); liveMonitorStream = null; }
     if (liveMonitorCtx) { try { liveMonitorCtx.close(); } catch {} liveMonitorCtx = null; }
     if (el('micLiveMonitorBtn')) {
-      el('micLiveMonitorBtn').textContent = '🎧 Мониторинг: ВЫКЛ';
+      el('micLiveMonitorBtn').textContent = ' Мониторинг: ВЫКЛ';
       el('micLiveMonitorBtn').className = '';
     }
   }
@@ -11349,7 +11761,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             }
           }
           if (playBtn) playBtn.disabled = false;
-          st.textContent = `✓ Записано (${(blob.size / 1024).toFixed(0)} КБ) — нажмите «Прослушать»`;
+          st.textContent = `OK Записано (${(blob.size / 1024).toFixed(0)} КБ) — нажмите «Прослушать»`;
           if (tempStream) tempStream.getTracks().forEach((t) => t.stop());
           if (tempCtx) { try { tempCtx.close(); } catch {} }
           micTestRunning = false;
@@ -11414,7 +11826,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         node.connect(lim);
         lim.connect(liveMonitorCtx.destination);
         liveMonitorOn = true;
-        el('micLiveMonitorBtn').textContent = '🎧 Мониторинг: ВКЛ (наушники!)';
+        el('micLiveMonitorBtn').textContent = ' Мониторинг: ВКЛ (наушники!)';
         el('micLiveMonitorBtn').className = 'warn';
       } catch (e) {
         stopLiveMonitor();
@@ -11444,7 +11856,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('rackWatchdog')) cfg.watchdogEnabled = el('rackWatchdog').checked;
     if (el('syncBrokerSelect')) cfg.preferredBrokerIdx = Number(el('syncBrokerSelect').value) || 0;
     saveCfg();
-    if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || '🎙 Зал';
+    if (el('audioProfilePill')) el('audioProfilePill').textContent = PROFILE_LABELS[cfg.audioProfile] || ' Зал';
     updateMicSourceChip();
     closeModal('audioRackModal');
     if (cfg.preferredBrokerIdx !== prevBroker && cfg.appMode === 'TEAM' && !cfg.supabaseUrl) {
@@ -11992,7 +12404,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
       try {
         linkedTrainingDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        if (el('trainingDirStatusHint')) el('trainingDirStatusHint').textContent = `✓ Папка «${linkedTrainingDirHandle.name}» привязана — аудио и лог сохраняются автоматически.`;
+        if (el('trainingDirStatusHint')) el('trainingDirStatusHint').textContent = `OK Папка «${linkedTrainingDirHandle.name}» привязана — аудио и лог сохраняются автоматически.`;
         toast(`Папка «${linkedTrainingDirHandle.name}» привязана!`, 3200);
       } catch {}
     };
@@ -12091,7 +12503,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       closeModal('welcomeModal');
       updatePermUI();
       renderAll();
-      toast('Режим режиссёра активен. Можете нажать «🎙 Слушать» или загрузить сценарий.');
+      toast('Режим режиссёра активен. Можете нажать « Слушать» или загрузить сценарий.');
     };
   }
   if (el('welcJoinBtn')) {
@@ -12360,7 +12772,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!file) return;
     try {
       if (file.name.endsWith('.json')) {
-        if (!canControlShow()) { toast('Импорт JSON доступен только в режиме управления (🛡).'); return; }
+        if (!canControlShow()) { toast('Импорт JSON доступен только в режиме управления ([Упр.]).'); return; }
         const parsed = JSON.parse(await file.text());
         if (Array.isArray(parsed.script)) {
           state.title = parsed.title || state.title;
@@ -12390,7 +12802,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   if (el('localAutoTagBtn')) {
     el('localAutoTagBtn').onclick = () => {
-      if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+      if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return; }
       const { lines, added, scenesCount, cuesCount } = smartParseShowScript(el('scriptPasteArea').value);
       if (!lines.length) { toast('Сценарий пуст.'); return; }
       state.script = lines; state.currentLineId = lines[0].id;
@@ -12404,7 +12816,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   }
 
   el('applyScriptBtn').onclick = () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return; }
     const useSmart = Boolean(el('autoTagOnApply') && el('autoTagOnApply').checked);
     const info = useSmart ? smartParseShowScript(el('scriptPasteArea').value) : { lines: parseRawScriptText(el('scriptPasteArea').value), added: 0 };
     const parsed = info.lines;
@@ -12418,7 +12830,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
 
   el('loadDemoBtn').onclick = () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return; }
     state.script = JSON.parse(JSON.stringify(DEMO_SCRIPT));
     state.currentLineId = 0; state.firedCues = []; state.ackedCues = []; state.standbyReady = []; state.skippedLines = [];
     bumpStateVersion(); blockWarnedId = ''; rebuildWordWeights(); renderAll(); pushRoomState({}, true);
@@ -12436,7 +12848,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   };
 
   el('aiAutoTagBtn').onclick = async () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return; }
     const lines = parseRawScriptText(el('scriptPasteArea').value);
     if (!lines.length || !cfg.workerUrl) { toast('Нужен текст сценария и URL Worker.'); return; }
     try {
@@ -12464,7 +12876,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     renderEditCuesDraft();
   };
   el('saveLineEditBtn').onclick = () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return; }
     const line = state.script.find((l) => l.id === editingLineId);
     if (!line) return;
     line.speaker = el('editLineSpeaker').value.trim();
@@ -12481,7 +12893,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     closeModal('lineEditorModal');
   };
   el('addLineAfterBtn').onclick = () => {
-    if (!canControlShow()) { toast('Только в режиме управления (🛡).'); return; }
+    if (!canControlShow()) { toast('Только в режиме управления ([Упр.]).'); return; }
     const created = insertNewLineAfter(editingLineId);
     if (created) {
       openLineEditor(created.id);
@@ -12513,7 +12925,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     try {
       const d = await (await fetchWithTimeout(url + '/api/health', {}, 8000)).json();
       el('healthResult').textContent =
-        `OK (v${d.version || '2'}) · Whisper: ${d.whisper_bound ? '✓ ' + d.whisper_model : '✗'} · Gemini: ${d.gemini_configured ? '✓ ' + d.gemini_model : '✗'} · Telegram: ${d.telegram_configured ? '✓' : '✗'} · ACCESS_KEY: ${d.access_key_required ? 'вкл' : 'не задан'}`;
+        `OK (v${d.version || '2'}) · Whisper: ${d.whisper_bound ? 'OK ' + d.whisper_model : 'X'} · Gemini: ${d.gemini_configured ? 'OK ' + d.gemini_model : 'X'} · Telegram: ${d.telegram_configured ? 'OK' : 'X'} · ACCESS_KEY: ${d.access_key_required ? 'вкл' : 'не задан'}`;
     } catch (e) { el('healthResult').textContent = 'Ошибка: ' + e.message; }
   };
   el('saveSettingsBtn').onclick = async () => {
@@ -12673,7 +13085,289 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForAppUpdate(); });
   }
 
+  // v15.0 Pro Edition UI controller: Theme, Monolith Dial notch, Anchor Timer, Dept Dots, Quick Inspector, Tablet/Mobile Rails
+  const LS_THEME_KEY = 'stagesync_theme';
+  let currentThemePref = (() => {
+    try { return localStorage.getItem(LS_THEME_KEY) || 'dark'; } catch { return 'dark'; }
+  })();
+  const darkMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyThemeMode(mode) {
+    currentThemePref = (mode === 'light' || mode === 'dark' || mode === 'auto') ? mode : 'dark';
+    safeLsSet(LS_THEME_KEY, currentThemePref);
+    const resolved = currentThemePref === 'auto'
+      ? (darkMql && !darkMql.matches ? 'light' : 'dark')
+      : currentThemePref;
+    document.documentElement.setAttribute('data-theme', resolved);
+    const meta = el('metaThemeColor');
+    if (meta) meta.setAttribute('content', resolved === 'light' ? '#F2F3F5' : (window.innerWidth <= 767 ? '#000000' : '#111318'));
+    const sw = el('themeSwitcher');
+    if (sw) sw.querySelectorAll('button[data-theme-choice]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.themeChoice === currentThemePref);
+    });
+  }
+  if (el('themeSwitcher')) {
+    el('themeSwitcher').onclick = (e) => {
+      const b = e.target.closest('button[data-theme-choice]');
+      if (!b) return;
+      applyThemeMode(b.dataset.themeChoice);
+    };
+  }
+  if (darkMql && darkMql.addEventListener) {
+    darkMql.addEventListener('change', () => {
+      if (currentThemePref === 'auto') applyThemeMode('auto');
+    });
+  }
+
+  function applySessionModeUI() {
+    const sw = el('sessionModeSwitcher');
+    if (!sw) return;
+    sw.querySelectorAll('button[data-smode]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.smode === (state.sessionMode || 'REHEARSAL'));
+    });
+  }
+  if (el('sessionModeSwitcher')) {
+    el('sessionModeSwitcher').onclick = (e) => {
+      const b = e.target.closest('button[data-smode]');
+      if (!b) return;
+      const m = b.dataset.smode;
+      if (m === 'LOG') {
+        if (el('exportReportBtn')) el('exportReportBtn').click();
+        return;
+      }
+      state.sessionMode = m;
+      applySessionModeUI();
+      logShowEvent('SESSION_MODE', `Режим сессии: ${m}`);
+      toast(`Режим сессии: ${m === 'SHOW' ? 'ЭФИР (SHOW)' : m === 'TEST' ? 'ПОДГОТОВКА (TEST)' : 'РЕПЕТИЦИЯ (REHEARSAL)'}`, 2200);
+    };
+  }
+
+  function updateMonolithNotchStatus() {
+    const logo = el('ssLogoMonolith');
+    if (!logo) return;
+    let status = 'go';
+    if ((typeof showHold !== 'undefined' && showHold) || state.controlMode === 'PAUSED') {
+      status = 'danger';
+    } else if (hwSafetyMode === 'DRY_RUN' || state.controlMode === 'MANUAL_LOCK') {
+      status = 'standby';
+    } else {
+      status = 'go';
+    }
+    logo.setAttribute('data-status', status);
+  }
+
+  function formatSignedSec(sec) {
+    const s = Math.round(Math.abs(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    const sign = sec >= 0 ? '-' : '+';
+    return `${sign}${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function updateAnchorTimerUI(curLine) {
+    const valEl = el('anchorCountdownTimer');
+    const lblEl = el('anchorTimerLabel');
+    const barEl = el('anchorProgressBar');
+    const stTimerEl = el('stageMonitorTimer');
+    if (!valEl && !stTimerEl) return;
+
+    const nowSynced = Date.now() + (typeof clockOffsetMs === 'number' ? clockOffsetMs : 0);
+    const elapsedSec = Math.max(0, (nowSynced - (state.blockStartedAt || nowSynced)) / 1000);
+    const dur = (curLine && Number(curLine.durationSec) > 0) ? Number(curLine.durationSec) : 0;
+    const qLabel = curLine ? `Q${String(curLine.id).padStart(3, '0')}` : 'Q000';
+    const shortTxt = curLine ? String(curLine.text || '').replace(/\s+/g, ' ').slice(0, 68) : 'Ожидание сценария';
+
+    if (dur > 0) {
+      const rem = dur - elapsedSec; // positive = countdown (-02:29), negative = overrun (+03:34)
+      const txt = formatSignedSec(rem);
+      const overrun = rem < 0;
+      const pct = Math.min(100, Math.round((elapsedSec / dur) * 100));
+      if (valEl) {
+        valEl.textContent = txt;
+        valEl.classList.toggle('overrun', overrun);
+        valEl.classList.toggle('calm', false);
+      }
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.classList.toggle('overrun', overrun);
+        barEl.classList.toggle('go', !overrun && curLine.blockType === 'DIALOGUE');
+      }
+      if (lblEl) lblEl.textContent = `${qLabel} · ${curLine.blockType || 'DIALOGUE'} · ${shortTxt}`;
+      if (stTimerEl) {
+        stTimerEl.textContent = txt;
+        stTimerEl.classList.toggle('overrun', overrun);
+      }
+    } else {
+      const txt = formatSignedSec(-elapsedSec).replace('+', '');
+      if (valEl) {
+        valEl.textContent = `+${txt}`;
+        valEl.classList.remove('overrun');
+        valEl.classList.add('calm');
+      }
+      if (barEl) {
+        barEl.style.width = '100%';
+        barEl.classList.remove('overrun');
+        barEl.classList.add('go');
+      }
+      if (lblEl) lblEl.textContent = `${qLabel} · ${shortTxt}`;
+      if (stTimerEl) stTimerEl.classList.remove('overrun');
+    }
+
+    // Update 4 compact dept status dots & TV vertical dept bars
+    const deptMap = [
+      { key: 'SOUND', dot: 'dDotSND', bar: 'sBarSND' },
+      { key: 'LIGHT', dot: 'dDotLGT', bar: 'sBarLGT' },
+      { key: 'VIDEO', dot: 'dDotVID', bar: 'sBarVID' },
+      { key: 'BACKSTAGE', dot: 'dDotSTG', bar: 'sBarSTG' },
+    ];
+    const curCues = (curLine && Array.isArray(curLine.cues)) ? curLine.cues : [];
+    const nextIdx = getLineIndexById(state.currentLineId);
+    const nextL = typeof getNextActiveLine === 'function' ? getNextActiveLine(nextIdx) : null;
+    const nextCues = (nextL && Array.isArray(nextL.cues)) ? nextL.cues : [];
+
+    deptMap.forEach(({ key, dot, bar }) => {
+      const hasNow = curCues.some((c) => c.dept === key);
+      const hasNext = nextCues.some((c) => c.dept === key);
+      const cls = hasNow ? 'ready' : (hasNext ? 'standby' : '');
+      const dEl = el(dot);
+      if (dEl) { dEl.classList.remove('ready', 'standby', 'alert'); if (cls) dEl.classList.add(cls); }
+      const bEl = el(bar);
+      if (bEl) { bEl.classList.remove('ready', 'standby', 'alert'); if (cls) bEl.classList.add(cls); }
+    });
+  }
+
+  function updateBridgeStatusStrip() {
+    const map = [
+      { id: 'bChipRes', ok: Boolean(studioBridgeConnected) },
+      { id: 'bChipMa3', ok: Boolean(studioBridgeConnected) },
+      { id: 'bChipSc', ok: Boolean(studioBridgeConnected) },
+      { id: 'bChipObs', ok: Boolean(studioBridgeConnected) },
+    ];
+    map.forEach(({ id, ok }) => {
+      const node = el(id);
+      if (!node) return;
+      node.classList.toggle('ok', ok && hwSafetyMode === 'ARMED');
+      node.classList.toggle('warn', ok && hwSafetyMode !== 'ARMED');
+      node.classList.toggle('err', !ok && Boolean(cfg.bridgeUrl));
+    });
+  }
+
+  function syncQuickInspectorToCurrentLine() {
+    const cur = getCurrentLine();
+    if (!cur) return;
+    if (el('qiTriggerInput') && document.activeElement !== el('qiTriggerInput')) {
+      el('qiTriggerInput').value = cur.exitPhrase || '';
+    }
+    if (el('qiFollowMode') && document.activeElement !== el('qiFollowMode')) {
+      el('qiFollowMode').value = cur.followMode || 'MANUAL';
+    }
+    const firstHw = (Array.isArray(cur.cues) ? cur.cues : []).find((c) => c.hwAction && c.hwAction.target && c.hwAction.target !== 'NONE');
+    if (el('qiHwTarget') && document.activeElement !== el('qiHwTarget')) {
+      el('qiHwTarget').value = firstHw ? firstHw.hwAction.target : 'NONE';
+    }
+    if (el('qiHwCmd') && document.activeElement !== el('qiHwCmd')) {
+      el('qiHwCmd').value = firstHw ? (firstHw.hwAction.cmd || '') : '';
+    }
+  }
+
+  // Wire Quick Inspector tabs & controls
+  const qiTabs = document.querySelectorAll('#quickInspector .qi-tab');
+  qiTabs.forEach((btn) => {
+    btn.onclick = () => {
+      const t = btn.dataset.qiTab;
+      qiTabs.forEach((x) => x.classList.toggle('active', x === btn));
+      document.querySelectorAll('#quickInspector .qi-pane').forEach((p) => {
+        p.classList.toggle('active', p.dataset.qiPane === t);
+      });
+      if (el('qiBody') && !el('qiBody').classList.contains('open')) {
+        el('qiBody').classList.add('open');
+        if (el('qiToggleBtn')) el('qiToggleBtn').textContent = 'Свернуть';
+      }
+    };
+  });
+  if (el('qiToggleBtn')) {
+    el('qiToggleBtn').onclick = () => {
+      const open = el('qiBody')?.classList.toggle('open');
+      el('qiToggleBtn').textContent = open ? 'Свернуть' : 'Развернуть';
+    };
+  }
+  if (el('qiTriggerSaveBtn')) {
+    el('qiTriggerSaveBtn').onclick = () => {
+      const cur = getCurrentLine();
+      if (!cur || !canControlShow()) { toast('Только в режиме управления.'); return; }
+      cur.exitPhrase = el('qiTriggerInput').value.trim();
+      cur.followMode = el('qiFollowMode').value || 'MANUAL';
+      bumpStateVersion();
+      rebuildWordWeights();
+      persistLocalSnapshot();
+      renderAll();
+      if (typeof pushRoomState === 'function') pushRoomState({}, false);
+      toast(`Сохранены триггер и режим (${cur.followMode}) для Q${String(cur.id).padStart(3, '0')}`);
+    };
+  }
+  if (el('qiHwSaveBtn')) {
+    el('qiHwSaveBtn').onclick = () => {
+      const cur = getCurrentLine();
+      if (!cur || !canControlShow()) { toast('Только в режиме управления.'); return; }
+      const target = el('qiHwTarget').value || 'NONE';
+      const cmd = el('qiHwCmd').value.trim();
+      if (!Array.isArray(cur.cues)) cur.cues = [];
+      let cue = cur.cues.find((c) => c.hwAction) || cur.cues[0];
+      if (!cue) {
+        cue = { id: `qihw_${Date.now()}`, dept: 'VIDEO', text: `${target}: ${cmd || 'HW'}`, hwAction: { target, cmd, mode: 'confirm' } };
+        cur.cues.push(cue);
+      } else {
+        cue.hwAction = { target, cmd, mode: (cue.hwAction && cue.hwAction.mode) || 'confirm' };
+      }
+      bumpStateVersion();
+      persistLocalSnapshot();
+      renderAll();
+      if (typeof pushRoomState === 'function') pushRoomState({}, false);
+      toast(`Аппаратная команда обновлена для Q${String(cur.id).padStart(3, '0')}`);
+    };
+  }
+  if (el('qiOpenRackBtn')) el('qiOpenRackBtn').onclick = () => el('audioRackBtn')?.click();
+  if (el('qiOpenTallyBtn')) el('qiOpenTallyBtn').onclick = () => el('tallyBtn')?.click();
+  if (el('qiOpenStageBtn')) el('qiOpenStageBtn').onclick = () => el('stageMonitorBtn')?.click();
+
+  // Master Bar PANIC & Rundown + CUE
+  if (el('topPanicBtn')) el('topPanicBtn').onclick = () => sendBridgePanic();
+  if (el('rundownAddCueBtn')) el('rundownAddCueBtn').onclick = () => {
+    const created = insertNewLineAfter(state.currentLineId);
+    if (created) openLineEditor(created.id);
+  };
+
+  // Tablet thumb rail
+  if (el('tabRailHoldBtn')) el('tabRailHoldBtn').onclick = () => el('holdShowBtn')?.click();
+  if (el('tabRailGoBtn')) el('tabRailGoBtn').onclick = () => stepLine(1);
+  if (el('tabRailPttBtn')) {
+    const tbPtt = el('tabRailPttBtn');
+    tbPtt.addEventListener('pointerdown', (e) => { e.preventDefault(); startPttHold(); });
+    tbPtt.addEventListener('pointerup', () => releasePttHold());
+    tbPtt.addEventListener('pointercancel', () => releasePttHold());
+  }
+
+  // Mobile OLED bottom PTT button
+  if (el('mobDockPttBtn')) {
+    const mp = el('mobDockPttBtn');
+    mp.addEventListener('pointerdown', (e) => { e.preventDefault(); startPttHold(); });
+    mp.addEventListener('pointerup', () => releasePttHold());
+    mp.addEventListener('pointercancel', () => releasePttHold());
+  }
+
+  // Hook Anchor Timer + Monolith Notch into existing 1s ticker
+  setInterval(() => {
+    updateAnchorTimerUI(getCurrentLine());
+    updateMonolithNotchStatus();
+  }, 1000);
+
   const boot = () => {
+    applyThemeMode(currentThemePref);
+    applySessionModeUI();
+    // On smartphone OLED (<=767px), default filter to user's assigned department ("Мой цех")
+    if (window.innerWidth <= 767 && cfg.role && ['SOUND', 'LIGHT', 'VIDEO', 'BACKSTAGE', 'DIRECTOR'].includes(cfg.role)) {
+      deptFilter = cfg.role;
+    }
     const unlockOnce = () => {
       if (typeof ensureAudioCtxRunning === 'function') ensureAudioCtxRunning().catch(() => {});
       window.removeEventListener('pointerdown', unlockOnce);
