@@ -2362,6 +2362,84 @@
   </div>
 </div>
 
+<!-- MODAL: PRE-FLIGHT CHECK (v15.0) -->
+<div class="modal-backdrop" id="preflightModal">
+  <div class="modal">
+    <h3>Pre-Flight Check — Предшоу-проверка перед ARMED</h3>
+    <div id="preflightChecklist" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+    <div class="callout" style="font-size:12px;margin-bottom:10px;">
+      <b>Сеть и Windows Firewall (порт 8765):</b> убедитесь, что Studio Bridge запущен в выделенной LAN-сети (профиль <i>Частная</i>) и в брандмауэре Windows разрешён входящий TCP-порт <code>8765</code>. Для надёжности отключите Wi-Fi энергосбережение на мастер-ПК.
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div class="field" style="margin:0;">
+        <label>Таймкод (SMPTE / MTC / Art-Net)</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="text" id="tcInputField" placeholder="01:00:00:00" class="tabular" style="font-size:12px;" />
+          <select id="tcFpsSelect" style="width:74px;font-size:12px;">
+            <option value="25">25fps</option>
+            <option value="30">30fps</option>
+            <option value="24">24fps</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin:0;">
+        <label>Зона площадки / Антракт</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="showZoneSelect" style="font-size:12px;flex:1;">
+            <option value="MAIN_STAGE">MAIN_STAGE (Зал)</option>
+            <option value="FOYER">FOYER (Фойе)</option>
+            <option value="BACKSTAGE">BACKSTAGE (Закулисье)</option>
+            <option value="STREAM">STREAM (Трансляция)</option>
+          </select>
+          <button type="button" id="intermissionToggleBtn" style="font-size:11.5px;white-space:nowrap;">Антракт 15м</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" id="pfExportVenueBtn" style="font-size:12px;">Экспорт Venue Profile</button>
+      <button type="button" id="pfExportShowPackBtn" style="font-size:12px;">Экспорт .showpack (SHA-256)</button>
+      <button type="button" id="pfImportShowPackBtn" style="font-size:12px;">Импорт .showpack</button>
+      <input type="file" id="pfImportShowPackInput" accept=".showpack,.json" hidden />
+      <button type="button" id="pfFlightRecBtn" style="font-size:12px;">Flight Recorder (.zip)</button>
+      <button type="button" id="pfEnableMidiBtn" style="font-size:12px;">Подключить MIDI GO</button>
+      <button type="button" id="pfApproveAllDraftBtn" style="font-size:12px;">Утвердить DRAFT_AI</button>
+      <button type="button" id="pfHotEditBtn" style="font-size:12px;">Hot-Edit текущей Q</button>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" id="pfRunChecksBtn">Перепроверить</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="closeModal('preflightModal')">Закрыть</button>
+        <button type="button" class="primary" id="pfArmNowBtn">Перейти в ARMED</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PROMPT BOOK / CUE SHEET EXPORT (v15.0) -->
+<div class="modal-backdrop" id="promptBookModal">
+  <div class="modal modal-sm">
+    <h3>Prompt Book / Cue Sheet</h3>
+    <div class="field">
+      <label>Цех для экспорта</label>
+      <select id="pbDeptSelect">
+        <option value="ALL">Все цеха (полная книга помрежа)</option>
+        <option value="SOUND">Звук (SOUND)</option>
+        <option value="LIGHT">Свет (LIGHT)</option>
+        <option value="VIDEO">Видео / LED (VIDEO)</option>
+        <option value="BACKSTAGE">Закулисье (BACKSTAGE)</option>
+        <option value="DIRECTOR">Режиссёр (DIRECTOR)</option>
+      </select>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" id="pbExportCsvBtn">Скачать CSV (Excel)</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="closeModal('promptBookModal')">Закрыть</button>
+        <button type="button" class="primary" id="pbPrintPdfBtn">Печать / PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: PROFILE / ROLE QUICK SWITCH -->
 <div class="modal-backdrop" id="profileModal">
   <div class="modal modal-sm">
@@ -13654,6 +13732,418 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       toast(`DRY-RUN (${v.ok ? 'валидно' : 'ошибки'}): ${t.length ? t.join(' ; ') : 'нет совпадений на текущей Q'}`, 4500);
     };
   }
+
+  // =========================================================================
+  // PHASE 5 — PRO VENUE / ENTERPRISE READINESS (v15.0)
+  // =========================================================================
+  const LS_VENUE_KEY = 'stagesync_venue_profile_v15';
+  const recentErrorsLog = [];
+  window.addEventListener('error', (ev) => {
+    recentErrorsLog.push({ ts: Date.now(), msg: String(ev.message || 'error').slice(0, 220), src: String(ev.filename || '').slice(0, 120), line: ev.lineno || 0 });
+    if (recentErrorsLog.length > 50) recentErrorsLog.shift();
+  });
+
+  function loadVenueProfile() {
+    try { return JSON.parse(localStorage.getItem(LS_VENUE_KEY) || 'null') || { name: 'Основная площадка', bridgeUrl: cfg.bridgeUrl || '', micPatch: 'CH1 Leading Vocal', consoles: {}, safeMacros: { light: 'House Light Cue 999', sound: 'Fade Music / Keep Announce Mic', video: 'Safe Slide Col 1' } }; }
+    catch { return { name: 'Основная площадка', bridgeUrl: '', micPatch: '', consoles: {}, safeMacros: {} }; }
+  }
+  function saveVenueProfile(vp) { safeLsSet(LS_VENUE_KEY, JSON.stringify(vp)); }
+  let venueProfile = loadVenueProfile();
+
+  async function sha256Hex(str) {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return bytesToHex(new Uint8Array(buf));
+    }
+    return computeScriptFingerprint(str);
+  }
+
+  function migrateScriptSchema(rawScript, fromVersion = 1) {
+    if (!Array.isArray(rawScript)) return [];
+    return rawScript.map((l, idx) => ({
+      id: Number.isFinite(Number(l.id)) ? Number(l.id) : idx,
+      isHeader: Boolean(l.isHeader),
+      isAction: Boolean(l.isAction),
+      blockType: l.blockType || 'DIALOGUE',
+      durationSec: Number(l.durationSec) || 0,
+      exitPhrase: String(l.exitPhrase || ''),
+      followMode: l.followMode || 'MANUAL',
+      zone: l.zone || 'MAIN_STAGE',
+      approvalStatus: l.approvalStatus || 'APPROVED',
+      speaker: String(l.speaker || ''),
+      text: String(l.text || ''),
+      cues: Array.isArray(l.cues) ? l.cues : [],
+    }));
+  }
+
+  async function exportShowPack() {
+    const coreObj = {
+      schema_version: 15,
+      show_id: state.code,
+      title: state.title,
+      exported_at: new Date().toISOString(),
+      script: serializeScriptClean(state.script),
+      rules: automationRules || [],
+      media_refs: [],
+    };
+    const coreJson = JSON.stringify(coreObj);
+    const checksum = await sha256Hex(coreJson);
+    const pack = { ...coreObj, sha256: checksum };
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${state.code.toLowerCase()}.showpack`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    toast(`ShowPack экспортирован (SHA-256: ${checksum.slice(0, 10)}...)`, 3500);
+  }
+
+  async function importShowPackFile(file) {
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const parsed = JSON.parse(txt);
+      if (parsed.sha256) {
+        const { sha256, ...rest } = parsed;
+        const calc = await sha256Hex(JSON.stringify(rest));
+        if (calc !== sha256) {
+          const ok = await uiConfirm(`Контрольная сумма SHA-256 не совпала (файл мог быть изменён).\nИмпортировать всё равно?`, { title: 'Проверка ShowPack', okText: 'Импортировать', danger: true });
+          if (!ok) return;
+        }
+      }
+      const rawScript = Array.isArray(parsed.script) ? parsed.script : (Array.isArray(parsed) ? parsed : null);
+      if (!rawScript || !rawScript.length) { toast('Некорректный формат .showpack / JSON.'); return; }
+      state.script = migrateScriptSchema(rawScript, Number(parsed.schema_version || 1));
+      if (parsed.title) state.title = String(parsed.title);
+      if (Array.isArray(parsed.rules)) {
+        automationRules = parsed.rules;
+        saveAutomationRules(automationRules);
+        renderAutomationRulesList();
+      }
+      bumpStateVersion();
+      rebuildWordWeights();
+      persistLocalSnapshot();
+      renderAll();
+      if (typeof pushRoomState === 'function') pushRoomState({}, true);
+      toast(`ShowPack «${state.title}» импортирован (${state.script.length} строк, schema v15).`, 3500);
+    } catch (e) {
+      toast('Ошибка чтения ShowPack: ' + e.message, 4000);
+    }
+  }
+
+  // Live Hot-Edit delta broadcast (no show reload, no timer reset)
+  function applyHotEditDelta(data, broadcast = true) {
+    const lid = Number(data.line_id);
+    const line = state.script.find((l) => l.id === lid);
+    if (!line) return false;
+    if (typeof data.text === 'string') line.text = data.text;
+    if (typeof data.exitPhrase === 'string') line.exitPhrase = data.exitPhrase;
+    if (data.followMode) line.followMode = data.followMode;
+    line.approvalStatus = 'APPROVED';
+    bumpStateVersion();
+    rebuildWordWeights();
+    persistLocalSnapshot();
+    renderAll();
+    if (broadcast && cfg.appMode === 'TEAM') {
+      publishRoomEvent('line_hot_edit', { line_id: lid, text: line.text, exitPhrase: line.exitPhrase, followMode: line.followMode, master_epoch: state.masterEpoch || 1 });
+    }
+    return true;
+  }
+
+  async function openLiveHotEditForCurrent() {
+    const cur = getCurrentLine();
+    if (!cur || !canControlShow()) { toast('Hot-Edit доступен в режиме управления.'); return; }
+    const nextText = await uiPrompt(`Live Hot-Edit текста Q${String(cur.id).padStart(3, '0')} (без сброса таймера):`, cur.text || '', { title: 'Live Hot-Edit', okText: 'Разослать дельту' });
+    if (nextText === null) return;
+    applyHotEditDelta({ line_id: cur.id, text: nextText }, true);
+    logShowEvent('HOT_EDIT', `Live Hot-Edit Q${String(cur.id).padStart(3, '0')}`);
+    toast(`Дельта Hot-Edit разослана (Q${String(cur.id).padStart(3, '0')}).`, 2500);
+  }
+
+  // Pure-JS ZIP Store + CRC32 builder for Flight Recorder diagnostic export
+  function crc32Bytes(buf) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) {
+      crc ^= buf[i];
+      for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function buildZipBlob(files) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameB = enc.encode(f.name);
+      const dataB = enc.encode(typeof f.content === 'string' ? f.content : JSON.stringify(f.content, null, 2));
+      const crc = crc32Bytes(dataB);
+      const lfh = new Uint8Array(30 + nameB.length);
+      const lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, dataB.length, true);
+      lv.setUint32(22, dataB.length, true);
+      lv.setUint16(26, nameB.length, true);
+      lfh.set(nameB, 30);
+      parts.push(lfh, dataB);
+
+      const cdh = new Uint8Array(46 + nameB.length);
+      const cv = new DataView(cdh.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, dataB.length, true);
+      cv.setUint32(24, dataB.length, true);
+      cv.setUint16(28, nameB.length, true);
+      cv.setUint32(42, offset, true);
+      cdh.set(nameB, 46);
+      central.push(cdh);
+      offset += lfh.length + dataB.length;
+    }
+    const cdSize = central.reduce((s, c) => s + c.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, eocd], { type: 'application/zip' });
+  }
+
+  function exportFlightRecorderZip() {
+    const anonCfg = {
+      appMode: cfg.appMode,
+      role: cfg.role,
+      audioProfile: cfg.audioProfile,
+      recognitionEngine: cfg.recognitionEngine,
+      hasSupabase: Boolean(cfg.supabaseUrl),
+      hasWorker: Boolean(cfg.workerUrl),
+      hasBridge: Boolean(cfg.bridgeUrl),
+      hasAccessKey: Boolean(cfg.accessKey),
+      hasBridgeToken: Boolean(cfg.bridgeToken),
+      theme: currentThemePref,
+      // Secrets, PINs, tokens and roomKeys are intentionally excluded
+    };
+    const zip = buildZipBlob([
+      { name: 'build_info.json', content: { app: 'StageSync Pro', version: APP_VERSION, exportedAt: new Date().toISOString(), roomCode: state.code, sessionMode: state.sessionMode } },
+      { name: 'events.json', content: showLogEvents.slice(-1500) },
+      { name: 'rtt_metrics.json', content: { lanRttMs, clockOffsetMs, samples: lanClockSamples } },
+      { name: 'config_anonymized.json', content: anonCfg },
+      { name: 'recent_errors.json', content: recentErrorsLog },
+    ]);
+    const url = URL.createObjectURL(zip);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stagesync_flight_recorder_${state.code}_${Date.now()}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('Flight Recorder ZIP сформирован и скачан.', 3200);
+  }
+
+  // Timecode parser (SMPTE LTC / MTC / Art-Net Timecode HH:MM:SS:FF)
+  function parseTimecodeFrames(tcStr, fps = 25) {
+    const m = String(tcStr || '').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[:;](\d{2})$/);
+    if (!m) return null;
+    const [, hh, mm, ss, ff] = m.map(Number);
+    if (mm >= 60 || ss >= 60 || ff >= fps) return null;
+    return (((hh * 3600 + mm * 60 + ss) * fps) + ff);
+  }
+
+  // Intermission countdown timer
+  let intermissionEndTs = 0;
+  if (el('intermissionToggleBtn')) {
+    el('intermissionToggleBtn').onclick = () => {
+      if (intermissionEndTs > Date.now()) {
+        intermissionEndTs = 0;
+        el('intermissionToggleBtn').textContent = 'Антракт 15м';
+        toast('Антракт отменён.');
+      } else {
+        intermissionEndTs = Date.now() + 15 * 60 * 1000;
+        el('intermissionToggleBtn').textContent = 'Стоп антракт';
+        logShowEvent('INTERMISSION_START', 'Старт антракта 15:00');
+        toast('Антракт запущен (15:00).');
+      }
+    };
+  }
+
+  // QLab Auto-Follow / Auto-Continue / Vamp tick
+  let lastAutoFollowFiredKey = '';
+  setInterval(() => {
+    if (intermissionEndTs > Date.now()) {
+      const remSec = Math.ceil((intermissionEndTs - Date.now()) / 1000);
+      const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+      const ss = String(remSec % 60).padStart(2, '0');
+      if (el('anchorCountdownTimer')) el('anchorCountdownTimer').textContent = `-${mm}:${ss}`;
+      if (el('anchorTimerLabel')) el('anchorTimerLabel').textContent = 'АНТРАКТ — возврат зрителей в зал';
+      return;
+    }
+    const cur = getCurrentLine();
+    if (!cur || !canControlShow() || (typeof showHold !== 'undefined' && showHold)) return;
+    if (cur.followMode === 'AUTO_FOLLOW' && Number(cur.durationSec) > 0) {
+      const elapsed = (Date.now() + clockOffsetMs - (state.blockStartedAt || Date.now())) / 1000;
+      const key = `${cur.id}:${state.blockStartedAt}`;
+      if (elapsed >= Number(cur.durationSec) && lastAutoFollowFiredKey !== key) {
+        lastAutoFollowFiredKey = key;
+        stepLine(1);
+      }
+    }
+  }, 500);
+
+  // WebMIDI hardware GO trigger support (MIDI Note / CC)
+  let midiAccessObj = null;
+  async function enableWebMidiGo() {
+    if (!navigator.requestMIDIAccess) { toast('WebMIDI не поддерживается в этом браузере (используйте Chrome/Edge).', 4000); return; }
+    try {
+      midiAccessObj = await navigator.requestMIDIAccess();
+      let count = 0;
+      midiAccessObj.inputs.forEach((inp) => {
+        count++;
+        inp.onmidimessage = (msg) => {
+          const [status, data1, data2] = msg.data || [];
+          const cmd = status & 0xf0;
+          if (cmd === 0x90 && data2 > 0) {
+            if (data1 === 60) stepLine(1);       // Note C4 -> GO
+            else if (data1 === 62) undoLastJump(); // Note D4 -> UNDO
+            else if (data1 === 64 && el('holdShowBtn')) el('holdShowBtn').click(); // E4 -> HOLD
+          }
+        };
+      });
+      toast(`WebMIDI подключён (входов: ${count}). Note 60=GO, 62=Undo, 64=HOLD.`, 4500);
+    } catch (e) { toast('Ошибка WebMIDI: ' + e.message, 3500); }
+  }
+
+  // USB Foot Pedal / WebHID keyboard-mapped fallback (PageDown/F13/F14)
+  window.addEventListener('keydown', (e) => {
+    if (['F13', 'F14'].includes(e.code) && !e.repeat) {
+      e.preventDefault();
+      if (e.code === 'F13') stepLine(1);
+      else undoLastJump();
+    }
+  });
+
+  // Pre-Flight Check Modal
+  function runPreflightChecksUI() {
+    const box = el('preflightChecklist');
+    if (!box) return;
+    const val = validateScenarioForArmed();
+    const hasBackup = (onlineRoster || []).some((u) => u.cid !== CLIENT_ID && (u.role === 'ASSISTANT' || u.role === 'DIRECTOR' || u.canControl));
+    const tcOk = !el('tcInputField')?.value.trim() || parseTimecodeFrames(el('tcInputField').value, Number(el('tcFpsSelect')?.value || 25)) !== null;
+    const items = [
+      { ok: Boolean(isListening || micStream), title: '1. Микрофон / аудиовход', detail: isListening ? `Активен (${currentDbVal} dB)` : 'Не запущен (нажмите «Слушать»)' },
+      { ok: Boolean(studioBridgeConnected || lanWsConnected), title: '2. LAN-мост и синхронизация', detail: lanWsConnected ? `Подключён (RTT ${lanRttMs} ms)` : (studioBridgeConnected ? 'WS /bridge активен' : 'Отключён (локальный режим)') },
+      { ok: Boolean(studioBridgeConnected), title: '3. Доступность пультов (PRECHECK)', detail: studioBridgeConnected ? 'Запрос PRECHECK_TARGETS отправлен' : 'Запустите Studio Bridge для пинга пультов' },
+      { ok: val.ok, title: '4. Валидатор сценария', detail: val.ok ? `OK · Предупреждений: ${val.warnings.length}` : `Ошибок: ${val.errors.length} (DRAFT_AI: ${val.draftCount})` },
+      { ok: hasBackup, title: '5. Hot Standby резервный пульт', detail: hasBackup ? 'Резерв обнаружен в сети' : 'Второй пульт управления не подключён' },
+      { ok: tcOk, title: '6. Формат таймкода (SMPTE/MTC)', detail: tcOk ? 'Корректен' : 'Неверный формат HH:MM:SS:FF' },
+    ];
+    if (studioBridgeWs && studioBridgeConnected) {
+      try { studioBridgeWs.send(JSON.stringify({ type: 'PRECHECK_TARGETS' })); } catch {}
+    }
+    box.innerHTML = items.map((it) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:10px;background:var(--bg-elevated);border:1px solid ${it.ok ? 'rgba(16,185,129,0.4)' : 'rgba(249,115,22,0.4)'};">
+        <div>
+          <div style="font-size:12.5px;font-weight:700;">${escapeHtml(it.title)}</div>
+          <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(it.detail)}</div>
+        </div>
+        <span style="font-family:var(--mono);font-size:11px;font-weight:800;color:${it.ok ? 'var(--signal-go)' : 'var(--signal-standby)'};">${it.ok ? 'OK' : 'CHECK'}</span>
+      </div>`).join('');
+  }
+
+  function openPreflightModal() {
+    runPreflightChecksUI();
+    openModal('preflightModal');
+  }
+
+  // Prompt Book / Cue Sheet export (hidden iframe srcdoc PDF print + Excel-safe CSV UTF-8 BOM)
+  function collectCueSheetRows(dept) {
+    const rows = [];
+    (state.script || []).forEach((line) => {
+      const cues = (Array.isArray(line.cues) ? line.cues : []).filter((c) => dept === 'ALL' || c.dept === dept);
+      if (cues.length) {
+        cues.forEach((c) => {
+          rows.push({
+            q: `Q${String(line.id).padStart(3, '0')}`,
+            dept: DEPT_LABELS[c.dept] || c.dept,
+            zone: line.zone || 'MAIN_STAGE',
+            trigger: line.exitPhrase || String(line.text || '').slice(0, 60),
+            action: c.text || '',
+            hw: (c.hwAction && c.hwAction.target !== 'NONE') ? `${c.hwAction.target}: ${c.hwAction.cmd}` : (c.techNote || ''),
+          });
+        });
+      } else if (dept === 'ALL' && line.isHeader) {
+        rows.push({ q: `Q${String(line.id).padStart(3, '0')}`, dept: 'РАЗДЕЛ', zone: line.zone || 'MAIN_STAGE', trigger: line.blockType || '', action: line.text || '', hw: '' });
+      }
+    });
+    return rows;
+  }
+
+  function exportPromptBookCsv(dept) {
+    const rows = collectCueSheetRows(dept);
+    const escCsv = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+    const lines = ['Q;Цех;Зона;Триггер;Действие;Оборудование / Заметка', ...rows.map((r) => [r.q, r.dept, r.zone, r.trigger, r.action, r.hw].map(escCsv).join(';'))];
+    // UTF-8 BOM for clean Cyrillic display in Excel
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `StageSync_CueSheet_${state.code}_${dept}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    toast(`Cue Sheet CSV скачан (${rows.length} строк).`);
+  }
+
+  function printPromptBookPdf(dept) {
+    const rows = collectCueSheetRows(dept);
+    const trs = rows.map((r) => `<tr><td>${escapeHtml(r.q)}</td><td>${escapeHtml(r.dept)}</td><td>${escapeHtml(r.trigger)}</td><td>${escapeHtml(r.action)}</td><td>${escapeHtml(r.hw)}</td></tr>`).join('');
+    const docHtml = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Prompt Book ${escapeHtml(state.title)}</title>
+      <style>body{font-family:Inter,Arial,sans-serif;padding:20px;color:#111}h1{font-size:18px;margin:0 0 6px}p{margin:0 0 12px;font-size:12px;color:#555}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f1f5f9}</style>
+      </head><body><h1>StageSync Pro — Prompt Book (${escapeHtml(dept)})</h1><p>${escapeHtml(state.title)} · Комната: ${escapeHtml(state.code)} · ${new Date().toLocaleString('ru-RU')}</p>
+      <table><thead><tr><th>Q</th><th>Цех</th><th>Триггер / Реплика</th><th>Действие</th><th>Оборудование / Заметка</th></tr></thead><tbody>${trs}</tbody></table></body></html>`;
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.srcdoc = docHtml;
+    document.body.appendChild(iframe);
+    iframe.onload = () => {
+      try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch {}
+      setTimeout(() => iframe.remove(), 2500);
+    };
+  }
+
+  // Wire Phase 5 UI controls & remaining Quick Inspector buttons
+  if (el('qiOpenPreflightBtn')) el('qiOpenPreflightBtn').onclick = openPreflightModal;
+  if (el('qiFlightRecBtn')) el('qiFlightRecBtn').onclick = exportFlightRecorderZip;
+  if (el('qiOpenPromptBookBtn')) el('qiOpenPromptBookBtn').onclick = () => openModal('promptBookModal');
+  if (el('pfRunChecksBtn')) el('pfRunChecksBtn').onclick = runPreflightChecksUI;
+  if (el('pfArmNowBtn')) el('pfArmNowBtn').onclick = () => { closeModal('preflightModal'); setBridgeMode('ARMED'); };
+  if (el('pfFlightRecBtn')) el('pfFlightRecBtn').onclick = exportFlightRecorderZip;
+  if (el('pfEnableMidiBtn')) el('pfEnableMidiBtn').onclick = enableWebMidiGo;
+  if (el('pfApproveAllDraftBtn')) el('pfApproveAllDraftBtn').onclick = () => { approveAllDraftLines(); runPreflightChecksUI(); };
+  if (el('pfHotEditBtn')) el('pfHotEditBtn').onclick = () => { closeModal('preflightModal'); openLiveHotEditForCurrent(); };
+  if (el('pfExportShowPackBtn')) el('pfExportShowPackBtn').onclick = exportShowPack;
+  if (el('pfImportShowPackBtn')) el('pfImportShowPackBtn').onclick = () => el('pfImportShowPackInput')?.click();
+  if (el('pfImportShowPackInput')) el('pfImportShowPackInput').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) importShowPackFile(f); e.target.value = ''; };
+  if (el('pfExportVenueBtn')) el('pfExportVenueBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(venueProfile, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'stagesync_venue_profile.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    toast('Venue Profile экспортирован.');
+  };
+  if (el('pbExportCsvBtn')) el('pbExportCsvBtn').onclick = () => exportPromptBookCsv(el('pbDeptSelect')?.value || 'ALL');
+  if (el('pbPrintPdfBtn')) el('pbPrintPdfBtn').onclick = () => printPromptBookPdf(el('pbDeptSelect')?.value || 'ALL');
 
   const boot = () => {
     renderAutomationRulesList();
