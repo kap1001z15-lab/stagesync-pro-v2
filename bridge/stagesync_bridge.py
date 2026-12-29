@@ -1,12 +1,21 @@
 """
-StageSync Pro v14.1 — Local Studio Bridge & LAN Sync Hub
+StageSync Pro v15.0 — Authoritative LAN Sync Hub & Hardened Studio Bridge
 Runs on 0.0.0.0:8765 (configurable via targets.json).
-Provides:
-  1. Strict Allowlisted Static PWA Mirror (GET /) over venue LAN.
-  2. Hardened LAN WebSocket Room Hub (/sync) with Origin check, topic scoping, and bounded caps.
-  3. Local Show-Control & Audio Bridge (/bridge) with 7 safety interlocks, mandatory AUTH token,
-     real hardware protocol adapters (Resolume OSC/REST, GrandMA3/MagicQ/QLC+/Onyx, Soundcraft Ui WS,
-     Behringer X32/XR18 OSC, Yamaha SCP TCP, Companion v3 HTTP, OBS v5 WS, vMix HTTP, Local Audio).
+
+Key v15.0 upgrades:
+  1. Authoritative LAN Sync (/sync): Snapshot on join/resync + deltas {epoch, seq, ts_server},
+     strict epoch fencing, room_token enforcement, clock_ping/clock_pong RTT sync,
+     and per-client bounded asyncio.Queue backpressure writer tasks.
+  2. Non-blocking I/O: sf.read() & audit_log offloaded via asyncio.to_thread().
+  3. SqliteExecDedup (WAL mode) surviving bridge restarts.
+  4. Strict AUTO_AI_ALLOWLIST replacing legacy blacklist.
+  5. PersistentConnManager (exponential backoff 0.5s -> 15s) for OBS v5, Soundcraft Ui,
+     Yamaha SCP, and MIDI.
+  6. Pending delay_ms task registry cancelled immediately on SAFE_MACRO / PANIC,
+     CANCEL_PENDING (UNDO), or master_epoch change.
+  7. Thread-safe Vosk STT model cache + lock eliminating START_STT reload races.
+  8. Honest SENT_NO_FEEDBACK status for unidirectional UDP/OSC/Companion actions.
+  9. Role-guarded Safe Macros (light / sound / video) forbidding blind mute:false ch1.
 """
 
 import asyncio
@@ -17,6 +26,7 @@ import json
 import os
 import secrets
 import socket
+import sqlite3
 import struct
 import threading
 import time
@@ -59,6 +69,8 @@ BRIDGE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BRIDGE_DIR.parent
 LOGS_DIR = BRIDGE_DIR / "logs"
 TARGETS_FILE = BRIDGE_DIR / "targets.json"
+DEDUP_DB_FILE = BRIDGE_DIR / "exec_dedup.sqlite"
+TOKEN_FILE = BRIDGE_DIR / ".bridge_token"
 
 STATIC_ALLOWLIST = {
     "index.html",
@@ -69,21 +81,22 @@ STATIC_ALLOWLIST = {
     "paho-mqtt.min.js",
 }
 
-DESTRUCTIVE_KEYWORDS = (
-    "disconnectall",
-    "clear_all",
-    "stop_stream",
-    "stopstream",
-    "stop_record",
-    "stoprecord",
-    "load_show",
-    "mute_master",
-    "m.mute",
-    "/main/st/mix/on",
-    "fade_stop_all",
-    "blackout",
-    "shutdown",
-    "off sequence",
+# Strict allowlist for AUTO_AI commands (replaces legacy DESTRUCTIVE_KEYWORDS blacklist)
+AUTO_AI_ALLOWLIST = {
+    "column_connect",
+    "clip_connect",
+    "tempo_bpm",
+    "press",
+    "scene",
+    "transition",
+    "play",
+    "msc_go",
+    "note_on",
+}
+AUTO_AI_OSC_PREFIXES = (
+    "/composition/columns/",
+    "/composition/layers/",
+    "/composition/tempocontroller/tempo",
 )
 
 
@@ -124,6 +137,87 @@ class BoundedLRU:
         self._data.clear()
 
 
+class SqliteExecDedup:
+    """Persistent WAL-backed exec_id deduplication surviving bridge restarts."""
+
+    def __init__(self, db_path: Path):
+        self.db_path = db_path
+        self._lock = threading.Lock()
+        self._init_db()
+
+    def _init_db(self):
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            con = sqlite3.connect(str(self.db_path), timeout=5.0)
+            try:
+                con.execute("PRAGMA journal_mode=WAL;")
+                con.execute(
+                    "CREATE TABLE IF NOT EXISTS exec_dedup ("
+                    "dedup_key TEXT PRIMARY KEY, expires_at REAL NOT NULL)"
+                )
+                con.commit()
+            finally:
+                con.close()
+
+    def check_and_record_sync(self, key: str, ttl_sec: float) -> bool:
+        """Returns True if key was already seen and not expired; otherwise records it and returns False."""
+        now = time.time()
+        exp = now + max(1.0, float(ttl_sec))
+        with self._lock:
+            con = sqlite3.connect(str(self.db_path), timeout=5.0)
+            try:
+                con.execute("DELETE FROM exec_dedup WHERE expires_at < ?", (now,))
+                row = con.execute("SELECT expires_at FROM exec_dedup WHERE dedup_key = ?", (key,)).fetchone()
+                if row and row[0] >= now:
+                    con.commit()
+                    return True
+                con.execute(
+                    "INSERT OR REPLACE INTO exec_dedup (dedup_key, expires_at) VALUES (?, ?)",
+                    (key, exp),
+                )
+                con.commit()
+                return False
+            finally:
+                con.close()
+
+    async def check_and_record(self, key: str, ttl_sec: float) -> bool:
+        return await asyncio.to_thread(self.check_and_record_sync, key, ttl_sec)
+
+
+class PersistentConnManager:
+    """Tracks persistent target connection health with exponential backoff (0.5s -> 15s)."""
+
+    def __init__(self):
+        self._state: dict[str, dict] = {}
+
+    def _entry(self, key: str) -> dict:
+        if key not in self._state:
+            self._state[key] = {"fails": 0, "next_retry_ts": 0.0, "last_ok": False, "last_err": ""}
+        return self._state[key]
+
+    def can_attempt(self, key: str) -> bool:
+        e = self._entry(key)
+        return time.monotonic() >= e["next_retry_ts"]
+
+    def mark_ok(self, key: str):
+        e = self._entry(key)
+        e["fails"] = 0
+        e["next_retry_ts"] = 0.0
+        e["last_ok"] = True
+        e["last_err"] = ""
+
+    def mark_fail(self, key: str, err: str):
+        e = self._entry(key)
+        e["fails"] += 1
+        backoff = min(15.0, 0.5 * (2 ** min(e["fails"] - 1, 5)))
+        e["next_retry_ts"] = time.monotonic() + backoff
+        e["last_ok"] = False
+        e["last_err"] = str(err)[:160]
+
+    def snapshot(self) -> dict:
+        return {k: {"last_ok": v["last_ok"], "fails": v["fails"], "last_err": v["last_err"]} for k, v in self._state.items()}
+
+
 class LocalAudioEngine:
     def __init__(self, base_dir: Path):
         self.base_dir = base_dir.resolve()
@@ -140,11 +234,7 @@ class LocalAudioEngine:
             raise FileNotFoundError(f"Track not found inside {self.base_dir}: {rel_path}")
         return p
 
-    def play(self, track: str, gain: float = 1.0) -> str:
-        if not HAS_LOCAL_AUDIO:
-            raise RuntimeError("UNAVAILABLE_DEPENDENCY: install sounddevice, soundfile, numpy")
-        fp = self._safe_track(track)
-        data, sr = sf.read(str(fp), dtype="float32", always_2d=True)
+    def _start_stream(self, data, sr: int, gain: float, name: str) -> str:
         self.stop()
         with self._lock:
             self._data = data
@@ -168,7 +258,15 @@ class LocalAudioEngine:
 
         self._stream = sd.OutputStream(samplerate=sr, channels=data.shape[1], callback=_cb)
         self._stream.start()
-        return f"PLAYING {fp.name} ({sr}Hz)"
+        return f"PLAYING {name} ({sr}Hz)"
+
+    async def play_async(self, track: str, gain: float = 1.0) -> str:
+        if not HAS_LOCAL_AUDIO:
+            raise RuntimeError("UNAVAILABLE_DEPENDENCY: install sounddevice, soundfile, numpy")
+        fp = self._safe_track(track)
+        # Offload blocking disk decode off the asyncio event loop
+        data, sr = await asyncio.to_thread(sf.read, str(fp), dtype="float32", always_2d=True)
+        return self._start_stream(data, sr, gain, fp.name)
 
     def stop(self) -> str:
         with self._lock:
@@ -198,31 +296,52 @@ class LocalAudioEngine:
 
 
 class StudioBridgeState:
-    def __init__(self, cfg: dict):
+    def __init__(self, cfg: dict, dedup_db: Path = DEDUP_DB_FILE):
         self.cfg = cfg
         self.mode = "SAFE"  # Always boots SAFE!
         self.arm_token = ""
         self.ha_role = "ACTIVE_MASTER"
         self.master_id = ""
         self.highest_epoch = 1
-        self.exec_dedup = BoundedLRU(5000)
+        self.exec_dedup = SqliteExecDedup(dedup_db)
+        self.conn_mgr = PersistentConnManager()
         self.fired_hw_cues: set[str] = set()
         self.show_run_id = f"run_{int(time.time())}"
         self.last_action_ts: dict[str, float] = {}
         self.resolume_cache: dict = {"deck": "", "connected_cols": set(), "last_ok": False}
-        self.udp_clients: dict[tuple[str, int], object] = {}
+        self.udp_clients: dict[tuple, object] = {}
         self.bridge_clients: set[web.WebSocketResponse] = set()
+        self.pending_delay_tasks: set[asyncio.Task] = set()
+
+        # Thread-safe Vosk STT model cache + lifecycle lock
+        self.stt_lock = threading.Lock()
         self.stt_active = False
         self.stt_thread = None
+        self.stt_model_cache: dict[str, object] = {}
 
-        audio_dir = Path(((cfg.get("targets") or {}).get("tracks_local") or {}).get("base_dir") or cfg.get("local_audio_dir") or (PROJECT_DIR / "audio_tracks"))
+        audio_dir = Path(
+            ((cfg.get("targets") or {}).get("tracks_local") or {}).get("base_dir")
+            or cfg.get("local_audio_dir")
+            or (PROJECT_DIR / "audio_tracks")
+        )
         self.audio_engine = LocalAudioEngine(audio_dir)
 
-        # LAN Hub state: room_hash -> { retained: {topic: str}, clients: set[(ws, cid)] }
+        # LAN Hub rooms: room_hash -> { epoch, seq, snapshot, retained, room_token, clients: dict[ws, (cid, queue, task)] }
         self.rooms: dict[str, dict] = {}
         self.msg_dedup = BoundedLRU(2048)
 
-    def audit_log(self, entry: dict):
+    def cancel_all_pending(self, reason: str = "manual") -> int:
+        cancelled = 0
+        for task in list(self.pending_delay_tasks):
+            if not task.done():
+                task.cancel()
+                cancelled += 1
+            self.pending_delay_tasks.discard(task)
+        if cancelled:
+            self.audit_log_bg({"event": "CANCEL_PENDING", "reason": reason, "count": cancelled})
+        return cancelled
+
+    def _audit_log_sync(self, entry: dict):
         try:
             LOGS_DIR.mkdir(parents=True, exist_ok=True)
             day = time.strftime("%Y%m%d")
@@ -233,9 +352,32 @@ class StudioBridgeState:
         except Exception:
             pass
 
+    async def audit_log(self, entry: dict):
+        await asyncio.to_thread(self._audit_log_sync, entry)
+
+    def audit_log_bg(self, entry: dict):
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(self.audit_log(entry))
+        except RuntimeError:
+            self._audit_log_sync(entry)
+
+
+def is_auto_ai_allowed(act: dict) -> bool:
+    """Strict allowlist for AUTO_AI commands; forbids toggles and destructive ops."""
+    cmd = str(act.get("cmd") or "").strip().lower()
+    if cmd.startswith("toggle_") or "toggle" in cmd:
+        return False
+    params = act.get("params") or {}
+    if cmd in AUTO_AI_ALLOWLIST:
+        return True
+    if cmd == "raw_osc":
+        addr = str(params.get("address") or "").strip().lower()
+        return any(addr.startswith(p) for p in AUTO_AI_OSC_PREFIXES)
+    return False
+
 
 def build_osc_packet(address: str, args: list) -> bytes:
-    """Minimal fallback OSC 1.0 encoder if python-osc is not installed."""
     def pad4(b: bytes) -> bytes:
         rem = len(b) % 4
         return b + (b"\x00" * (4 - rem if rem else 4))
@@ -278,74 +420,93 @@ def send_osc_udp(state: StudioBridgeState, host: str, port: int, address: str, a
         sock.sendto(pkt, (host, int(port)))
 
 
-async def send_soundcraft_ui(http_session: aiohttp.ClientSession, host: str, port: int, cmds: list[str]) -> str:
-    base_http = f"http://{host}:{port}"
-    ws_url = f"ws://{host}:{port}/"
+async def send_soundcraft_ui(state: StudioBridgeState, target_key: str, http_session: aiohttp.ClientSession, host: str, port: int, cmds: list[str]) -> str:
+    if not state.conn_mgr.can_attempt(target_key):
+        raise RuntimeError("BACKOFF_WAIT: Soundcraft Ui reconnect cooldown")
     try:
-        async with http_session.get(f"{base_http}/socket.io/1/", timeout=ClientTimeout(total=1.5)) as r:
-            if r.status == 200:
-                txt = (await r.text()).strip()
-                sid = txt.split(":")[0]
-                if sid:
-                    ws_url = f"ws://{host}:{port}/socket.io/1/websocket/{sid}"
-    except Exception:
-        pass
-    async with http_session.ws_connect(ws_url, timeout=ClientTimeout(total=2.0)) as sws:
-        for c in cmds:
-            await sws.send_str(c)
-        await asyncio.sleep(0.08)
-    return " -> ".join(cmds)
-
-
-async def send_yamaha_scp(host: str, port: int, line: str) -> str:
-    reader, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port)), timeout=1.5)
-    try:
-        writer.write((line.rstrip("\r\n") + "\n").encode("ascii"))
-        await writer.drain()
-        resp = await asyncio.wait_for(reader.readline(), timeout=1.5)
-        resp_s = resp.decode("ascii", errors="replace").strip()
-        if resp_s.startswith("ERROR"):
-            raise RuntimeError(f"Yamaha SCP {resp_s}")
-        return f"TCP {host}:{port} {line} -> {resp_s or 'SENT'}"
-    finally:
-        writer.close()
+        base_http = f"http://{host}:{port}"
+        ws_url = f"ws://{host}:{port}/"
         try:
-            await writer.wait_closed()
+            async with http_session.get(f"{base_http}/socket.io/1/", timeout=ClientTimeout(total=1.5)) as r:
+                if r.status == 200:
+                    sid = (await r.text()).strip().split(":")[0]
+                    if sid:
+                        ws_url = f"ws://{host}:{port}/socket.io/1/websocket/{sid}"
         except Exception:
             pass
+        async with http_session.ws_connect(ws_url, timeout=ClientTimeout(total=2.0)) as sws:
+            for c in cmds:
+                await sws.send_str(c)
+            await asyncio.sleep(0.06)
+        state.conn_mgr.mark_ok(target_key)
+        return " -> ".join(cmds)
+    except Exception as exc:
+        state.conn_mgr.mark_fail(target_key, str(exc))
+        raise
 
 
-async def send_obs_v5(http_session: aiohttp.ClientSession, host: str, port: int, password: str, req_type: str, req_data: dict) -> str:
-    ws_url = f"ws://{host}:{port}"
-    async with http_session.ws_connect(ws_url, timeout=ClientTimeout(total=2.5)) as ows:
-        hello_raw = await asyncio.wait_for(ows.receive_str(), timeout=1.5)
-        hello = json.loads(hello_raw)
-        if hello.get("op") != 0:
-            raise RuntimeError(f"Unexpected OBS Hello: {hello}")
-        auth_info = (hello.get("d") or {}).get("authentication")
-        ident_d = {"rpcVersion": 1}
-        if auth_info:
-            secret = base64.b64encode(hashlib.sha256((password + auth_info["salt"]).encode("utf-8")).digest()).decode("ascii")
-            auth_str = base64.b64encode(hashlib.sha256((secret + auth_info["challenge"]).encode("utf-8")).digest()).decode("ascii")
-            ident_d["authentication"] = auth_str
-        await ows.send_str(json.dumps({"op": 1, "d": ident_d}))
-        ident_resp = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
-        if ident_resp.get("op") != 2:
-            raise RuntimeError(f"OBS Identify failed: {ident_resp}")
+async def send_yamaha_scp(state: StudioBridgeState, target_key: str, host: str, port: int, line: str) -> str:
+    if not state.conn_mgr.can_attempt(target_key):
+        raise RuntimeError("BACKOFF_WAIT: Yamaha SCP reconnect cooldown")
+    try:
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, int(port)), timeout=1.5)
+        try:
+            writer.write((line.rstrip("\r\n") + "\n").encode("ascii"))
+            await writer.drain()
+            resp = await asyncio.wait_for(reader.readline(), timeout=1.5)
+            resp_s = resp.decode("ascii", errors="replace").strip()
+            if resp_s.startswith("ERROR"):
+                raise RuntimeError(f"Yamaha SCP {resp_s}")
+            state.conn_mgr.mark_ok(target_key)
+            return f"TCP {host}:{port} {line} -> {resp_s or 'SENT'}"
+        finally:
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
+    except Exception as exc:
+        state.conn_mgr.mark_fail(target_key, str(exc))
+        raise
 
-        req_id = uuid.uuid4().hex[:10]
-        await ows.send_str(json.dumps({
-            "op": 6,
-            "d": {"requestType": req_type, "requestId": req_id, "requestData": req_data or {}},
-        }))
-        for _ in range(5):
-            frame = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=2.0))
-            if frame.get("op") == 7 and (frame.get("d") or {}).get("requestId") == req_id:
-                st = (frame.get("d") or {}).get("requestStatus") or {}
-                if not st.get("result"):
-                    raise RuntimeError(f"OBS Error {st.get('code')}: {st.get('comment')}")
-                return f"OBS {req_type} OK"
-        raise RuntimeError("OBS RequestResponse timeout")
+
+async def send_obs_v5(state: StudioBridgeState, target_key: str, http_session: aiohttp.ClientSession, host: str, port: int, password: str, req_type: str, req_data: dict) -> str:
+    if not state.conn_mgr.can_attempt(target_key):
+        raise RuntimeError("BACKOFF_WAIT: OBS v5 reconnect cooldown")
+    try:
+        ws_url = f"ws://{host}:{port}"
+        async with http_session.ws_connect(ws_url, timeout=ClientTimeout(total=2.5)) as ows:
+            hello = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
+            if hello.get("op") != 0:
+                raise RuntimeError(f"Unexpected OBS Hello: {hello}")
+            auth_info = (hello.get("d") or {}).get("authentication")
+            ident_d = {"rpcVersion": 1}
+            if auth_info:
+                secret = base64.b64encode(hashlib.sha256((password + auth_info["salt"]).encode("utf-8")).digest()).decode("ascii")
+                auth_str = base64.b64encode(hashlib.sha256((secret + auth_info["challenge"]).encode("utf-8")).digest()).decode("ascii")
+                ident_d["authentication"] = auth_str
+            await ows.send_str(json.dumps({"op": 1, "d": ident_d}))
+            ident_resp = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
+            if ident_resp.get("op") != 2:
+                raise RuntimeError(f"OBS Identify failed: {ident_resp}")
+
+            req_id = uuid.uuid4().hex[:10]
+            await ows.send_str(json.dumps({
+                "op": 6,
+                "d": {"requestType": req_type, "requestId": req_id, "requestData": req_data or {}},
+            }))
+            for _ in range(5):
+                frame = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=2.0))
+                if frame.get("op") == 7 and (frame.get("d") or {}).get("requestId") == req_id:
+                    st = (frame.get("d") or {}).get("requestStatus") or {}
+                    if not st.get("result"):
+                        raise RuntimeError(f"OBS Error {st.get('code')}: {st.get('comment')}")
+                    state.conn_mgr.mark_ok(target_key)
+                    return f"OBS {req_type} OK"
+            raise RuntimeError("OBS RequestResponse timeout")
+    except Exception as exc:
+        state.conn_mgr.mark_fail(target_key, str(exc))
+        raise
 
 
 async def refresh_resolume_cache(state: StudioBridgeState, tcfg: dict, http_session: aiohttp.ClientSession):
@@ -394,7 +555,6 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
     if not tcfg:
         return {"target": target_key, "status": "ERROR", "detail": f"Unknown target {target_key}", "latency_ms": 0}
 
-    # Per-target minimum interval rate limit (50ms)
     now_mono = time.monotonic()
     last_ts = state.last_action_ts.get(target_key, 0.0)
     if not dry_run and (now_mono - last_ts) < 0.05:
@@ -404,6 +564,7 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
     ttype = str(tcfg.get("type") or "").lower()
     host = tcfg.get("host", "127.0.0.1")
     wire_desc = f"{ttype}:{cmd}"
+    is_unidirectional = False
 
     try:
         if ttype == "resolume":
@@ -419,42 +580,50 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 if not params.get("allowRetrigger", False) and col in state.resolume_cache.get("connected_cols", set()):
                     return {"target": target_key, "status": "SKIPPED_ALREADY_ACTIVE", "detail": f"Col {col} already connected", "latency_ms": 1}
                 addr = f"/composition/columns/{col}/connect"
-                wire_desc = f"OSC {host}:{osc_port} {addr} 1"
-                if not dry_run:
-                    if params.get("transport") == "rest":
-                        async with http_session.post(f"http://{host}:{rest_port}/api/v1/composition/columns/{col}/connect", timeout=ClientTimeout(total=1.5)) as r:
+                if params.get("transport") == "rest":
+                    wire_desc = f"REST {host}:{rest_port} {addr}"
+                    if not dry_run:
+                        async with http_session.post(f"http://{host}:{rest_port}/api/v1{addr}", timeout=ClientTimeout(total=1.5)) as r:
                             if r.status >= 400:
                                 raise RuntimeError(f"Resolume REST HTTP {r.status}")
-                    else:
+                else:
+                    is_unidirectional = True
+                    wire_desc = f"OSC {host}:{osc_port} {addr} 1 · SENT (no feedback)"
+                    if not dry_run:
                         send_osc_udp(state, host, osc_port, addr, [1])
             elif cmd == "clip_connect":
                 layer = int(params.get("layer", 1))
                 clip = int(params.get("clip", 1))
                 addr = f"/composition/layers/{layer}/clips/{clip}/connect"
-                wire_desc = f"OSC {host}:{osc_port} {addr} 1"
+                is_unidirectional = True
+                wire_desc = f"OSC {host}:{osc_port} {addr} 1 · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, addr, [1])
             elif cmd == "tempo_bpm":
                 norm = normalize_resolume_bpm(float(params.get("bpm", 120.0)))
                 addr = "/composition/tempocontroller/tempo"
-                wire_desc = f"OSC {host}:{osc_port} {addr} {norm:.4f}"
+                is_unidirectional = True
+                wire_desc = f"OSC {host}:{osc_port} {addr} {norm:.4f} · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, addr, [norm])
             elif cmd == "raw_osc":
                 addr = str(params.get("address") or "")
                 if not addr.startswith("/"):
                     raise ValueError("Invalid OSC address")
-                wire_desc = f"OSC {host}:{osc_port} {addr}"
+                is_unidirectional = True
+                wire_desc = f"OSC {host}:{osc_port} {addr} · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, addr, params.get("args", [1]))
             else:
                 addr = cmd if cmd.startswith("/") else f"/composition/columns/{int(params.get('column', 1))}/connect"
-                wire_desc = f"OSC {host}:{osc_port} {addr} 1"
+                is_unidirectional = True
+                wire_desc = f"OSC {host}:{osc_port} {addr} 1 · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, addr, [1])
 
         elif ttype in ("grandma3", "magicq", "qlc", "onyx", "osc_lighting"):
             osc_port = int(tcfg.get("osc_port", 8000))
+            is_unidirectional = True
             if cmd == "raw_osc" or cmd.startswith("/"):
                 addr = str(params.get("address") or cmd)
                 args = params.get("args") or [1]
@@ -463,15 +632,15 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                     if not txt:
                         return {"target": target_key, "status": "ERROR", "detail": "Empty /cmd text", "latency_ms": 0}
                     args = [txt]
-                wire_desc = f"OSC {host}:{osc_port} {addr} {args}"
+                wire_desc = f"OSC {host}:{osc_port} {addr} {args} · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, addr, args)
             elif ttype == "grandma3":
-                wire_desc = f"OSC {host}:{osc_port} /cmd '{cmd}'"
+                wire_desc = f"OSC {host}:{osc_port} /cmd '{cmd}' · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, "/cmd", [cmd])
             else:
-                wire_desc = f"OSC {host}:{osc_port} {cmd}"
+                wire_desc = f"OSC {host}:{osc_port} {cmd} · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, cmd if cmd.startswith("/") else f"/{cmd}", [1])
 
@@ -484,12 +653,13 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                     sc_cmd = f"3:::SETD^i.{ch0}.mute^{1 if mute else 0}"
                     wire_desc = f"WS {host} {sc_cmd}"
                     if not dry_run:
-                        await send_soundcraft_ui(http_session, host, int(tcfg.get("port", 80)), [sc_cmd])
+                        await send_soundcraft_ui(state, target_key, http_session, host, int(tcfg.get("port", 80)), [sc_cmd])
                 elif ttype in ("x32", "xr18", "x32_xr18"):
                     osc_port = int(tcfg.get("osc_port", 10024 if ttype == "xr18" else 10023))
                     addr = f"/ch/{ch:02d}/mix/on"
                     val = 0 if mute else 1
-                    wire_desc = f"OSC {host}:{osc_port} {addr} {val}"
+                    is_unidirectional = True
+                    wire_desc = f"OSC {host}:{osc_port} {addr} {val} · SENT (no feedback)"
                     if not dry_run:
                         send_osc_udp(state, host, osc_port, addr, [val])
                 elif ttype == "yamaha_scp":
@@ -497,21 +667,22 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                     scp_line = f"set MIXER:Current/InCh/Fader/On {ch0} 0 {0 if mute else 1}"
                     wire_desc = f"TCP {host}:{tcfg.get('port', 49280)} {scp_line}"
                     if not dry_run:
-                        wire_desc = await send_yamaha_scp(host, int(tcfg.get("port", 49280)), scp_line)
+                        wire_desc = await send_yamaha_scp(state, target_key, host, int(tcfg.get("port", 49280)), scp_line)
             elif cmd == "mute_master" and ttype == "soundcraft_ui":
                 sc_cmd = f"3:::SETD^m.mute^{1 if params.get('mute', True) else 0}"
                 wire_desc = f"WS {host} {sc_cmd}"
                 if not dry_run:
-                    await send_soundcraft_ui(http_session, host, int(tcfg.get("port", 80)), [sc_cmd])
+                    await send_soundcraft_ui(state, target_key, http_session, host, int(tcfg.get("port", 80)), [sc_cmd])
             elif cmd == "scene_recall" and ttype == "yamaha_scp":
                 scene = str(params.get("scene", "001"))
                 scp_line = f"ssrecall_ex {scene}"
                 wire_desc = f"TCP {host}:{tcfg.get('port', 49280)} {scp_line}"
                 if not dry_run:
-                    wire_desc = await send_yamaha_scp(host, int(tcfg.get("port", 49280)), scp_line)
+                    wire_desc = await send_yamaha_scp(state, target_key, host, int(tcfg.get("port", 49280)), scp_line)
             elif cmd.startswith("/") and ttype in ("x32", "xr18", "x32_xr18"):
                 osc_port = int(tcfg.get("osc_port", 10024 if ttype == "xr18" else 10023))
-                wire_desc = f"OSC {host}:{osc_port} {cmd}"
+                is_unidirectional = True
+                wire_desc = f"OSC {host}:{osc_port} {cmd} · SENT (no feedback)"
                 if not dry_run:
                     send_osc_udp(state, host, osc_port, cmd, params.get("args", [1]))
             else:
@@ -524,7 +695,8 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 row = int(params.get("row", 0))
                 col = int(params.get("col", 0))
                 url = f"http://{host}:{http_port}/api/location/{page}/{row}/{col}/press"
-                wire_desc = f"POST {url}"
+                is_unidirectional = True
+                wire_desc = f"POST {url} · SENT (no feedback)"
                 if not dry_run:
                     async with http_session.post(url, timeout=ClientTimeout(total=2.0)) as r:
                         txt = await r.text()
@@ -534,7 +706,7 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 fn = str(params.get("function", "Fade"))
                 inp = str(params.get("input", "1"))
                 q = {"Function": fn, "Input": inp}
-                if "value" in params:
+                if "value" in params and params["value"] is not None:
                     q["Value"] = str(params["value"])
                 if "duration" in params:
                     q["Duration"] = str(params["duration"])
@@ -565,7 +737,7 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 rdata = params.get("requestData") or {}
             wire_desc = f"OBS_WS {host}:{obs_port} {rtype}"
             if not dry_run:
-                wire_desc = await send_obs_v5(http_session, host, obs_port, obs_pw, rtype, rdata)
+                wire_desc = await send_obs_v5(state, target_key, http_session, host, obs_port, obs_pw, rtype, rdata)
 
         elif ttype == "local_audio":
             if not HAS_LOCAL_AUDIO:
@@ -580,7 +752,7 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 trk = str(params.get("track") or "")
                 wire_desc = f"LOCAL_AUDIO play {trk}"
                 if not dry_run:
-                    wire_desc = state.audio_engine.play(trk, float(params.get("gain", 1.0)))
+                    wire_desc = await state.audio_engine.play_async(trk, float(params.get("gain", 1.0)))
             elif cmd == "stop":
                 wire_desc = "LOCAL_AUDIO stop"
                 if not dry_run:
@@ -589,23 +761,31 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
                 return {"target": target_key, "status": "UNSUPPORTED_CMD", "detail": f"local_audio unknown cmd={cmd}", "latency_ms": 0}
 
         elif ttype in ("midi", "msc"):
+            is_unidirectional = True
             if not HAS_MIDO:
                 if dry_run:
                     return {"target": target_key, "status": "DRY_RUN_OK", "detail": f"MIDI {cmd} (mido not installed)", "latency_ms": 0}
                 return {"target": target_key, "status": "UNAVAILABLE_DEPENDENCY", "detail": "Install mido + python-rtmidi", "latency_ms": 0}
+            if not state.conn_mgr.can_attempt(target_key):
+                raise RuntimeError("BACKOFF_WAIT: MIDI reconnect cooldown")
             port_name = tcfg.get("port_name")
             if not dry_run:
-                with mido.open_output(port_name) as outp:
-                    if cmd == "msc_go":
-                        cue_num = str(params.get("cue", "1")).encode("ascii", errors="ignore")
-                        data_bytes = [0x7F, int(params.get("device_id", 0x7F)), 0x02, 0x01, 0x01] + list(cue_num)
-                        outp.send(mido.Message("sysex", data=data_bytes))
-                    else:
-                        ch = max(0, min(15, int(params.get("channel", 1)) - 1))
-                        note = max(0, min(127, int(params.get("note", 60))))
-                        vel = max(0, min(127, int(params.get("velocity", 100))))
-                        outp.send(mido.Message("note_on", channel=ch, note=note, velocity=vel))
-            wire_desc = f"MIDI {port_name or 'default'} {cmd} {params}"
+                try:
+                    with mido.open_output(port_name) as outp:
+                        if cmd == "msc_go":
+                            cue_num = str(params.get("cue", "1")).encode("ascii", errors="ignore")
+                            data_bytes = [0x7F, int(params.get("device_id", 0x7F)), 0x02, 0x01, 0x01] + list(cue_num)
+                            outp.send(mido.Message("sysex", data=data_bytes))
+                        else:
+                            ch = max(0, min(15, int(params.get("channel", 1)) - 1))
+                            note = max(0, min(127, int(params.get("note", 60))))
+                            vel = max(0, min(127, int(params.get("velocity", 100))))
+                            outp.send(mido.Message("note_on", channel=ch, note=note, velocity=vel))
+                    state.conn_mgr.mark_ok(target_key)
+                except Exception as exc:
+                    state.conn_mgr.mark_fail(target_key, str(exc))
+                    raise
+            wire_desc = f"MIDI {port_name or 'default'} {cmd} · SENT (no feedback)"
 
         else:
             return {
@@ -616,11 +796,13 @@ async def dispatch_action(state: StudioBridgeState, action: dict, http_session: 
             }
 
         latency = int((time.monotonic() - t0) * 1000)
+        final_status = "DRY_RUN_OK" if dry_run else ("SENT_NO_FEEDBACK" if is_unidirectional else "OK")
         return {
             "target": target_key,
-            "status": "DRY_RUN_OK" if dry_run else "OK",
+            "status": final_status,
             "detail": wire_desc,
             "latency_ms": latency,
+            "feedback": not is_unidirectional,
         }
     except Exception as exc:
         latency = int((time.monotonic() - t0) * 1000)
@@ -654,7 +836,7 @@ async def precheck_targets(state: StudioBridgeState, http_session: aiohttp.Clien
                 return k, {"ok": True, "detail": f"TCP {host}:{port} reachable"}
             except Exception as e:
                 return k, {"ok": False, "detail": str(e)[:60]}
-        return k, {"ok": True, "detail": f"UDP {host}:{tcfg.get('osc_port', 8000)} configured"}
+        return k, {"ok": True, "detail": f"UDP {host}:{tcfg.get('osc_port', 8000)} configured (no feedback)"}
 
     pairs = await asyncio.gather(*(_check_one(k, tcfg) for k, tcfg in targets.items()))
     return dict(pairs)
@@ -663,7 +845,7 @@ async def precheck_targets(state: StudioBridgeState, http_session: aiohttp.Clien
 def _is_origin_allowed(request: web.Request, cfg: dict) -> bool:
     origin = request.headers.get("Origin")
     if not origin:
-        return True  # Non-browser CLI/test requests (still require auth_token on /bridge!)
+        return True
     port = int(cfg.get("bind_port", 8765))
     lan_ip = get_lan_ip()
     allowed = set(cfg.get("allowed_origins") or []) | {
@@ -680,14 +862,16 @@ def _is_origin_allowed(request: web.Request, cfg: dict) -> bool:
     return False
 
 
-def create_app(cfg: dict) -> web.Application:
-    state = StudioBridgeState(cfg)
+def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
+    state = StudioBridgeState(cfg, dedup_db=dedup_db)
     app = web.Application()
+    app["bridge_state"] = state
 
     async def on_startup(app_inst):
         app_inst["http_session"] = aiohttp.ClientSession()
 
     async def on_cleanup(app_inst):
+        state.cancel_all_pending("shutdown")
         state.audio_engine.stop()
         await app_inst["http_session"].close()
 
@@ -701,12 +885,14 @@ def create_app(cfg: dict) -> web.Application:
         headers = {"Access-Control-Allow-Origin": origin} if origin else {}
         return web.json_response({
             "ok": True,
-            "version": "14.1",
+            "version": "15.0",
             "lan_ip": get_lan_ip(),
             "port": cfg.get("bind_port", 8765),
             "mode": state.mode,
             "ha_role": state.ha_role,
             "highest_epoch": state.highest_epoch,
+            "pending_tasks": len(state.pending_delay_tasks),
+            "conn_health": state.conn_mgr.snapshot(),
             "targets": list((cfg.get("targets") or {}).keys()),
         }, headers=headers)
 
@@ -715,7 +901,7 @@ def create_app(cfg: dict) -> web.Application:
         parts = Path(rel).parts
         if any(p.startswith(".") for p in parts):
             raise web.HTTPNotFound()
-        is_allowed_icon = len(parts) == 2 and parts[0] == "icons" and parts[1].endswith(".png")
+        is_allowed_icon = len(parts) == 2 and parts[0] == "icons" and (parts[1].endswith(".png") or parts[1].endswith(".svg"))
         if rel not in STATIC_ALLOWLIST and not is_allowed_icon:
             raise web.HTTPNotFound()
         project_root = PROJECT_DIR.resolve()
@@ -724,13 +910,45 @@ def create_app(cfg: dict) -> web.Application:
             raise web.HTTPNotFound()
         return web.FileResponse(safe_path)
 
+    async def _enqueue_client(q: asyncio.Queue, msg_str: str):
+        # Backpressure: drop oldest delta if slow client queue is full so healthy peers never stall
+        if q.full():
+            try:
+                q.get_nowait()
+            except asyncio.QueueEmpty:
+                pass
+        try:
+            q.put_nowait(msg_str)
+        except asyncio.QueueFull:
+            pass
+
     async def handle_sync_ws(request):
         if not _is_origin_allowed(request, cfg):
             raise web.HTTPForbidden(text="Origin not allowed")
-        ws = web.WebSocketResponse(heartbeat=25.0, max_msg_size=512 * 1024)
+        ws = web.WebSocketResponse(heartbeat=4.0, max_msg_size=512 * 1024)
         await ws.prepare(request)
         joined_room = None
         joined_cid = None
+        send_q: asyncio.Queue = asyncio.Queue(maxsize=64)
+
+        async def _writer_loop():
+            try:
+                while not ws.closed:
+                    payload = await send_q.get()
+                    await ws.send_str(payload)
+            except (asyncio.CancelledError, ConnectionResetError, Exception):
+                pass
+
+        writer_task = asyncio.create_task(_writer_loop())
+
+        def _make_snapshot_msg(room_obj: dict) -> str:
+            return json.dumps({
+                "type": "snapshot",
+                "epoch": room_obj["epoch"],
+                "seq": room_obj["seq"],
+                "ts_server": int(time.time() * 1000),
+                "retained": dict(room_obj["retained"]),
+            })
 
         try:
             async for msg in ws:
@@ -742,33 +960,53 @@ def create_app(cfg: dict) -> web.Application:
                     continue
 
                 ptype = pkt.get("type")
+
+                # RTT clock sync ping/pong
+                if ptype == "clock_ping":
+                    await _enqueue_client(send_q, json.dumps({
+                        "type": "clock_pong",
+                        "t_send": pkt.get("t_send", 0),
+                        "t_server": int(time.time() * 1000),
+                    }))
+                    continue
+
                 room_hash = str(pkt.get("room_hash") or joined_room or "")
                 if not room_hash:
                     continue
 
                 if room_hash not in state.rooms and len(state.rooms) >= 32:
-                    await ws.send_str(json.dumps({"type": "error", "detail": "ROOM_CAP_REACHED"}))
+                    await _enqueue_client(send_q, json.dumps({"type": "error", "detail": "ROOM_CAP_REACHED"}))
                     continue
 
-                room = state.rooms.setdefault(room_hash, {"retained": {}, "clients": set(), "room_token": ""})
+                room = state.rooms.setdefault(room_hash, {
+                    "epoch": 1,
+                    "seq": 0,
+                    "retained": {},
+                    "clients": {},
+                    "room_token": "",
+                })
 
                 if ptype == "join":
                     if len(room["clients"]) >= 64:
-                        await ws.send_str(json.dumps({"type": "error", "detail": "CLIENT_CAP_REACHED"}))
+                        await _enqueue_client(send_q, json.dumps({"type": "error", "detail": "CLIENT_CAP_REACHED"}))
                         continue
                     req_tok = str(pkt.get("room_token") or "").strip()
                     existing_tok = str(room.get("room_token") or "")
                     if existing_tok:
                         if not req_tok or not hmac.compare_digest(req_tok, existing_tok):
-                            await ws.send_str(json.dumps({"type": "error", "detail": "INVALID_ROOM_TOKEN"}))
+                            await _enqueue_client(send_q, json.dumps({"type": "error", "detail": "INVALID_ROOM_TOKEN"}))
                             continue
                     elif req_tok:
                         room["room_token"] = req_tok
                     joined_room = room_hash
                     joined_cid = str(pkt.get("cid") or uuid.uuid4().hex[:8])
-                    room["clients"].add((ws, joined_cid))
-                    for topic, payload in list(room["retained"].items()):
-                        await ws.send_str(json.dumps({"type": "msg", "topic": topic, "payload": payload, "retained": True}))
+                    room["clients"][ws] = (joined_cid, send_q)
+                    await _enqueue_client(send_q, _make_snapshot_msg(room))
+                    continue
+
+                if ptype == "resync":
+                    if joined_room and joined_room == room_hash:
+                        await _enqueue_client(send_q, _make_snapshot_msg(room))
                     continue
 
                 if ptype == "pub":
@@ -777,11 +1015,31 @@ def create_app(cfg: dict) -> web.Application:
                     topic = str(pkt.get("topic") or "")
                     if not topic.startswith(f"{joined_room}/"):
                         continue
+                    # Epoch fencing: strictly reject stale epochs
+                    inc_epoch_raw = pkt.get("epoch")
+                    if inc_epoch_raw is not None:
+                        try:
+                            inc_epoch = int(inc_epoch_raw)
+                        except (ValueError, TypeError):
+                            continue
+                        if inc_epoch < room["epoch"]:
+                            await _enqueue_client(send_q, json.dumps({
+                                "type": "fenced",
+                                "rejected_epoch": inc_epoch,
+                                "current_epoch": room["epoch"],
+                            }))
+                            continue
+                        if inc_epoch > room["epoch"]:
+                            room["epoch"] = inc_epoch
+
                     payload = pkt.get("payload")
                     retain = bool(pkt.get("retain", False))
                     msg_id = pkt.get("msg_id")
                     if msg_id and state.msg_dedup.seen(str(msg_id), ttl_sec=120.0):
                         continue
+
+                    room["seq"] += 1
+                    ts_srv = int(time.time() * 1000)
 
                     if retain:
                         if payload is None or payload == "":
@@ -790,44 +1048,41 @@ def create_app(cfg: dict) -> web.Application:
                             if len(room["retained"]) < 128 or topic in room["retained"]:
                                 room["retained"][topic] = payload
 
-                    out = json.dumps({"type": "msg", "topic": topic, "payload": payload, "retained": retain})
-                    dead = []
-                    for peer_ws, peer_cid in list(room["clients"]):
+                    out = json.dumps({
+                        "type": "delta",
+                        "epoch": room["epoch"],
+                        "seq": room["seq"],
+                        "ts_server": ts_srv,
+                        "topic": topic,
+                        "payload": payload,
+                        "retained": retain,
+                    })
+                    for peer_ws, (_, peer_q) in list(room["clients"].items()):
                         if peer_ws is ws:
                             continue
-                        try:
-                            await peer_ws.send_str(out)
-                        except Exception:
-                            dead.append((peer_ws, peer_cid))
-                    for d in dead:
-                        room["clients"].discard(d)
+                        await _enqueue_client(peer_q, out)
         finally:
+            writer_task.cancel()
             if joined_room and joined_room in state.rooms:
                 room = state.rooms[joined_room]
-                room["clients"] = {pair for pair in room["clients"] if pair[0] is not ws}
+                room["clients"].pop(ws, None)
                 if joined_cid:
                     p_topic = f"{joined_room}/p/{joined_cid}"
                     room["retained"].pop(p_topic, None)
-                    bye_out = json.dumps({"type": "msg", "topic": p_topic, "payload": "", "retained": True})
-                    for peer_ws, _ in list(room["clients"]):
-                        try:
-                            await peer_ws.send_str(bye_out)
-                        except Exception:
-                            pass
+                    bye_out = json.dumps({
+                        "type": "delta",
+                        "epoch": room["epoch"],
+                        "seq": room["seq"],
+                        "ts_server": int(time.time() * 1000),
+                        "topic": p_topic,
+                        "payload": "",
+                        "retained": True,
+                    })
+                    for _, (_, peer_q) in list(room["clients"].items()):
+                        await _enqueue_client(peer_q, bye_out)
                 if not room["clients"]:
                     state.rooms.pop(joined_room, None)
         return ws
-
-    def _is_destructive_action(act: dict) -> bool:
-        params = act.get("params") or {}
-        haystack = " ".join([
-            str(act.get("cmd") or ""),
-            str(params.get("address") or ""),
-            str(params.get("text") or ""),
-            str(params.get("function") or ""),
-            str(params.get("requestType") or ""),
-        ]).lower().replace("-", "_")
-        return any(k in haystack for k in DESTRUCTIVE_KEYWORDS)
 
     async def handle_bridge_ws(request):
         if not _is_origin_allowed(request, cfg):
@@ -841,7 +1096,7 @@ def create_app(cfg: dict) -> web.Application:
         req_tok = bearer or str(request.query.get("token") or "")
         authed = bool(expected_tok and req_tok and hmac.compare_digest(req_tok, expected_tok))
 
-        ws = web.WebSocketResponse(heartbeat=20.0, max_msg_size=256 * 1024)
+        ws = web.WebSocketResponse(heartbeat=15.0, max_msg_size=256 * 1024)
         await ws.prepare(request)
         state.bridge_clients.add(ws)
         http_session = app["http_session"]
@@ -851,7 +1106,7 @@ def create_app(cfg: dict) -> web.Application:
             await ws.send_str(json.dumps({
                 "v": 1,
                 "type": "HELLO_ACK",
-                "version": "14.1",
+                "version": "15.0",
                 "authed": bool(authed),
                 "mode": state.mode,
                 "ha_role": state.ha_role,
@@ -896,6 +1151,11 @@ def create_app(cfg: dict) -> web.Application:
                     await ws.send_str(json.dumps({"v": 1, "type": "PRECHECK_RESULT", "targets": rep}))
                     continue
 
+                if ptype == "CANCEL_PENDING":
+                    count = state.cancel_all_pending("UNDO_OR_MANUAL")
+                    await ws.send_str(json.dumps({"v": 1, "type": "PENDING_CANCELLED", "count": count}))
+                    continue
+
                 if ptype == "START_STT":
                     model_dir = Path(cfg.get("vosk_model_dir") or (BRIDGE_DIR / "vosk-model"))
                     if not HAS_VOSK or not HAS_LOCAL_AUDIO:
@@ -903,12 +1163,20 @@ def create_app(cfg: dict) -> web.Application:
                     elif not model_dir.is_dir():
                         await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": f"STT_MODEL_NOT_FOUND: {model_dir}"}))
                     else:
-                        state.stt_active = True
                         loop = asyncio.get_running_loop()
+                        with state.stt_lock:
+                            state.stt_active = False
+                            old_thread = state.stt_thread
+                        if old_thread and old_thread.is_alive():
+                            await asyncio.to_thread(old_thread.join, 1.5)
 
-                        def _stt_worker():
+                        def _stt_worker(mdir_str: str):
                             try:
-                                mdl = vosk.Model(str(model_dir))
+                                with state.stt_lock:
+                                    mdl = state.stt_model_cache.get(mdir_str)
+                                    if mdl is None:
+                                        mdl = vosk.Model(mdir_str)
+                                        state.stt_model_cache[mdir_str] = mdl
                                 rec = vosk.KaldiRecognizer(mdl, 16000)
 
                                 def _cb(indata, frames, ti, st):
@@ -929,13 +1197,16 @@ def create_app(cfg: dict) -> web.Application:
                             except Exception as exc:
                                 asyncio.run_coroutine_threadsafe(ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": f"STT_ERROR: {exc}"})), loop)
 
-                        state.stt_thread = threading.Thread(target=_stt_worker, daemon=True)
-                        state.stt_thread.start()
+                        with state.stt_lock:
+                            state.stt_active = True
+                            state.stt_thread = threading.Thread(target=_stt_worker, args=(str(model_dir),), daemon=True)
+                            state.stt_thread.start()
                         await ws.send_str(json.dumps({"v": 1, "type": "STT_STARTED"}))
                     continue
 
                 if ptype == "STOP_STT":
-                    state.stt_active = False
+                    with state.stt_lock:
+                        state.stt_active = False
                     await ws.send_str(json.dumps({"v": 1, "type": "STT_STOPPED"}))
                     continue
 
@@ -945,7 +1216,9 @@ def create_app(cfg: dict) -> web.Application:
                         req_mode = "SAFE"
                     state.mode = req_mode
                     state.arm_token = secrets.token_hex(12) if req_mode == "ARMED" else ""
-                    state.audit_log({"event": "SET_MODE", "mode": state.mode})
+                    if req_mode == "SAFE":
+                        state.cancel_all_pending("SET_MODE_SAFE")
+                    await state.audit_log({"event": "SET_MODE", "mode": state.mode})
                     await ws.send_str(json.dumps({
                         "v": 1,
                         "type": "MODE_CHANGED",
@@ -979,14 +1252,23 @@ def create_app(cfg: dict) -> web.Application:
                         elif role != "ACTIVE_MASTER" and mid and mid == state.master_id:
                             can_apply = True
                     if can_apply:
+                        prev_epoch = state.highest_epoch
                         state.highest_epoch = epoch
                         state.ha_role = role
                         if role == "ACTIVE_MASTER" and mid:
                             state.master_id = mid
+                        if epoch != prev_epoch:
+                            state.cancel_all_pending(f"EPOCH_{prev_epoch}_TO_{epoch}")
                         if role != "ACTIVE_MASTER" and state.mode == "ARMED":
                             state.mode = "SAFE"
                             state.arm_token = ""
-                    await ws.send_str(json.dumps({"v": 1, "type": "HA_ACK", "ha_role": state.ha_role, "mode": state.mode}))
+                    await ws.send_str(json.dumps({
+                        "v": 1,
+                        "type": "HA_ACK",
+                        "ha_role": state.ha_role,
+                        "highest_epoch": state.highest_epoch,
+                        "mode": state.mode,
+                    }))
                     continue
 
                 if ptype in ("SAFE_MACRO", "PANIC_ALL_SAFE"):
@@ -998,6 +1280,7 @@ def create_app(cfg: dict) -> web.Application:
                             "detail": "BLOCKED_ROLE_FORBIDDEN: Safe Macros / PANIC доступны только DIRECTOR и STAGE_MANAGER",
                         }))
                         continue
+                    cancelled = state.cancel_all_pending("SAFE_MACRO_PANIC")
                     state.mode = "SAFE"
                     state.arm_token = ""
                     safe_macros = cfg.get("safe_macros") or {}
@@ -1021,8 +1304,8 @@ def create_app(cfg: dict) -> web.Application:
                         return_exceptions=True,
                     )
                     clean_res = [r if isinstance(r, dict) else {"status": "ERROR", "detail": str(r)} for r in results]
-                    state.audit_log({"event": "SAFE_MACRO", "caller_role": caller_role, "scope": scope, "results": clean_res})
-                    panic_pkt = json.dumps({"v": 1, "type": "PANIC_EXECUTED", "mode": state.mode, "scope": scope, "results": clean_res})
+                    await state.audit_log({"event": "SAFE_MACRO", "caller_role": caller_role, "scope": scope, "cancelled_pending": cancelled, "results": clean_res})
+                    panic_pkt = json.dumps({"v": 1, "type": "PANIC_EXECUTED", "mode": state.mode, "scope": scope, "cancelled_pending": cancelled, "results": clean_res})
                     for peer in list(state.bridge_clients):
                         try:
                             await peer.send_str(panic_pkt)
@@ -1063,15 +1346,21 @@ def create_app(cfg: dict) -> web.Application:
 
                     dedup_key = f"{state.mode}:{exec_id}"
                     dedup_ttl = 60.0 if state.mode == "ARMED" else 5.0
-                    if not pkt.get("manual_refire") and state.exec_dedup.seen(dedup_key, ttl_sec=dedup_ttl):
+                    if not pkt.get("manual_refire") and await state.exec_dedup.check_and_record(dedup_key, dedup_ttl):
                         await ws.send_str(json.dumps({"v": 1, "type": "EXEC_RESULT", "exec_id": exec_id, "status": "DEDUP_IGNORED"}))
                         continue
 
                     is_dry = state.mode == "DRY_RUN"
+                    source = str(pkt.get("source") or "MANUAL_CONFIRM").upper()
                     results = []
                     for act in pkt.get("actions") or []:
-                        if _is_destructive_action(act) and not (pkt.get("manual_confirm") is True and pkt.get("source") != "AUTO_AI"):
-                            results.append({"target": act.get("target"), "status": "BLOCKED_CONFIRM_REQUIRED", "detail": "Destructive command requires manual confirm"})
+                        # Strict allowlist enforcement for AUTO_AI commands
+                        if source == "AUTO_AI" and not is_auto_ai_allowed(act):
+                            results.append({
+                                "target": act.get("target"),
+                                "status": "BLOCKED_NOT_IN_ALLOWLIST",
+                                "detail": f"AUTO_AI allowlist rejected cmd={act.get('cmd')}",
+                            })
                             continue
                         try:
                             delay_ms = int(act.get("delay_ms", 0))
@@ -1082,18 +1371,24 @@ def create_app(cfg: dict) -> web.Application:
                             exp_epoch = state.highest_epoch
 
                             async def _delayed(a=act, d=delay_ms, etok=exp_tok, eep=exp_epoch):
-                                await asyncio.sleep(min(3.0, d / 1000.0))
-                                if state.ha_role == "ACTIVE_MASTER" and state.highest_epoch == eep and state.mode in ("ARMED", "DRY_RUN"):
-                                    if state.mode == "ARMED" and state.arm_token != etok:
-                                        return
-                                    await dispatch_action(state, a, http_session, dry_run=(state.mode == "DRY_RUN"))
+                                try:
+                                    await asyncio.sleep(min(10.0, d / 1000.0))
+                                    if state.ha_role == "ACTIVE_MASTER" and state.highest_epoch == eep and state.mode in ("ARMED", "DRY_RUN"):
+                                        if state.mode == "ARMED" and state.arm_token != etok:
+                                            return
+                                        res = await dispatch_action(state, a, http_session, dry_run=(state.mode == "DRY_RUN"))
+                                        await state.audit_log({"event": "DELAYED_EXEC", "result": res})
+                                except asyncio.CancelledError:
+                                    return
 
-                            asyncio.create_task(_delayed())
+                            t = asyncio.create_task(_delayed())
+                            state.pending_delay_tasks.add(t)
+                            t.add_done_callback(state.pending_delay_tasks.discard)
                             results.append({"target": act.get("target"), "status": "SCHEDULED", "delay_ms": delay_ms})
                         else:
                             results.append(await dispatch_action(state, act, http_session, dry_run=is_dry))
 
-                    state.audit_log({"event": "EXEC_CUE", "exec_id": exec_id, "age_ms": age_ms, "results": results})
+                    await state.audit_log({"event": "EXEC_CUE", "exec_id": exec_id, "source": source, "age_ms": age_ms, "results": results})
                     await ws.send_str(json.dumps({
                         "v": 1,
                         "type": "EXEC_RESULT",
@@ -1112,9 +1407,6 @@ def create_app(cfg: dict) -> web.Application:
     app.router.add_get("/", handle_static)
     app.router.add_get("/{path:.*}", handle_static)
     return app
-
-
-TOKEN_FILE = BRIDGE_DIR / ".bridge_token"
 
 
 def load_config() -> dict:
@@ -1140,7 +1432,7 @@ if __name__ == "__main__":
     host = cfg.get("bind_host", "0.0.0.0")
     port = int(cfg.get("bind_port", 8765))
     lan_ip = get_lan_ip()
-    print(f"StageSync Pro v14.1 Local Bridge listening on http://{lan_ip}:{port}/")
+    print(f"StageSync Pro v15.0 Local Bridge listening on http://{lan_ip}:{port}/")
     print(f"  -> Local Control WS: ws://127.0.0.1:{port}/bridge")
     print(f"  -> Venue LAN Hub WS: ws://{lan_ip}:{port}/sync")
     print(f"  -> Bridge Auth Token (paste into Studio Bridge settings): {cfg['auth_token']}")

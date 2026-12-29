@@ -5451,7 +5451,8 @@
 
   function publishRoomEvent(type, payload = {}) {
     const msgId = payload.msg_id || safeUuid();
-    const pkt = { type, sender_cid: CLIENT_ID, msg_id: msgId, ...payload };
+    const execAt = type === 'line_go' ? Math.round(Date.now() + clockOffsetMs + 80) : undefined;
+    const pkt = { type, sender_cid: CLIENT_ID, msg_id: msgId, ...(execAt ? { execute_at: execAt } : {}), ...payload };
     const isMasterOnly = type === 'state_hb' || type === 'line_go' || type === 'show_hold' || type === 'master_promoted';
     if (mqttConnected && mqttTopicBase && (!isMasterOnly || haState !== 'DEMOTED_OBSERVER')) {
       mqttPublish(`${mqttTopicBase}/evt`, pkt, false);
@@ -5465,6 +5466,7 @@
               type: 'pub',
               room_hash: rHash,
               topic: `${rHash}/evt`,
+              epoch: state.masterEpoch || 1,
               payload: encPkt,
               retain: false,
               msg_id: msgId,
@@ -5498,6 +5500,92 @@
     }
   }
 
+  let lanClockSamples = [];
+  let clockOffsetMs = 0;
+  let lanRttMs = 0;
+  let lanClockPingTimer = null;
+
+  function recordClockSample(tSend, tServer, tRecv) {
+    const rtt = Math.max(0, tRecv - tSend);
+    const offset = tServer - (tSend + tRecv) / 2;
+    lanClockSamples.push({ rtt, offset, ts: tRecv });
+    if (lanClockSamples.length > 9) lanClockSamples.shift();
+    const sortedOff = lanClockSamples.map((s) => s.offset).sort((a, b) => a - b);
+    const mid = Math.floor(sortedOff.length / 2);
+    clockOffsetMs = sortedOff.length % 2 ? sortedOff[mid] : (sortedOff[mid - 1] + sortedOff[mid]) / 2;
+    const sortedRtt = lanClockSamples.map((s) => s.rtt).sort((a, b) => a - b);
+    lanRttMs = Math.round(sortedRtt[Math.floor(sortedRtt.length / 2)]);
+    const badge = el('rttCapsuleBadge');
+    if (badge) badge.textContent = `${lanRttMs}ms`;
+  }
+
+  function applyLanEnvelopeItem(data) {
+    if (!data || data.sender_cid === CLIENT_ID) return;
+    if (data.msg_id && isMsgDuplicate(data.msg_id)) return;
+    if (data.type === 'room_state' && data.payload) applyRemoteRoomState(data.payload, 'lan');
+    else if (data.type === 'line_go') {
+      const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
+      const incSeq = Number(data.state_seq || 0);
+      const ver = Number(data.state_version || 0);
+      if (incEpoch < (state.masterEpoch || 1)) return;
+      const ord = compareOrder(incEpoch, incSeq, state.masterEpoch || 1, state.stateSeq || 0);
+      if (ord > 0 || (ord === 0 && Number(data.line_id) !== state.currentLineId)) {
+        const applyGo = () => {
+          state.currentLineId = Number(data.line_id ?? state.currentLineId);
+          if (data.control_mode) state.controlMode = data.control_mode;
+          state.masterEpoch = incEpoch;
+          if (incSeq) state.stateSeq = incSeq;
+          state.stateVersion = Math.max(state.stateVersion, ver || (incEpoch * 1e13 + incSeq));
+          if (typeof data.block_elapsed_ms === 'number') state.blockStartedAt = Date.now() + clockOffsetMs - Number(data.block_elapsed_ms);
+          else if (data.block_started_at) state.blockStartedAt = Number(data.block_started_at);
+          persistLocalSnapshot();
+          renderAll();
+          checkAndTriggerCues(false);
+          if (typeof evaluateAutomationRules === 'function') evaluateAutomationRules('line_uid', state.currentLineId);
+        };
+        const execAt = Number(data.execute_at || 0);
+        const waitMs = execAt ? Math.max(0, Math.min(250, execAt - (Date.now() + clockOffsetMs))) : 0;
+        if (waitMs > 5) setTimeout(applyGo, waitMs);
+        else applyGo();
+      }
+    } else if (data.type === 'line_hot_edit' && data.line_id !== undefined) {
+      if (typeof applyHotEditDelta === 'function') applyHotEditDelta(data, false);
+    } else if (data.type === 'state_hb') {
+      if (Number(data.master_epoch || state.masterEpoch || 1) < (state.masterEpoch || 1)) return;
+      lastMasterHbPerfMs = performance.now();
+      missedMasterBeats = 0;
+    } else if (data.type === 'master_promoted') {
+      lastMasterHbPerfMs = performance.now();
+      missedMasterBeats = 0;
+      const incEp = Number(data.master_epoch || 0);
+      if (incEp > (state.masterEpoch || 1) && data.master_id !== DEVICE_ID) {
+        if (haState === 'ACTIVE_MASTER') demoteToObserver(incEp, data.master_name || 'Резерв');
+        else {
+          state.masterEpoch = incEp;
+          state.masterId = data.master_id || state.masterId;
+          state.masterName = data.master_name || state.masterName;
+          updateFailoverHealthUI();
+        }
+      }
+    } else if (data.type === 'stage_prompt' && data.text) {
+      activeStagePrompt = { text: String(data.text), ts: Number(data.ts || Date.now()) };
+      updateStageMonitor();
+      toast(`На сцену: ${data.text}`, 4000);
+    } else if (data.type === 'dept_page' && data.dept) {
+      handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
+    } else if (data.type === 'show_hold') {
+      applyShowHoldState(Boolean(data.hold), false);
+    } else if (data.type === 'cue_flag' && data.cueId) {
+      applyAtomicCueFlag(data.kind, data.cueId, Boolean(data.active), false);
+    } else if (data.type === 'cue_patch' && data.patch) {
+      applyAtomicCuePatch(data.patch, false);
+    } else if (data.type === 'message' && data.payload) {
+      receiveIncomingMessage(normalizeMsgRow(data.payload), true);
+    } else if (data.type === 'msg_ack' && data.msgId && data.ackBy) {
+      applyIncomingMsgAck(data.msgId, data.ackBy);
+    }
+  }
+
   function connectLanSync() {
     if (lanReconnectTimer) { clearTimeout(lanReconnectTimer); lanReconnectTimer = null; }
     if (lanWs) {
@@ -5520,12 +5608,20 @@
         const rTok = await getCurrentRoomToken();
         try {
           ws.send(JSON.stringify({ type: 'join', room_hash: rHash, cid: CLIENT_ID, room_token: rTok }));
+          ws.send(JSON.stringify({ type: 'clock_ping', t_send: Date.now() }));
+          if (lanClockPingTimer) clearInterval(lanClockPingTimer);
+          lanClockPingTimer = setInterval(() => {
+            if (lanWs === ws && ws.readyState === WebSocket.OPEN) {
+              try { ws.send(JSON.stringify({ type: 'clock_ping', t_send: Date.now() })); } catch {}
+            }
+          }, 4000);
           if (haState === 'ACTIVE_MASTER') {
             const encState = await encryptRoomEnvelope({ type: 'room_state', sender_cid: CLIENT_ID, payload: buildCompactRoomPayload({}, false) });
             ws.send(JSON.stringify({
               type: 'pub',
               room_hash: rHash,
               topic: `${rHash}/state`,
+              epoch: state.masterEpoch || 1,
               payload: encState,
               retain: true,
               msg_id: safeUuid(),
@@ -5536,71 +5632,36 @@
       ws.onmessage = async (ev) => {
         try {
           const raw = JSON.parse(ev.data || '{}');
-          if (raw && raw.type === 'error' && raw.detail === 'INVALID_ROOM_TOKEN') {
+          if (!raw) return;
+          if (raw.type === 'clock_pong') {
+            recordClockSample(Number(raw.t_send || Date.now()), Number(raw.t_server || Date.now()), Date.now());
+            return;
+          }
+          if (raw.type === 'fenced') {
+            const curEp = Number(raw.current_epoch || state.masterEpoch || 1);
+            if (curEp > (state.masterEpoch || 1)) demoteToObserver(curEp, 'Мастер LAN');
+            return;
+          }
+          if (raw.type === 'error' && raw.detail === 'INVALID_ROOM_TOKEN') {
             toast('Отклонено LAN-мостом: неверный room_token (проверьте QR-ссылку #key=).', 5000);
             return;
           }
-          let inner = (raw && raw.type === 'msg' && raw.payload && typeof raw.payload === 'object') ? raw.payload : raw;
+          if (raw.type === 'snapshot' && raw.retained) {
+            if (Number(raw.epoch || 1) >= (state.masterEpoch || 1)) {
+              state.masterEpoch = Number(raw.epoch || state.masterEpoch || 1);
+              for (const val of Object.values(raw.retained)) {
+                const decoded = (val && val.e2e === 1) ? await decryptRoomEnvelope(val) : val;
+                if (decoded) applyLanEnvelopeItem(decoded);
+              }
+            }
+            return;
+          }
+          let inner = ((raw.type === 'delta' || raw.type === 'msg') && raw.payload && typeof raw.payload === 'object') ? raw.payload : raw;
           if (inner && inner.e2e === 1) {
             inner = await decryptRoomEnvelope(inner);
             if (!inner) return;
           }
-          const data = inner;
-          if (!data || data.sender_cid === CLIENT_ID) return;
-          if (data.msg_id && isMsgDuplicate(data.msg_id)) return;
-          if (data.type === 'room_state' && data.payload) applyRemoteRoomState(data.payload, 'lan');
-          else if (data.type === 'line_go') {
-            const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
-            const incSeq = Number(data.state_seq || 0);
-            const ver = Number(data.state_version || 0);
-            if (incEpoch < (state.masterEpoch || 1)) return;
-            const ord = compareOrder(incEpoch, incSeq, state.masterEpoch || 1, state.stateSeq || 0);
-            if (ord > 0 || (ord === 0 && Number(data.line_id) !== state.currentLineId)) {
-              state.currentLineId = Number(data.line_id ?? state.currentLineId);
-              if (data.control_mode) state.controlMode = data.control_mode;
-              state.masterEpoch = incEpoch;
-              if (incSeq) state.stateSeq = incSeq;
-              state.stateVersion = Math.max(state.stateVersion, ver || (incEpoch * 1e13 + incSeq));
-              if (typeof data.block_elapsed_ms === 'number') state.blockStartedAt = Date.now() - Number(data.block_elapsed_ms);
-              else if (data.block_started_at) state.blockStartedAt = Number(data.block_started_at);
-              persistLocalSnapshot();
-              renderAll();
-              checkAndTriggerCues(false);
-            }
-          } else if (data.type === 'state_hb') {
-            if (Number(data.master_epoch || state.masterEpoch || 1) < (state.masterEpoch || 1)) return;
-            lastMasterHbPerfMs = performance.now();
-            missedMasterBeats = 0;
-          } else if (data.type === 'master_promoted') {
-            lastMasterHbPerfMs = performance.now();
-            missedMasterBeats = 0;
-            const incEp = Number(data.master_epoch || 0);
-            if (incEp > (state.masterEpoch || 1) && data.master_id !== DEVICE_ID) {
-              if (haState === 'ACTIVE_MASTER') demoteToObserver(incEp, data.master_name || 'Резерв');
-              else {
-                state.masterEpoch = incEp;
-                state.masterId = data.master_id || state.masterId;
-                state.masterName = data.master_name || state.masterName;
-                updateFailoverHealthUI();
-              }
-            }
-          } else if (data.type === 'stage_prompt' && data.text) {
-            activeStagePrompt = { text: String(data.text), ts: Number(data.ts || Date.now()) };
-            updateStageMonitor();
-            toast(` На сцену: ${data.text}`, 4000);
-          } else if (data.type === 'dept_page' && data.dept) {
-            handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
-          } else if (data.type === 'show_hold') {
-            applyShowHoldState(Boolean(data.hold), false);
-          } else if (data.type === 'cue_flag' && data.cueId) {
-            applyAtomicCueFlag(data.kind, data.cueId, Boolean(data.active), false);
-          } else if (data.type === 'cue_patch' && data.patch) {
-            applyAtomicCuePatch(data.patch, false);
-          } else if (data.type === 'message' && data.payload) {
-            receiveIncomingMessage(normalizeMsgRow(data.payload), true);
-          } else if (data.type === 'msg_ack' && data.msgId && data.ackBy) {
-            applyIncomingMsgAck(data.msgId, data.ackBy);
-          }
+          applyLanEnvelopeItem(inner);
         } catch {}
       };
       ws.onclose = () => {
@@ -6516,6 +6577,10 @@
     if (!canControlShow() || !jumpHistory.length) return;
     const prevId = jumpHistory.pop();
     const isCorr = Boolean(lastAiAdvanceMeta && Date.now() - lastAiAdvanceMeta.ts <= 10000);
+    // Cancel pending delay_ms tasks on the bridge when rolling back
+    if (studioBridgeWs && studioBridgeConnected) {
+      try { studioBridgeWs.send(JSON.stringify({ type: 'CANCEL_PENDING' })); } catch {}
+    }
     logShowEvent('UNDO', `Откат на Q${String(prevId).padStart(3, '0')}${isCorr ? ' (поправка ИИ)' : ''}`, {
       targetLineId: prevId,
       isAiCorrection: isCorr,
@@ -6855,9 +6920,13 @@
           addBridgeLog(`ERR: ${d.detail || 'Ошибка моста'}`);
           toast(`Bridge: ${d.detail || 'Ошибка'}`, 3000);
         } else if (d.type === 'EXEC_RESULT') {
-          const st = d.status || (d.results && d.results[0]?.status) || 'OK';
+          const r0 = d.results && d.results[0];
+          const rawSt = d.status || (r0 && r0.status) || 'OK';
+          const st = rawSt === 'SENT_NO_FEEDBACK' ? 'SENT (no feedback)' : rawSt;
           addBridgeLog(`EXEC ${d.exec_id || ''}: ${st}`);
           if (el('deptCueHwTestStatus')) el('deptCueHwTestStatus').textContent = `Статус: ${st}`;
+        } else if (d.type === 'PENDING_CANCELLED') {
+          addBridgeLog(`Отменено отложенных задач: ${d.count || 0}`);
         } else if (d.type === 'stt_interim' || d.type === 'stt_final') {
           if (isListening && cfg.recognitionEngine === 'LOCAL_BRIDGE' && d.text) {
             el('heardPill').textContent = ` «${d.text.slice(-58)}»`;
@@ -13361,7 +13430,233 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     updateMonolithNotchStatus();
   }, 1000);
 
+  // Immediate resync on visibilitychange (iOS/mobile wake from background)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (lanWs && lanWs.readyState === WebSocket.OPEN) {
+      const rHash = computeRoomTopicBase(state.code, state.roomPin || '');
+      try {
+        lanWs.send(JSON.stringify({ type: 'resync', room_hash: rHash }));
+        lanWs.send(JSON.stringify({ type: 'clock_ping', t_send: Date.now() }));
+      } catch {}
+    } else if (cfg.appMode === 'TEAM' && resolveLanSyncUrl()) {
+      connectLanSync();
+    }
+  });
+
+  // =========================================================================
+  // WHEN -> IF -> THEN Conditional Automation Engine (v15.0)
+  // =========================================================================
+  const LS_RULES_KEY_PREFIX = 'stagesync_rules_v15_';
+  const automationVars = {};
+  const ruleCooldownMap = new Map();
+  const manualOverrideLock = {}; // target -> unlock timestamp ms
+
+  function getRulesStorageKey() { return `${LS_RULES_KEY_PREFIX}${state.code || 'default'}`; }
+  function loadAutomationRules() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(getRulesStorageKey()) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch { return []; }
+  }
+  function saveAutomationRules(rules) {
+    safeLsSet(getRulesStorageKey(), JSON.stringify(rules));
+  }
+  let automationRules = loadAutomationRules();
+
+  function validateAutomationRules(rules) {
+    const errors = [];
+    const edges = new Map(); // varKey -> Set of set_var keys it triggers
+    const triggerTargetMap = new Map();
+
+    (rules || []).forEach((r, idx) => {
+      const rid = r.id || `rule_${idx}`;
+      const cmdLow = String((r.then && r.then.cmd) || '').toLowerCase();
+      if (cmdLow.startsWith('toggle_') || cmdLow.includes('toggle')) {
+        errors.push(`Правило ${rid}: команда toggle_* запрещена (используйте только абсолютные идемпотентные команды).`);
+      }
+      if (r.then && r.then.setVar && r.ifGuard && String(r.ifGuard).includes('=')) {
+        const varMatch = String(r.ifGuard).match(/\b([a-zA-Z_][a-zA-Z0-9_]*)\s*==/);
+        const setKey = String(r.then.setVar).split('=')[0].trim();
+        if (varMatch && setKey) {
+          const fromK = varMatch[1];
+          if (!edges.has(fromK)) edges.set(fromK, new Set());
+          edges.get(fromK).add(setKey);
+        }
+      }
+      const sig = `${(r.when && r.when.type) || ''}:${(r.when && r.when.value) || ''}|${(r.then && r.then.target) || ''}`;
+      if (triggerTargetMap.has(sig) && triggerTargetMap.get(sig) !== cmdLow) {
+        errors.push(`Конфликт правил на триггере ${sig}: противоречивые команды для одной цели.`);
+      } else {
+        triggerTargetMap.set(sig, cmdLow);
+      }
+    });
+
+    // DFS cycle detection over variable dependencies
+    const stateMap = new Map(); // 0=unvisited, 1=visiting, 2=done
+    const dfs = (u) => {
+      stateMap.set(u, 1);
+      for (const v of (edges.get(u) || [])) {
+        if (stateMap.get(v) === 1) {
+          errors.push(`Обнаружен цикл зависимостей переменных: ${u} -> ${v}`);
+          return true;
+        }
+        if (!stateMap.get(v) && dfs(v)) return true;
+      }
+      stateMap.set(u, 2);
+      return false;
+    };
+    for (const k of edges.keys()) {
+      if (!stateMap.get(k)) dfs(k);
+    }
+    return { ok: errors.length === 0, errors };
+  }
+
+  function evalRuleGuard(ifGuard) {
+    const raw = String(ifGuard || '').trim();
+    if (!raw) return true;
+    const clauses = raw.split(/&&|\band\b/i).map((s) => s.trim()).filter(Boolean);
+    for (const cl of clauses) {
+      if (/^!ai_hold$/i.test(cl)) {
+        if ((typeof showHold !== 'undefined' && showHold) || state.controlMode === 'PAUSED') return false;
+      } else if (/^armed$/i.test(cl)) {
+        if (hwSafetyMode !== 'ARMED') return false;
+      } else if (/^mode\s*==\s*(\w+)$/i.test(cl)) {
+        const exp = cl.match(/^mode\s*==\s*(\w+)$/i)[1].toUpperCase();
+        if (String(state.sessionMode || 'REHEARSAL').toUpperCase() !== exp) return false;
+      } else if (/^([a-zA-Z_]\w*)\s*==\s*(.+)$/.test(cl)) {
+        const m = cl.match(/^([a-zA-Z_]\w*)\s*==\s*(.+)$/);
+        if (String(automationVars[m[1]] ?? '') !== m[2].trim().replace(/^['"]|['"]$/g, '')) return false;
+      }
+    }
+    return true;
+  }
+
+  function markManualOverrideLock(target, ms = 15000) {
+    if (!target) return;
+    manualOverrideLock[String(target).toUpperCase()] = Date.now() + ms;
+  }
+
+  function evaluateAutomationRules(whenType, whenValue, dryRun = false) {
+    const trace = [];
+    const now = Date.now();
+    automationRules.forEach((r) => {
+      if (!r || !r.when || !r.then) return;
+      if (String(r.when.type) !== String(whenType)) return;
+      if (String(r.when.value || '') !== '' && String(r.when.value) !== String(whenValue)) return;
+      if (!evalRuleGuard(r.ifGuard)) {
+        trace.push(`${r.id}: GUARD_FALSE (${r.ifGuard})`);
+        return;
+      }
+      const targetKey = String(r.then.target || '').toUpperCase();
+      if (manualOverrideLock[targetKey] && manualOverrideLock[targetKey] > now) {
+        trace.push(`${r.id}: SKIPPED_MANUAL_OVERRIDE_LOCK (${targetKey})`);
+        return;
+      }
+      const cdMs = Number(r.then.cooldownMs || 2000);
+      const lastRun = ruleCooldownMap.get(r.id) || 0;
+      if (!dryRun && now - lastRun < cdMs) {
+        trace.push(`${r.id}: COOLDOWN`);
+        return;
+      }
+      const cmdLow = String(r.then.cmd || '').toLowerCase();
+      if (cmdLow.startsWith('toggle_') || cmdLow.includes('toggle')) {
+        trace.push(`${r.id}: BLOCKED_TOGGLE_FORBIDDEN`);
+        return;
+      }
+      const execId = `rule:${r.id}:${now}`;
+      if (r.then.setVar && r.then.setVar.includes('=')) {
+        const [k, v] = r.then.setVar.split('=');
+        if (!dryRun) automationVars[k.trim()] = v.trim();
+      }
+      if (!dryRun) {
+        ruleCooldownMap.set(r.id, now);
+        const act = parseHwCmdToAction(r.then.target, r.then.cmd);
+        if (act && studioBridgeWs && studioBridgeConnected && hwSafetyMode !== 'SAFE') {
+          act.delay_ms = Number(r.then.delayMs || 0);
+          studioBridgeWs.send(JSON.stringify({
+            v: 1,
+            type: 'EXEC_CUE',
+            exec_id: execId,
+            origin: 'engine',
+            safety_class: r.then.safetyClass || 'NORMAL',
+            arm_token: bridgeArmToken,
+            source: 'RULE_ENGINE',
+            issued_at_ms: now,
+            ttl_ms: 2500,
+            actions: [act],
+          }));
+        }
+        logShowEvent('RULE_FIRE', `${r.id}: ${r.then.target} ${r.then.cmd}`, { origin: 'engine', execId });
+      }
+      trace.push(`${r.id}: ${dryRun ? 'DRY_RUN_WOULD_FIRE' : 'FIRED'} -> ${r.then.target} ${r.then.cmd} (origin:engine)`);
+    });
+    return trace;
+  }
+
+  function renderAutomationRulesList() {
+    const box = el('rulesListWrap');
+    if (!box) return;
+    if (!automationRules.length) {
+      box.innerHTML = '<div style="opacity:0.65;">Правил пока нет. Пример: WHEN line_uid=15 | IF mode==SHOW && armed | THEN RESOLUME col 4</div>';
+      return;
+    }
+    const v = validateAutomationRules(automationRules);
+    const errHtml = v.ok ? '' : `<div style="color:var(--signal-danger);font-weight:700;">Валидатор: ${v.errors.map(escapeHtml).join(' | ')}</div>`;
+    box.innerHTML = errHtml + automationRules.map((r, i) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;border:1px solid var(--border-hairline);border-radius:7px;background:var(--bg-elevated);">
+        <span><b>${escapeHtml(r.id)}</b> · WHEN ${escapeHtml(r.when.type)}=${escapeHtml(r.when.value || '*')} ${r.ifGuard ? `· IF ${escapeHtml(r.ifGuard)}` : ''} → THEN ${escapeHtml(r.then.target)} <code>${escapeHtml(r.then.cmd)}</code></span>
+        <button type="button" data-del-rule="${i}" style="font-size:10.5px;padding:2px 6px;">Удалить</button>
+      </div>`).join('');
+    box.querySelectorAll('button[data-del-rule]').forEach((b) => {
+      b.onclick = () => {
+        automationRules.splice(Number(b.dataset.delRule), 1);
+        saveAutomationRules(automationRules);
+        renderAutomationRulesList();
+      };
+    });
+  }
+  if (el('ruleAddBtn')) {
+    el('ruleAddBtn').onclick = () => {
+      const cmd = (el('ruleThenCmd')?.value || '').trim();
+      if (!cmd) { toast('Укажите команду THEN.'); return; }
+      if (/toggle/i.test(cmd)) { toast('Запрещено: команды toggle_* не допускаются в правилах (только абсолютные).', 4200); return; }
+      const newRule = {
+        id: `R${automationRules.length + 1}`,
+        when: { type: el('ruleWhenType')?.value || 'line_uid', value: (el('ruleWhenVal')?.value || '').trim() },
+        ifGuard: (el('ruleIfGuard')?.value || '').trim(),
+        then: {
+          target: el('ruleThenTarget')?.value || 'RESOLUME',
+          cmd,
+          setVar: (el('ruleSetVar')?.value || '').trim(),
+          delayMs: 0,
+          cooldownMs: 2000,
+          safetyClass: 'NORMAL',
+        },
+      };
+      const candidate = [...automationRules, newRule];
+      const v = validateAutomationRules(candidate);
+      if (!v.ok) {
+        toast('Отклонено валидатором: ' + v.errors[0], 4500);
+        return;
+      }
+      automationRules = candidate;
+      saveAutomationRules(automationRules);
+      if (el('ruleThenCmd')) el('ruleThenCmd').value = '';
+      renderAutomationRulesList();
+      toast(`Добавлено правило ${newRule.id}`);
+    };
+  }
+  if (el('ruleDryRunBtn')) {
+    el('ruleDryRunBtn').onclick = () => {
+      const v = validateAutomationRules(automationRules);
+      const t = evaluateAutomationRules('line_uid', state.currentLineId, true);
+      toast(`DRY-RUN (${v.ok ? 'валидно' : 'ошибки'}): ${t.length ? t.join(' ; ') : 'нет совпадений на текущей Q'}`, 4500);
+    };
+  }
+
   const boot = () => {
+    renderAutomationRulesList();
     applyThemeMode(currentThemePref);
     applySessionModeUI();
     // On smartphone OLED (<=767px), default filter to user's assigned department ("Мой цех")
