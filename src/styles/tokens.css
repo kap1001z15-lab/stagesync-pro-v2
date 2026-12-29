@@ -1,0 +1,103 @@
+
+    :root, [data-theme="dark"] {
+      color-scheme: dark;
+      /* v15.0 Pro Edition Design System Tokens (Apple Pro x Linear x QLab, 80/20 rule) */
+      --bg-canvas: #111318;
+      --bg-surface: #1A1D24;
+      --bg-elevated: #222631;
+      --border-hairline: #262B36;
+      --text-primary: #EAEAE6;
+      --text-secondary: #9CA3AF;
+      --signal-go: #10B981;
+      --signal-standby: #F97316;
+      --signal-danger: #EF4444;
+
+      /* Back-compat aliases */
+      --bg: var(--bg-canvas);
+      --surface-0: var(--bg-canvas);
+      --surface-1: var(--bg-surface);
+      --surface-2: var(--bg-elevated);
+      --surface-3: #2B303D;
+      --border: var(--border-hairline);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: var(--text-primary);
+      --text-dim: var(--text-secondary);
+      --text-muted: #7B8494;
+      --accent: var(--signal-go);
+      --blue: #3b82f6;
+      --cyan: #38bdf8;
+      --green: var(--signal-go);
+      --amber: var(--signal-standby);
+      --red: var(--signal-danger);
+      --cue-now-bg: rgba(16, 185, 129, 0.12);
+      --cue-now-border: rgba(16, 185, 129, 0.45);
+      --cue-next-bg: rgba(249, 115, 22, 0.10);
+      --cue-next-border: rgba(249, 115, 22, 0.42);
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --dept-sound: #38bdf8;
+      --dept-light: #F97316;
+      --dept-video: #a78bfa;
+      --dept-backstage: #10B981;
+      --dept-director: #f472b6;
+      --r-sm: 8px;
+      --r-md: 11px;
+      --r-lg: 14px;
+      --r-xl: 15px;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --script-font-size: 16px;
+      --col-left-w: 252px;
+      --col-right-w: 332px;
+      --script-max-w: 980px;
+      --card-pad-y: 10px;
+      --card-pad-x: 13px;
+      --card-gap: 4px;
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #F2F3F5;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #F8F9FB;
+      --border-hairline: rgba(15, 23, 42, 0.10);
+      --text-primary: #111827;
+      --text-secondary: #4B5563;
+      --signal-go: #059669;
+      --signal-standby: #EA580C;
+      --signal-danger: #DC2626;
+      --surface-3: #ECEFF3;
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-muted: #6B7280;
+      --cue-now-bg: rgba(5, 150, 105, 0.10);
+      --cue-now-border: rgba(5, 150, 105, 0.42);
+      --cue-next-bg: rgba(234, 88, 12, 0.08);
+      --cue-next-border: rgba(234, 88, 12, 0.36);
+      --danger-bg: rgba(220, 38, 38, 0.08);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="light"] * { scrollbar-color: rgba(15, 23, 42, 0.18) transparent; }
+    [data-theme="light"] *::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); }
+    [data-theme="light"] .modal-backdrop { background: rgba(15, 23, 42, 0.36); }
+    [data-theme="light"] .callout { background: rgba(59, 130, 246, 0.08); color: #1E3A8A; border-color: rgba(59, 130, 246, 0.25); }
+    [data-theme="light"] .dock button, [data-theme="light"] .topbar button, [data-theme="light"] select, [data-theme="light"] input { color: var(--text-primary); }
+
+    /* Monolith Dial animated status notch */
+    .ss-logo-monolith { display: block; color: var(--text-primary); flex-shrink: 0; }
+    .ss-logo-notch { transition: fill 0.22s ease; fill: var(--signal-go); }
+    .ss-logo-monolith[data-status="standby"] .ss-logo-notch { fill: var(--signal-standby); }
+    .ss-logo-monolith[data-status="danger"] .ss-logo-notch { fill: var(--signal-danger); }
+    .ss-logo-monolith[data-status="go"] .ss-logo-notch { fill: var(--signal-go); }
+
+    .ic { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.75; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; vertical-align: middle; }
+    .tabular { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* 3-way theme & session mode segmented controls */
+    .seg-v15 {
+      display: inline-flex; align-items: center; padding: 2px;
+      background: var(--bg-elevated); border: 1px solid var(--border-hairline);
+      border-radius: 9px; gap: 2px; flex-shrink: 0;
+    }

@@ -1,0 +1,166 @@
+    /* =====================================================================
+       v15.1 AUDIT FIXES — FINAL CASCADE ORDER (Light Theme, Anti-Slop,
+       Master Bar, No Loophole Effect, Tablet Rail, Smartphone OLED)
+       ===================================================================== */
+
+    /* Remove neon box-shadow glows (80/20 Apple Pro discipline) */
+    .dot.online, .listen-hw-btn.listening .listen-led, .standby-chip .led-dot { box-shadow: none !important; }
+
+    /* Remove vertical duplication: standbyMatrixBar & inlineBlockTimer replaced by anchorTimerStrip + compactDeptDotsBar */
+    #standbyMatrixBar, #inlineBlockTimer, .banner.block-timer { display: none !important; }
+    .cue-hud { padding: 5px 10px 4px; gap: 6px; }
+    .cue-card { padding: 6px 10px; min-height: 40px; }
+    #scriptPanel { position: relative; }
+
+    /* Quick Inspector overlays script bottom padding on shorter viewports so teleprompter never collapses */
+    @media (max-height: 860px) {
+      .quick-inspector.qi-expanded {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 26;
+        box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.42);
+      }
+    }
+
+    /* Master Bar responsive discipline — zero horizontal clipping at 1920, 1280, and 1024 */
+    #quickStartBtn { display: none !important; }
+    #showEtaPill, #tempoDeltaPill { display: none !important; }
+    @media (min-width: 1680px) {
+      #showEtaPill, #tempoDeltaPill { display: inline-flex !important; }
+    }
+    @media (max-width: 1520px) {
+      #themeSwitcher { display: none !important; }
+      #themeCycleBtn { display: inline-flex !important; }
+      .stage-phase-chip { max-width: 145px; }
+    }
+    #themeCycleBtn { display: none; padding: 4px 8px; font-size: 11.5px; }
+    @media (max-width: 1260px) {
+      .brand-name-pro { display: none; }
+      #profileChipBtn { display: none !important; }
+      #hardOutPill { display: none !important; }
+      .stage-phase-chip { max-width: 112px; }
+    }
+    @media (max-width: 1120px) {
+      #sessionModeSwitcher { display: none !important; }
+      .transport-center { display: none !important; }
+    }
+
+    /* Monolith Dial uses semantic tokens in both Dark & Light themes */
+    .ss-logo-monolith rect[fill="#10B981"] { fill: var(--signal-go); }
+    .ss-logo-monolith rect[fill="#F97316"] { fill: var(--signal-standby); }
+    .ss-logo-monolith rect[fill="#EF4444"] { fill: var(--signal-danger); }
+
+    /* Complete WCAG AA/AAA Light Theme overrides (0 unreadable white-on-white or dark-on-dark) */
+    [data-theme="light"] .line-text { color: #374151; font-weight: 400; }
+    [data-theme="light"] .line-card.active .line-text { color: #0F172A; font-weight: 500; }
+    [data-theme="light"] .line-text .w.word-spoken { color: #6B7280; }
+    [data-theme="light"] .line-text .w.word-cursor { color: #065F46; background: rgba(5, 150, 105, 0.16); }
+    [data-theme="light"] mark.heard-hit { color: #065F46; background: rgba(5, 150, 105, 0.18); }
+    [data-theme="light"] .line-card:hover { background: rgba(15, 23, 42, 0.035); }
+    [data-theme="light"] .line-card.active { background: rgba(5, 150, 105, 0.09); border-color: rgba(5, 150, 105, 0.42); }
+    [data-theme="light"] .now-live-pill { color: #065F46; background: rgba(5, 150, 105, 0.14); border-color: rgba(5, 150, 105, 0.35); }
+    [data-theme="light"] .line-card.active .cue-chip { color: #065F46; background: rgba(5, 150, 105, 0.12); border-color: rgba(5, 150, 105, 0.35); }
+    [data-theme="light"] .dept-tab.active,
+    [data-theme="light"] button.active-pill,
+    [data-theme="light"] .studio-tab.active,
+    [data-theme="light"] .hub-tab-btn.active { color: #065F46 !important; background: rgba(5, 150, 105, 0.13) !important; border-color: rgba(5, 150, 105, 0.45) !important; }
+    [data-theme="light"] button.success,
+    [data-theme="light"] .dept-add-cue-btn,
+    [data-theme="light"] .listen-hw-btn.listening,
+    [data-theme="light"] .ack-chip,
+    [data-theme="light"] .hard-out-pill.ok,
+    [data-theme="light"] .mode-AI_AUTO { color: #065F46 !important; background: rgba(5, 150, 105, 0.12) !important; border-color: rgba(5, 150, 105, 0.38) !important; }
+    [data-theme="light"] button.warn,
+    [data-theme="light"] .hw-safety-pill.mode-DRY_RUN,
+    [data-theme="light"] .hard-out-pill.warn,
+    [data-theme="light"] .mode-MANUAL_LOCK,
+    [data-theme="light"] .banner.suggest,
+    [data-theme="light"] #pttMismatchWarn { color: #9A3412 !important; background: rgba(234, 88, 12, 0.12) !important; border-color: rgba(234, 88, 12, 0.38) !important; }
+    [data-theme="light"] button.danger,
+    [data-theme="light"] button.danger-solid,
+    [data-theme="light"] .hw-safety-pill.mode-ARMED,
+    [data-theme="light"] .hard-out-pill.late,
+    [data-theme="light"] .mode-PAUSED,
+    [data-theme="light"] .show-hold-banner,
+    [data-theme="light"] .banner.warn-net { color: #991B1B !important; background: rgba(220, 38, 38, 0.10) !important; border-color: rgba(220, 38, 38, 0.42) !important; }
+    [data-theme="light"] .banner.cue-go { color: #065F46 !important; background: rgba(5, 150, 105, 0.12) !important; }
+    [data-theme="light"] .banner.cue-standby,
+    [data-theme="light"] .msg-card.system,
+    [data-theme="light"] .scene-note-badge,
+    [data-theme="light"] .match-radar-badge.hit,
+    [data-theme="light"] .match-radar-badge.stage-found { color: #1E40AF !important; background: rgba(59, 130, 246, 0.10) !important; border-color: rgba(59, 130, 246, 0.32) !important; }
+    [data-theme="light"] .cue-compact-bar { background: #FFFFFF !important; border-bottom: 1px solid rgba(15, 23, 42, 0.12); }
+    [data-theme="light"] .cue-hud { background: rgba(255, 255, 255, 0.97) !important; }
+    [data-theme="light"] .incoming-msg-alert { background: #FFFFFF !important; color: #111827 !important; border-color: rgba(15, 23, 42, 0.16); }
+    [data-theme="light"] .incoming-msg-alert.urgent { background: #FEF2F2 !important; border-color: #DC2626 !important; }
+    [data-theme="light"] button.primary:hover { background: #E5E7EB; color: #111827; }
+    [data-theme="light"] #nextLineBtn, [data-theme="light"] #tabRailGoBtn { color: #FFFFFF !important; }
+    [data-theme="light"] #nextLineBtn:hover, [data-theme="light"] #tabRailGoBtn:hover { filter: brightness(1.06); }
+    [data-theme="light"] .rehearsal-bar { background: #F8F9FB; }
+    [data-theme="light"] .rehearsal-row input { background: #FFFFFF; color: #111827; }
+    [data-theme="light"] .type-badge.type-ACT,
+    [data-theme="light"] .type-badge.type-SKIP,
+    [data-theme="light"] .cue-tech-note { color: #1E293B; background: rgba(15, 23, 42, 0.08); border-color: rgba(15, 23, 42, 0.14); }
+    #nextLineBtn:hover { filter: brightness(1.07); }
+
+    /* Tablet layout (768px-1199px): clean card thumb rail with Undo + Mode + HOLD/PTT/GO, zero overflow */
+    @media (min-width: 768px) and (max-width: 1199px) {
+      .tablet-thumb-rail {
+        display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+        width: 96px; flex-shrink: 0; padding: 10px 8px; margin-left: 8px;
+        background: var(--bg-surface); border: 1px solid var(--border-hairline);
+        border-radius: var(--r-lg);
+      }
+      .tablet-thumb-rail button {
+        width: 100%; min-height: 52px; border-radius: 11px; font-size: 11.5px; font-weight: 800;
+        flex-direction: column; gap: 3px;
+      }
+      #tabRailHoldBtn { background: transparent; color: var(--signal-danger); border: 1.5px solid var(--signal-danger); min-height: 56px; }
+      #tabRailModeBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 44px; font-size: 11px; }
+      #tabRailUndoBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 48px; }
+      #tabRailPttBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 76px; }
+      #tabRailPttBtn.recording { border-color: var(--signal-danger); color: var(--signal-danger); background: var(--danger-bg); }
+      #tabRailGoBtn { background: var(--signal-go); color: #062118; border: 1px solid var(--signal-go); min-height: 108px; font-size: 15.5px; }
+      #sidePanel #pttBtn { display: none !important; }
+      body.mobile-view-side #sidePanel { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+      .dock { display: none !important; }
+    }
+
+    /* Smartphone OLED (<= 767px) — PLACED LAST so it wins cascade over <=980px! */
+    @media (max-width: 767px) {
+      /* Apply strict #000000 OLED ONLY in dark theme so Light theme still works cleanly on phones */
+      [data-theme="dark"] {
+        --bg-canvas: #000000;
+        --bg-surface: #0A0B0E;
+        --bg-elevated: #121418;
+        --border-hairline: rgba(255, 255, 255, 0.10);
+        --text-primary: #F6F6F3;
+      }
+      .quick-inspector { display: none !important; }
+      .seg-v15 { display: none !important; }
+      #themeCycleBtn { display: none !important; }
+      #topPanicBtn { display: none !important; }
+      .anchor-timer-strip { padding: 7px 12px; gap: 10px; }
+      .anchor-timer-val { font-size: 28px; }
+      #compactDeptDotsBar { display: none !important; }
+      body:not(.solo-mode) .dock { padding: 6px 10px !important; }
+      body.solo-mode .dock { padding: 6px 10px calc(8px + var(--safe-bottom)) !important; }
+      .dock .override-group { display: grid !important; grid-template-columns: 80px 1fr 94px; gap: 8px; }
+      body.solo-mode .dock .override-group { grid-template-columns: 84px 1fr !important; }
+      #prevLineBtn, #modeToggleBtn, #holdShowBtn, #stopAiBtn { display: none !important; }
+      #undoJumpBtn { display: inline-flex !important; justify-content: center; min-height: 52px !important; font-size: 13px; font-weight: 700; }
+      #nextLineBtn { min-height: 52px !important; font-size: 16px !important; width: 100%; }
+      #mobDockPttBtn { display: inline-flex !important; justify-content: center; min-height: 52px !important; font-size: 13px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-hairline); color: var(--text-primary); border-radius: 11px; }
+      #mobDockPttBtn.recording { border-color: var(--signal-danger); color: var(--signal-danger); background: var(--danger-bg); }
+      .cue-hud .cue-card.next { display: none; }
+      /* Float PTT preview above dock so it is visible even when Script tab is active on phone */
+      #pttPreviewBar.ptt-floating {
+        position: fixed !important; left: 10px; right: 10px;
+        bottom: calc(122px + var(--safe-bottom)); z-index: 95;
+        box-shadow: var(--shadow);
+      }
+    }
+
+    /* Guarantee >=44px touch targets on coarse pointers without !important conflicts */
+    @media (pointer: coarse) {
+      .seg-v15 button, .qi-tab, .qi-toggle-btn, .btn-panic-outline { min-height: 44px !important; }
+    }
+  

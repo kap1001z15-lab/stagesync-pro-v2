@@ -1,4 +1,5 @@
 {
-  "version": "15.0",
-  "notes": "StageSync Pro v15.0 Pro Edition — Monolith Dial, E2E Security, Safe Macros, 4-Device UI, Authoritative LAN Sync, WHEN/IF/THEN & Pre-Flight Check"
+  "version": "16.0",
+  "semver": "16.0.0",
+  "notes": "StageSync Pro v16.0 Commercial Edition — Modular TypeScript/Vite, Tauri v2 Desktop Installer, Hybrid Offline WASAPI/ASIO STT (sherpa-onnx + faster-whisper), BU4377S3L Telemetry Isolation & Stall Watchdog"
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stagesync-pro-v15.0';
+const CACHE_NAME = 'stagesync-pro-v16.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,6 @@ const SHELL_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  // Atomic shell pre-cache: every critical asset must succeed together.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );
@@ -62,8 +61,9 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isCdnAsset = url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  const isViteAsset = url.pathname.includes('/assets/');
   const isNav = event.request.mode === 'navigate';
-  const isStaticAsset = !isNav && (isCdnAsset || /\.(js|png|jpg|svg|css|woff2)$/i.test(url.pathname));
+  const isStaticAsset = !isNav && (isCdnAsset || isViteAsset || /\.(js|mjs|css|png|jpg|svg|woff2)$/i.test(url.pathname));
 
   if (isStaticAsset) {
     event.respondWith(
@@ -83,7 +83,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Normalize all navigation requests (?room=...&pin=...) to canonical ./index.html cache key
   if (isNav) {
     event.respondWith(
       fetchWithTimeout(event.request, 3500)

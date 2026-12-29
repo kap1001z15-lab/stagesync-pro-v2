@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111318" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: ws: http://127.0.0.1:* http://localhost:* http://192.168.*:* http://10.*:* ipc: http://ipc.localhost;" />
+  <title>StageSync Pro v16.0 Commercial Edition</title>
+  <link rel="manifest" href="./assets/manifest-CcB-XMZs.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon-iHGnMQQi.svg" />
+  <link rel="icon" type="image/png" href="./assets/icon-192-DX1noIKu.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192-DX1noIKu.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script defer src="./qrcode.min.js"></script>
+  <script defer src="./paho-mqtt.min.js"></script>
+  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  
+
+  <script type="module" crossorigin src="./assets/index-BjLKjoRX.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Dw6z421j.css">
+</head>
+<body>
+<svg hidden aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+  <symbol id="ic-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></symbol>
+  <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="ic-menu" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="ic-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="ic-chevron-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="ic-chevron-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
+  <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="ic-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+  <symbol id="ic-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></symbol>
+  <symbol id="ic-bell-off" viewBox="0 0 24 24"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></symbol>
+  <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
+  <symbol id="ic-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="ic-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="ic-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="ic-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  <symbol id="ic-signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></symbol>
+  <symbol id="ic-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+  <symbol id="ic-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="ic-print" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="ic-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></symbol>
+  <symbol id="ic-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+</svg>
+<div class="app-shell">
+  <div id="appUpdateBanner" class="app-update-banner">
+    <span id="appUpdateText" style="min-width:0;flex:1;">Доступно обновление StageSync Pro</span>
+    <span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;">
+      <button type="button" class="primary" id="appUpdateNowBtn">Обновить сейчас</button>
+      <button type="button" id="appUpdateRollbackBtn" title="Сбросить кэш Service Worker при сбое">Сброс кэша</button>
+      <button type="button" id="appUpdateLaterBtn">Позже</button>
+    </span>
+  </div>
+  <!-- ПОЛОСА 1 — MASTER BAR (StageSync Pro v15.0 + Monolith Dial) -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="logo" aria-hidden="true" style="background:transparent;border:none;width:32px;height:32px;">
+        <svg width="32" height="32" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" class="ss-logo-monolith" id="ssLogoMonolith" data-status="go">
+          <path class="ss-logo-ring" d="M 18.33 62.44 A 31.20 31.20 0 0 1 34.58 9.27" fill="none" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/>
+          <path class="ss-logo-ring" d="M 45.42 9.27 A 31.20 31.20 0 0 1 61.67 62.44" fill="none" stroke="currentColor" stroke-width="4.0" stroke-linecap="round"/>
+          <rect class="ss-logo-notch" x="38.2" y="5.0" width="3.6" height="7.6" rx="1.8" fill="currentColor"/>
+          <rect x="22.2" y="33.0" width="4.6" height="14.0" rx="2.3" fill="#10B981"/>
+          <rect x="30.0" y="25.5" width="4.6" height="29.0" rx="2.3" fill="#10B981"/>
+          <rect class="ss-logo-center-bar" x="37.8" y="19.5" width="4.6" height="41.0" rx="2.3" fill="currentColor"/>
+          <rect x="45.6" y="25.5" width="4.6" height="29.0" rx="2.3" fill="#F97316"/>
+          <rect x="53.4" y="33.0" width="4.6" height="14.0" rx="2.3" fill="#EF4444"/>
+          <rect x="26.5" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#10B981"/>
+          <rect x="36.3" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#F97316"/>
+          <rect x="46.1" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#EF4444"/>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <span class="brand-name-text" style="font-weight:700;letter-spacing:-0.02em;">StageSync<span class="brand-name-pro"> Pro</span></span>
+        <div class="seg-v15" id="sessionModeSwitcher" title="Режим сессии">
+          <button type="button" data-smode="TEST">ПОДГ</button>
+          <button type="button" data-smode="REHEARSAL" class="active">РЕП</button>
+          <button type="button" data-smode="SHOW">ЭФИР</button>
+          <button type="button" data-smode="LOG">ЛОГ</button>
+        </div>
+        <button type="button" class="net-capsule room-pill" id="roomPillBtn" title="Команда, QR-код, RTT и права доступа">
+          <span class="dot local net-dot" id="connDot"></span>
+          <span id="connLabel">Solo</span>
+          <span id="rttCapsuleBadge" style="opacity:0.75;"></span>
+        </button>
+        <button type="button" class="stage-phase-chip" id="stagePhaseCard" title="Открыть/закрыть список этапов">
+          <span id="stagePhaseTitle">01/15</span>
+        </button>
+        <span class="room-pill" id="batteryBadge" style="display:none;"></span>
+      </div>
+    </div>
+
+    <div class="transport-center">
+      <div class="telemetry-cluster">
+        <span class="show-clocks tabular" id="showClocksBtn" title="Таймер шоу (клик — старт/пауза, 2× — сброс)">
+          <span id="showClock">00:00:00</span>
+          <span class="elapsed" id="showElapsed">+00:00</span>
+        </span>
+        <span class="progress-pill tabular" id="showProgressPill" title="Прогресс по сценарию">Q001/203</span>
+        <span class="progress-pill tabular" id="showEtaPill" title="Ориентировочное время финала">Финал ~ —</span>
+        <span class="progress-pill tabular" id="tempoDeltaPill" title="Темп шоу относительно репетиции">Темп 1.00×</span>
+        <span class="progress-pill hard-out-pill tabular" id="hardOutPill" title="Жёсткий дедлайн финала (Hard-Out)">Hard-Out —</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="seg-v15" id="themeSwitcher" title="Тема интерфейса">
+        <button type="button" data-theme-choice="light">Светлая</button>
+        <button type="button" data-theme-choice="dark" class="active">Тёмная</button>
+        <button type="button" data-theme-choice="auto">Авто</button>
+      </div>
+      <button type="button" id="themeCycleBtn" title="Переключить тему (Светлая / Тёмная / Авто)"><svg class="ic"><use href="#ic-sun"/></svg> <span id="themeCycleLabel">Тёмная</span></button>
+      <button type="button" class="desktop-secondary" id="quickStartBtn" title="Быстрый старт"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
+      <button type="button" class="hw-safety-pill" id="hwSafetyPill" title="Предохранитель автоматики оборудования (SAFE / DRY-RUN / ARMED)"><svg class="ic"><use href="#ic-shield"/></svg> <span id="hwSafetyLabel">SAFE</span></button>
+      <button id="listenBtn" class="listen-hw-btn">
+        <span class="listen-led"></span>
+        <span><svg class="ic"><use href="#ic-mic"/></svg> <span class="listen-label">Слушать</span></span>
+        <span class="listen-mini-vu"><i id="listenMiniVuFill"></i></span>
+      </button>
+      <button type="button" class="profile-chip team-only desktop-secondary" id="profileChipBtn" title="Быстрая смена имени, роли и PIN"><svg class="ic"><use href="#ic-user"/></svg> <span class="prof-lbl">Оператор</span></button>
+      <button id="pocketLockBtn" title="Замок от случайных нажатий в кармане"><svg class="ic"><use href="#ic-lock"/></svg></button>
+      <button id="toolsDrawerBtn" title="Панель инструментов и настроек"><svg class="ic"><use href="#ic-menu"/></svg></button>
+      <button type="button" class="btn-panic-outline" id="topPanicBtn" title="PANIC — Safe Macros (Свет / Звук / Видео)">PANIC</button>
+    </div>
+  </header>
+
+  <div class="failover-banner" id="failoverBanner">
+    <span id="failoverText">Главный пульт не отвечает (15с) — резерв готов</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="warn" id="failoverTakeoverBtn" style="font-weight:700;">Перехватить эфир и микрофон</button>
+      <button type="button" id="failoverDismissBtn">Свернуть</button>
+    </span>
+  </div>
+
+  <div class="hw-safety-popover" id="hwSafetyPopover">
+    <div class="drawer-section-lbl" style="padding:0;">ПРЕДОХРАНИТЕЛЬ ОБОРУДОВАНИЯ</div>
+    <button type="button" id="hwModeSafeBtn"><svg class="ic"><use href="#ic-shield"/></svg> SAFE — Блокировка (по умолчанию)</button>
+    <button type="button" id="hwModeDryBtn"><svg class="ic"><use href="#ic-cpu"/></svg> DRY-RUN — Тест без отправки в железо</button>
+    <button type="button" class="hw-arm-hold-btn" id="hwArmHoldBtn">
+      <span class="hw-hold-fill"></span>
+      <span style="position:relative;z-index:1;"><svg class="ic"><use href="#ic-zap"/></svg> Удерживайте 1.2с → ARMED (Боевой)</span>
+    </button>
+    <button type="button" class="danger-solid" id="hwPanicBtn" style="font-weight:800;"><svg class="ic"><use href="#ic-stop"/></svg> PANIC / ALL-SAFE</button>
+  </div>
+
+  <!-- ВЫДВИЖНАЯ ПАНЕЛЬ ИНСТРУМЕНТОВ [<svg class="ic"><use href="#ic-menu"/></svg>] — v14.1 -->
+  <div class="tools-drawer" id="toolsDrawer">
+    <div class="mobile-tools-status">
+      <span class="progress-pill" id="mobileProgressPill">Q001 / 203</span>
+      <span class="progress-pill" id="mobileEtaInline">Финал ~ —</span>
+      <span class="progress-pill" id="mobileTempoInline">Темп 1.00×</span>
+      <span class="progress-pill hard-out-pill" id="mobileHardOutInline">Hard-Out —</span>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
+    </div>
+    <div class="drawer-section-lbl">Эфир и старт</div>
+    <button class="tools-row-btn" id="drawerPreflightBtn"><svg class="ic"><use href="#ic-shield"/></svg> Pre-Flight Check и ShowPack</button>
+    <button class="tools-row-btn" id="quickStartToolsBtn"><svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт шоу (60 сек)</button>
+    <button class="tools-row-btn" id="drawerPromptBookBtn"><svg class="ic"><use href="#ic-print"/></svg> Prompt Book / Cue Sheet (PDF/CSV)</button>
+    <button class="tools-row-btn team-only" id="shareToolsBtn"><svg class="ic"><use href="#ic-qr"/></svg> Команда и QR-код</button>
+    <div class="tools-font-row" style="margin-top:2px;">
+      <span>Тема</span>
+      <div class="seg-v15" id="drawerThemeSwitcher" style="display:inline-flex !important;">
+        <button type="button" data-theme-choice="light">Светлая</button>
+        <button type="button" data-theme-choice="dark" class="active">Тёмная</button>
+        <button type="button" data-theme-choice="auto">Авто</button>
+      </div>
+    </div>
+    <div class="tools-grid-2">
+      <button type="button" id="pocketLockToolsBtn"><svg class="ic"><use href="#ic-lock"/></svg> Замок</button>
+      <button type="button" class="danger" id="stopAiToolsBtn"><svg class="ic"><use href="#ic-stop"/></svg> Стоп ИИ</button>
+    </div>
+    <div class="drawer-section-lbl">Сценарий и экраны</div>
+    <button class="tools-row-btn" id="scriptBtn"><svg class="ic"><use href="#ic-doc"/></svg> Сценарий (загрузить / править)</button>
+    <button class="tools-row-btn" id="prodHubToolsBtn"><svg class="ic"><use href="#ic-layers"/></svg> Production Hub (Пач-лист, Глоссарий, Печать)</button>
+    <div class="tools-grid-2">
+      <button type="button" id="tallyBtn" title="Полноэкранный светофор для цеха/закулисья (OLED)"><svg class="ic"><use href="#ic-signal"/></svg> Светофор</button>
+      <button type="button" id="stageMonitorBtn" title="Суфлёр / Монитор сцены (крупный текст + подсказки)"><svg class="ic"><use href="#ic-monitor"/></svg> Монитор</button>
+    </div>
+    <div class="tools-font-row">
+      <span>Размер текста</span>
+      <div class="font-scale-group" title="Размер шрифта сценария">
+        <button type="button" id="fontDecBtn">A−</button>
+        <span id="fontScaleVal">15.5px</span>
+        <button type="button" id="fontIncBtn">A+</button>
+      </div>
+    </div>
+    <div class="drawer-section-lbl">Оборудование и вид</div>
+    <div class="tools-grid-2">
+      <button id="silentToggleBtn" title="Тихий режим без звуковых сигналов"><svg class="ic"><use href="#ic-bell-off"/></svg> Тихий</button>
+      <button id="unlockAudioBtn" title="Удерживать экран включённым во время шоу"><svg class="ic"><use href="#ic-sun"/></svg> Экран</button>
+    </div>
+    <div class="tools-grid-2">
+      <button id="audioRackBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Пульт</button>
+      <button id="layoutToolsBtn"><svg class="ic"><use href="#ic-grid"/></svg> Колонки</button>
+    </div>
+    <div class="tools-grid-2">
+      <button id="eventsBtn"><svg class="ic"><use href="#ic-folder"/></svg> События</button>
+      <button id="exportReportBtn"><svg class="ic"><use href="#ic-chart"/></svg> Аналитика</button>
+    </div>
+    <div class="drawer-section-lbl">Репетиция и тайминг</div>
+    <div class="rehearsal-bar" id="rehearsalBar">
+      <div class="rehearsal-row">
+        <button type="button" id="rehearsalToggleBtn" style="flex:1;"><svg class="ic"><use href="#ic-clock"/></svg> Репетиция: ВЫКЛ</button>
+        <button type="button" id="newShowRunBtn" title="Сбросить таймеры и метки для нового прогона"><svg class="ic"><use href="#ic-refresh"/></svg> Прогон</button>
+      </div>
+      <div class="rehearsal-row">
+        <span style="font-size:11px;color:var(--text-dim);">Hard-Out:</span>
+        <input type="time" id="hardOutInput" title="Жёсткий дедлайн окончания концерта" />
+        <button type="button" id="hardOutClearBtn"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+      <div class="rehearsal-row director-only">
+        <input type="text" id="stagePromptInput" placeholder="Подсказка на сцену (напр. ТЯНИТЕ 30с)" style="flex:1;min-width:120px;" />
+        <button type="button" id="sendStagePromptBtn">На экран</button>
+      </div>
+    </div>
+    <button class="tools-row-btn" id="installPwaBtn"><svg class="ic"><use href="#ic-download"/></svg> Установить приложение</button>
+
+    <details class="tools-more">
+      <summary>Дополнительно</summary>
+      <div class="tools-more-body">
+        <div class="seg-switch" title="1 устройство (Solo) или Команда">
+          <button class="seg-btn" id="btnModeSolo">Solo</button>
+          <button class="seg-btn active" id="btnModeTeam">Team</button>
+        </div>
+        <button id="profileToolsBtn" class="team-only"><svg class="ic"><use href="#ic-user"/></svg> Ник и роль</button>
+        <button id="undoToolsBtn" title="Откатить последний перескок (Ctrl+Z)" disabled>↩ Откат</button>
+        <button id="soundcheckToolsBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек</button>
+        <button id="calibrateNoiseBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Шум (3с)</button>
+        <button id="checkAiNowBtn"><svg class="ic"><use href="#ic-zap"/></svg> Сверить ИИ</button>
+        <button id="settingsBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Облако</button>
+        <button id="forwardOnlyBtn" class="active-pill">ИИ: вперёд</button>
+        <button id="followScrollBtn" class="active-pill">Автоскролл</button>
+        <button id="addLineQuickBtn">+ Строка</button>
+        <button id="resetCuesBtn">Сброс меток</button>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;width:100%;margin-top:4px;opacity:0.75;">
+          <span class="mode-badge mode-AI_AUTO" id="modeBadge">● AI_AUTO</span>
+          <span class="mode-badge badge-soft" id="versionBadge">v1</span>
+          <span class="mode-badge badge-soft team-only" id="listenerLeaseBadge">Слушатель: —</span>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ПОЛОСА 2 — ЗАКРЕПЛЁННЫЙ CUE-HUD (54px КОМПАКТ-БАР НА МОБИЛЬНЫХ + ПОЛНЫЙ HUD НА ДЕСКТОПЕ) -->
+  <div class="live-cue-strip" id="liveCueStrip">
+    <div class="cue-compact-bar" id="cueCompactBar">
+      <button type="button" class="cue-compact-pill mode-now" id="cueModeFlipBtn" title="Переключить: Сейчас / Готовность">● СЕЙЧАС</button>
+      <div class="cue-compact-text" id="cueCompactText">Нет активных команд</div>
+      <button type="button" class="cue-compact-btn success" id="cueCompactAckBtn" style="display:none;" title="Подтвердить выполнение"><svg class="ic"><use href="#ic-check"/></svg></button>
+      <button type="button" class="cue-compact-btn" id="cueExpandBtn" title="Развернуть полный HUD"><svg class="ic"><use href="#ic-chevron-down"/></svg></button>
+      <div class="cue-compact-eta-track"><div class="cue-compact-eta-fill" id="cueCompactEtaFill"></div></div>
+    </div>
+    <div class="cue-hud" id="cueHud">
+      <div class="cue-card now empty" id="cueHudNow">
+        <div class="cue-card-body">
+          <div class="cue-kicker" id="cueHudNowKicker">● СЕЙЧАС</div>
+          <div class="cue-card-list" id="cueHudNowList"></div>
+        </div>
+      </div>
+      <div class="cue-card next empty" id="cueHudNext">
+        <div class="cue-card-body">
+          <div class="cue-kicker" id="cueHudNextKicker">ПРИГОТОВИТЬСЯ</div>
+          <div class="cue-card-list" id="cueHudNextList"></div>
+          <div class="cue-eta-track" id="cueNextEtaTrack" style="display:none;"><div class="cue-eta-fill" id="cueNextEtaFill"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="inline-block-timer" id="inlineBlockTimer">
+      <span id="inlineBlockTimerText" style="font-family:var(--mono);font-weight:700;white-space:nowrap;">0:00</span>
+      <div class="block-progress-track"><div class="block-progress-fill" id="inlineBlockProgressFill"></div></div>
+      <button type="button" class="primary" id="inlineNextBlockBtn" style="min-height:22px;padding:1px 8px;font-size:11px;">След. →</button>
+    </div>
+    <div class="standby-matrix-bar" id="standbyMatrixBar"></div>
+    <div class="show-hold-banner" id="showHoldBanner"><svg class="ic"><use href="#ic-pause"/></svg> ШОУ НА ПАУЗЕ (HOLD) — автопереходы заморожены</div>
+    <div class="banners" id="bannersArea"></div>
+    <div class="mic-live-subbar" id="micLiveSubbar">
+      <div class="mic-sub-left">
+        <span class="heard-pill" id="heardPill"><svg class="ic"><use href="#ic-mic"/></svg> Слушаю сцену…</span>
+        <span class="next-line-eta-pill" id="nextLineEtaPill" title="Точный расчёт до следующей реплики / метки">След. ~—</span>
+        <span class="match-radar-badge" id="matchRadarBadge"></span>
+        <button class="warn radar-jump-btn" id="radarJumpBtn">Перейти</button>
+      </div>
+      <div class="mic-sub-right">
+        <button type="button" class="mic-source-chip" id="micSourceChip" title="Источник звука и каналы пульта"><svg class="ic"><use href="#ic-mic"/></svg> Зал</button>
+        <span class="mode-badge badge-talking team-only" id="talkingNowBadge" style="display:none;"> В эфире</span>
+        <span class="mode-badge badge-clip" id="clipBadge" style="display:none;">CLIP!</span>
+        <span id="vadStatus" style="color:var(--text-dim);">VAD: —</span>
+        <span class="vu-db-val" id="vuDbVal">-60 dB</span>
+        <div class="vu-bar">
+          <div class="vu-fill" id="vuFill"></div>
+          <div class="vu-thresh" id="vuThresh" style="left:45%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row-resizer" id="resizerTop" role="separator" aria-orientation="horizontal" title="Потяните вверх/вниз для высоты верхней панели (2× клик — сброс)"></div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- STAGES RAIL (RUNDOWN) -->
+    <aside class="panel" id="stagesRail">
+      <div class="stages-rail-header">
+        <span>RUNDOWN</span>
+        <span style="display:flex;gap:4px;align-items:center;">
+          <button type="button" class="mini-btn" id="rundownAddCueBtn" title="Добавить строку/кью">+ CUE</button>
+          <button type="button" class="mini-btn stages-toggle-btn" id="stagesRailCloseBtn"><svg class="ic"><use href="#ic-x"/></svg></button>
+        </span>
+      </div>
+      <div class="stages-rail-scroll" id="stagesRailList"></div>
+      <div class="bridge-strip" id="bridgeStatusStrip" title="Статус подключений Studio Bridge">
+        <span class="bridge-chip" id="bChipRes"><i></i>RES</span>
+        <span class="bridge-chip" id="bChipMa3"><i></i>MA3</span>
+        <span class="bridge-chip" id="bChipSc"><i></i>SC</span>
+        <span class="bridge-chip" id="bChipObs"><i></i>OBS</span>
+      </div>
+    </aside>
+    <div class="col-resizer" id="resizerLeft" role="separator" aria-orientation="vertical" title="Потяните для изменения ширины (2× клик — сброс)"></div>
+
+    <!-- SCRIPT PANEL -->
+    <section class="panel" id="scriptPanel">
+      <div class="panel-header">
+        <div class="dept-tabs" id="deptFilterTabs">
+          <button type="button" class="dept-tab active" data-dept="ALL">Все цеха</button>
+          <button type="button" class="dept-tab" data-dept="SOUND">Звук</button>
+          <button type="button" class="dept-tab" data-dept="LIGHT">Свет</button>
+          <button type="button" class="dept-tab" data-dept="VIDEO">Видео / LED</button>
+          <button type="button" class="dept-tab" data-dept="BACKSTAGE">Закулисье</button>
+          <button type="button" class="dept-tab" data-dept="DIRECTOR">Режиссёр</button>
+        </div>
+        <div class="script-header-tools">
+          <button id="stagesRailToggleBtn" class="stages-toggle-btn" title="Список этапов"><svg class="ic"><use href="#ic-menu"/></svg> Этапы</button>
+          <button id="scriptSearchToggleBtn" title="Поиск по сценарию"><svg class="ic"><use href="#ic-search"/></svg></button>
+        </div>
+      </div>
+
+      <div class="script-search-bar" id="scriptSearchBar">
+        <input type="search" id="scriptSearchInput" placeholder="Поиск по тексту, спикеру или меткам..." />
+        <button id="scriptSearchClearBtn" title="Очистить поиск"><svg class="ic"><use href="#ic-x"/></svg></button>
+      </div>
+
+      <div class="anchor-timer-strip" id="anchorTimerStrip">
+        <div class="anchor-timer-val tabular" id="anchorCountdownTimer">-00:00</div>
+        <div class="anchor-timer-meta">
+          <div class="anchor-timer-label" id="anchorTimerLabel">Ожидание старта блока</div>
+          <div class="anchor-flat-track"><div class="anchor-flat-fill" id="anchorProgressBar"></div></div>
+        </div>
+        <div class="dept-dots-bar" id="compactDeptDotsBar" title="Готовность цехов">
+          <span class="dept-dot-item" id="dDotSND"><i></i>SND</span>
+          <span class="dept-dot-item" id="dDotLGT"><i></i>LGT</span>
+          <span class="dept-dot-item" id="dDotVID"><i></i>VID</span>
+          <span class="dept-dot-item" id="dDotSTG"><i></i>STG</span>
+        </div>
+      </div>
+      <div class="script-scroll" id="scriptContainer"></div>
+      <button type="button" class="jump-back-active-btn" id="jumpBackActiveBtn">↓ К активной строке</button>
+      <div class="quick-inspector" id="quickInspector">
+        <div class="qi-tabs">
+          <button type="button" class="qi-tab active" data-qi-tab="triggers">ТРИГГЕРЫ</button>
+          <button type="button" class="qi-tab" data-qi-tab="hw">ЖЕЛЕЗО</button>
+          <button type="button" class="qi-tab" data-qi-tab="audio">ЗВУК</button>
+          <button type="button" class="qi-tab" data-qi-tab="screens">ЭКРАНЫ</button>
+          <button type="button" class="qi-tab" data-qi-tab="rules">ПРАВИЛА</button>
+          <button type="button" class="qi-toggle-btn" id="qiToggleBtn">Развернуть</button>
+        </div>
+        <div class="qi-body" id="qiBody">
+          <div class="qi-pane active" data-qi-pane="triggers">
+            <input type="text" id="qiTriggerInput" placeholder="Триггер выхода (exitPhrase) текущей строки..." style="flex:1;min-width:160px;font-size:12px;" />
+            <input type="number" id="qiDurationInput" min="0" max="3600" placeholder="Длит. (с)" title="Длительность / задержка в секундах" style="width:82px;font-size:12px;font-family:var(--mono);" />
+            <select id="qiFollowMode" style="font-size:12px;">
+              <option value="MANUAL">Ручной GO</option>
+              <option value="AUTO_FOLLOW">Auto-Follow</option>
+              <option value="AUTO_CONTINUE">Auto-Continue</option>
+              <option value="VAMP">Vamp / Loop</option>
+            </select>
+            <button type="button" class="primary" id="qiTriggerSaveBtn" style="font-size:12px;">Сохранить</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="hw">
+            <select id="qiHwTarget" style="font-size:12px;">
+              <option value="NONE">Без железа</option>
+              <option value="RESOLUME">Resolume</option>
+              <option value="LIGHT">Свет (MA3/OSC)</option>
+              <option value="MIXER">Пульт звука</option>
+              <option value="OBS">OBS v5</option>
+              <option value="VMIX">vMix</option>
+              <option value="COMPANION">Companion</option>
+              <option value="TRACK">Трек</option>
+            </select>
+            <input type="text" id="qiHwCmd" placeholder="Команда (/composition/columns/4/connect)" style="flex:1;min-width:180px;font-family:var(--mono);font-size:12px;" />
+            <button type="button" class="primary" id="qiHwSaveBtn" style="font-size:12px;">Применить к Q</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="audio">
+            <button type="button" id="qiOpenRackBtn" style="font-size:12px;">Открыть аудио-рэк</button>
+            <button type="button" id="qiOpenPreflightBtn" style="font-size:12px;">Pre-Flight Check</button>
+            <button type="button" id="qiFlightRecBtn" style="font-size:12px;">Flight Recorder (.zip)</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="screens">
+            <button type="button" id="qiOpenTallyBtn" style="font-size:12px;">Tally OLED</button>
+            <button type="button" id="qiOpenStageBtn" style="font-size:12px;">TV Confidence Monitor</button>
+            <button type="button" id="qiOpenPromptBookBtn" style="font-size:12px;">Prompt Book (PDF/CSV)</button>
+          </div>
+          <div class="qi-pane" data-qi-pane="rules" id="qiRulesPane" style="flex-direction:column;align-items:stretch;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="ruleWhenType" style="font-size:11.5px;">
+                <option value="line_uid">WHEN: line_uid</option>
+                <option value="VOICE_ANCHOR">WHEN: VOICE_ANCHOR</option>
+                <option value="timer">WHEN: timer</option>
+                <option value="incoming_osc_midi">WHEN: OSC/MIDI</option>
+                <option value="ACK">WHEN: ACK</option>
+              </select>
+              <input type="text" id="ruleWhenVal" placeholder="Значение (напр. 15)" style="width:120px;font-size:11.5px;" />
+              <input type="text" id="ruleIfGuard" placeholder="IF (напр. mode==SHOW && armed)" style="flex:1;min-width:140px;font-size:11.5px;font-family:var(--mono);" />
+              <select id="ruleThenTarget" style="font-size:11.5px;">
+                <option value="RESOLUME">THEN: Resolume</option>
+                <option value="LIGHT">THEN: Свет</option>
+                <option value="MIXER">THEN: Пульт</option>
+                <option value="OBS">THEN: OBS</option>
+                <option value="VMIX">THEN: vMix</option>
+                <option value="TRACK">THEN: Трек</option>
+              </select>
+              <input type="text" id="ruleThenCmd" placeholder="Абсолютная команда (без toggle_*)" style="flex:1;min-width:140px;font-size:11.5px;font-family:var(--mono);" />
+              <input type="text" id="ruleSetVar" placeholder="set_var (k=v)" style="width:100px;font-size:11.5px;font-family:var(--mono);" />
+              <button type="button" class="primary" id="ruleAddBtn" style="font-size:11.5px;">+ Правило</button>
+              <button type="button" id="ruleDryRunBtn" style="font-size:11.5px;">DRY-RUN</button>
+            </div>
+            <div id="rulesListWrap" style="font-size:11.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="col-resizer team-only" id="resizerRight" role="separator" aria-orientation="vertical" title="Потяните для изменения ширины (2× клик — сброс)"></div>
+
+    <!-- SIDE PANEL (Hidden in Solo Mode) -->
+    <section class="panel team-only" id="sidePanel">
+      <div class="panel-header">
+        <div class="side-tabs">
+          <button id="tabWalkieBtn" class="active-pill" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-radio"/></svg> Рация <span class="tab-badge" id="tabWalkieBadge">0</span></button>
+          <button id="tabCuesBtn" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-zap"/></svg> Метки</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <select id="myRoleSelect" title="Роль устройства (автоматически фильтрует сценарий под цех)" style="font-size:11.5px;padding:4px 8px;min-width:0;max-width:100%;">
+            <option value="DIRECTOR">Режиссёр (полные права)</option>
+            <option value="ASSISTANT">Помреж (управление)</option>
+            <option value="SOUND">Звук (свой цех)</option>
+            <option value="LIGHT">Свет (свой цех)</option>
+            <option value="VIDEO">Видео / LED (свой цех)</option>
+            <option value="BACKSTAGE">Закулисье (свой цех)</option>
+            <option value="ALL">Наблюдатель</option>
+          </select>
+          <button id="overridePermBtn" style="font-size:11px;padding:4px 7px;" title="Разрешить / запретить управление строками с этого устройства" aria-label="Разрешить или запретить управление строками с этого устройства"><svg class="ic"><use href="#ic-shield"/></svg></button>
+        </div>
+      </div>
+      <div class="feed-scroll" id="sideFeed"></div>
+      <div class="intercom-composer" id="intercomComposer">
+        <div id="pttPreviewBar" style="display:none;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-strong);margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;font-weight:700;">
+            <span id="pttPreviewMeta">Предпросмотр отправки</span>
+            <span id="pttPreviewCountdown" style="font-family:var(--mono);color:var(--amber);">1.5s</span>
+          </div>
+          <div id="pttPreviewText" style="font-size:12.5px;color:var(--text);line-height:1.35;"></div>
+          <div id="pttMismatchWarn" style="display:none;font-size:11.5px;color:#fcd34d;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:5px 7px;align-items:center;justify-content:space-between;gap:6px;">
+            <span id="pttMismatchText">Возможная ошибка цеха</span>
+            <button type="button" id="pttMismatchFixBtn" style="font-size:11px;padding:3px 7px;">Сменить</button>
+          </div>
+          <div style="height:3px;width:100%;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;"><div id="pttPreviewFill" style="height:100%;width:100%;background:var(--accent);transition:width 0.1s linear;"></div></div>
+          <div style="display:flex;gap:6px;justify-content:flex-end;">
+            <button type="button" id="pttPreviewCancelBtn" class="danger" style="font-size:11.5px;padding:4px 10px;">Отменить</button>
+            <button type="button" id="pttPreviewSendNowBtn" class="primary" style="font-size:11.5px;padding:4px 10px;">Отправить</button>
+          </div>
+        </div>
+        <div class="quick-chips-row" id="quickChipsRow">
+          <button type="button" class="quick-chip-btn" data-quick-msg="Готов OK">Готов <svg class="ic"><use href="#ic-check"/></svg></button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Пауза 10 сек">Пауза 10с</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Выход на сцену!">Выход!</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Тише зал / микрофон">Тише</button>
+          <button type="button" class="quick-chip-btn" data-quick-msg="Внимание на сцену!">Внимание!</button>
+        </div>
+        <div class="intercom-row-meta">
+          <select id="pttTargetSelect" style="flex:1;padding:4px 8px;font-size:12px;">
+            <option value="ALL">Кому: Всем</option>
+            <option value="SOUND">Кому: Звук</option>
+            <option value="LIGHT">Кому: Свет</option>
+            <option value="VIDEO">Кому: Видео / LED</option>
+            <option value="BACKSTAGE">Кому: Закулисье</option>
+            <option value="DIRECTOR">Кому: Режиссёр</option>
+          </select>
+          <button id="urgentToggleBtn" style="padding:4px 10px;font-size:12px;" title="Пометить команду как СРОЧНУЮ"><svg class="ic"><use href="#ic-zap"/></svg> Срочно</button>
+        </div>
+      <div class="intercom-row-input">
+          <input type="text" class="quick-msg-input" id="quickMsgInput" placeholder="Команда текстом…" />
+          <button id="sendTextBtn" class="primary intercom-send-btn">Отпр.</button>
+        </div>
+        <button id="pttBtn" class="ptt-btn ptt-btn-full" type="button" title="Удерживайте, пока говорите, и отпустите для отправки текста (Shift+R)">
+          <span class="ptt-dot" aria-hidden="true"></span>
+          <span class="ptt-label" id="pttLabel">Удерживайте, чтобы продиктовать</span>
+        </button>
+      </div>
+    </section>
+    <!-- TABLET THUMB CONTROL RAIL (768-1199px) -->
+    <aside class="tablet-thumb-rail" id="tabletThumbRail" aria-label="Управление большим пальцем">
+      <button type="button" id="tabRailHoldBtn" title="Экстренная пауза (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
+      <button type="button" id="tabRailModeBtn" title="Переключить AUTO AI / Ручной">AUTO AI</button>
+      <button type="button" id="tabRailUndoBtn" title="Откат назад (Undo)"><svg class="ic"><use href="#ic-undo"/></svg> Назад</button>
+      <button type="button" id="tabRailPttBtn" class="team-only" title="Рация PTT"><svg class="ic"><use href="#ic-mic"/></svg> PTT</button>
+      <button type="button" id="tabRailGoBtn" title="Следующая строка (GO)"><svg class="ic"><use href="#ic-play"/></svg> GO</button>
+    </aside>
+  </main>
+
+  <div class="rail-backdrop" id="railBackdrop"></div>
+
+  <!-- SILENT INCOMING INTERCOM ALERT -->
+  <div class="incoming-msg-alert" id="incomingMsgAlert" role="status" aria-live="polite">
+    <div class="incoming-msg-body">
+      <div class="incoming-msg-head" id="incomingMsgHead">Режиссёр → Всем</div>
+      <div class="incoming-msg-text" id="incomingMsgText">Текст команды</div>
+    </div>
+    <button type="button" class="primary" id="incomingMsgAckBtn">Понял <svg class="ic"><use href="#ic-check"/></svg></button>
+  </div>
+
+  <!-- BOTTOM DOCK (DIRECTOR TRANSPORT — sole solid green GO, isolated HOLD) -->
+  <footer class="dock">
+    <div class="override-group">
+      <button id="prevLineBtn" title="Назад на 1 строку (↑)">←</button>
+      <button id="undoJumpBtn" title="Откатить последний перескок (Ctrl+Z)" disabled><svg class="ic"><use href="#ic-undo"/></svg> Назад</button>
+      <button id="modeToggleBtn" class="success" title="Переключить AI_AUTO / MANUAL_LOCK">AUTO AI</button>
+      <button id="nextLineBtn" class="btn-go-primary" title="Дальше на 1 строку (↓ или Space)"><svg class="ic"><use href="#ic-play"/></svg> GO</button>
+      <button type="button" id="mobDockPttBtn" class="team-only" title="Рация PTT (удерживайте)">РАЦИЯ</button>
+      <button id="holdShowBtn" title="Экстренная пауза шоу (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
+      <button id="stopAiBtn" title="Жёсткий стоп ИИ (Esc)"><svg class="ic"><use href="#ic-stop"/></svg> СТОП</button>
+    </div>
+
+    <div class="team-only desktop-secondary" style="display:flex;align-items:center;gap:6px;margin-left:auto;padding-left:8px;border-left:1px solid var(--border);">
+      <button id="shareTeamBtn" class="team-only desktop-secondary" title="Команда в сети, QR и права доступа"><svg class="ic"><use href="#ic-qr"/></svg> Команда / QR</button>
+    </div>
+  </footer>
+
+  <!-- MOBILE BOTTOM TABS (MOST BOTTOM -> safe-area-inset-bottom) -->
+  <nav class="mobile-tab-bar team-only" id="mobileTabBar">
+    <button id="mobTabScript" class="active-pill">Сценарий</button>
+    <button id="mobTabCues">Метки</button>
+    <button id="mobTabWalkie">Рация <span class="tab-badge" id="walkieUnreadBadge">0</span></button>
+    <button id="mobTabCrew">Команда <span class="tab-badge muted visible" id="crewCountBadge">1</span></button>
+  </nav>
+</div>
+
+<!-- LIVE POCKET LOCK OVERLAY -->
+<div class="pocket-overlay" id="pocketOverlay">
+  <div style="font-size:24px;"><svg class="ic"><use href="#ic-lock"/></svg></div>
+  <div class="pocket-clock" id="pocketClock">00:00:00</div>
+  <div style="font-size:13px;font-weight:700;color:var(--text-dim);letter-spacing:0.04em;text-transform:uppercase;">Замок от случайных нажатий</div>
+  <div id="pocketNowText" style="font-size:15px;color:var(--text);max-width:380px;font-weight:600;line-height:1.45;">Сценарий синхронизируется…</div>
+  <div class="pocket-cues-area" id="pocketCuesArea"></div>
+  <button class="pocket-unlock-btn" id="pocketUnlockBtn">
+    <span class="pocket-hold-fill" id="pocketHoldFill"></span>
+    <span class="pocket-unlock-label" id="pocketUnlockLabel">Удерживайте 1 сек для разблокировки</span>
+  </button>
+</div>
+
+<!-- BACKSTAGE TALLY OLED OVERLAY -->
+<div class="tally-overlay state-calm" id="tallyOverlay">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <select id="tallyDeptSelect" style="font-size:13px;font-weight:800;padding:6px 10px;">
+      <option value="ALL">ВСЕ ЦЕХА</option>
+      <option value="SOUND">ЗВУК</option>
+      <option value="LIGHT">СВЕТ</option>
+      <option value="VIDEO">ВИДЕО / LED</option>
+      <option value="BACKSTAGE">ЗАКУЛИСЬЕ</option>
+      <option value="DIRECTOR">РЕЖИССЁР</option>
+    </select>
+    <span id="tallyClock" style="font-family:var(--mono);font-size:18px;font-weight:700;color:#94a3b8;">00:00:00</span>
+    <span style="display:flex;gap:6px;">
+      <button type="button" class="overlay-close-btn" id="tallyDimBtn" title="Понизить яркость OLED">Яркость</button>
+      <button type="button" class="overlay-close-btn" id="tallyCloseBtn">Закрыть</button>
+    </span>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+    <div class="tally-status-word" id="tallyStatusWord">ОЖИДАНИЕ</div>
+    <div id="tallyStatusSub" style="font-size:15px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#94a3b8;">СПОКОЙНЫЙ РЕЖИМ</div>
+    <div id="tallyCueTitle" style="font-size:clamp(20px,3.5vw,38px);font-weight:800;text-align:center;max-width:900px;color:#f8fafc;">Нет активной метки для выбранного цеха</div>
+    <div id="tallyCueMeta" style="font-size:16px;color:#94a3b8;text-align:center;"></div>
+  </div>
+  <button type="button" class="tally-ack-btn" id="tallyAckBtn"><svg class="ic"><use href="#ic-check"/></svg> <span id="tallyAckLabel">ПОДТВЕРДИТЬ ВЫПОЛНЕНИЕ</span></button>
+  <div style="text-align:center;font-size:12px;color:#94a3b8;">Нажмите «Закрыть» или Esc для выхода из режима светофора</div>
+</div>
+
+<!-- STAGE CONFIDENCE MONITOR OVERLAY -->
+<div class="stage-monitor-overlay" id="stageMonitorOverlay">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span id="stageMonitorPos" style="font-family:var(--mono);font-size:18px;font-weight:700;color:#38bdf8;">Q001</span>
+    <span id="stageMonitorTimer" class="tabular calm">+00:00</span>
+    <span style="display:flex;gap:8px;align-items:center;">
+      <span id="stageMonitorWallClock" class="tabular" style="font-size:16px;font-weight:700;color:#9CA3AF;margin-right:6px;">00:00:00</span>
+      <button type="button" class="overlay-close-btn" id="stageFontDecBtn">A−</button>
+      <button type="button" class="overlay-close-btn" id="stageFontIncBtn">A+</button>
+      <button type="button" class="overlay-close-btn" id="stageMirrorBtn">Зеркало</button>
+      <button type="button" class="overlay-close-btn" id="stageMonitorCloseBtn">Закрыть</button>
+    </span>
+  </div>
+  <div class="stage-prompt-banner" id="stagePromptBanner"></div>
+  <div class="stage-monitor-main">
+    <div id="stageMonitorSpeaker" style="font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);">—</div>
+    <div class="stage-monitor-current" id="stageMonitorCurrent">Ожидание сценария…</div>
+    <div class="stage-monitor-next" id="stageMonitorNext">Далее: —</div>
+    <div class="stage-dept-bars" id="stageDeptBars">
+      <div class="stage-dept-bar" id="sBarSND"><span>SND · ЗВУК</span><span class="sbar-state">—</span></div>
+      <div class="stage-dept-bar" id="sBarLGT"><span>LGT · СВЕТ</span><span class="sbar-state">—</span></div>
+      <div class="stage-dept-bar" id="sBarVID"><span>VID · ВИДЕО</span><span class="sbar-state">—</span></div>
+      <div class="stage-dept-bar" id="sBarSTG"><span>STG · СЦЕНА</span><span class="sbar-state">—</span></div>
+    </div>
+  </div>
+  <div style="text-align:center;font-size:12px;color:#9CA3AF;">Stage Confidence Monitor · StageSync Pro v15.0</div>
+</div>
+
+<!-- UNIFIED NON-BLOCKING DIALOG MODAL (replaces window.prompt / window.confirm) -->
+<div class="modal-backdrop" id="appDialogModal" style="z-index:1200;">
+  <div class="modal modal-sm">
+    <h3 id="appDialogTitle">Подтверждение</h3>
+    <div id="appDialogMessage" style="font-size:13.5px;line-height:1.45;color:var(--text-dim);white-space:pre-line;margin-bottom:12px;"></div>
+    <div class="field" id="appDialogInputWrap" style="display:none;margin-bottom:12px;">
+      <input type="text" id="appDialogInput" autocomplete="off" />
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="appDialogCancelBtn">Отмена</button>
+      <button type="button" class="primary" id="appDialogOkBtn">Подтвердить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PRE-FLIGHT CHECK (v15.0) -->
+<div class="modal-backdrop" id="preflightModal">
+  <div class="modal">
+    <h3>Pre-Flight Check — Предшоу-проверка перед ARMED</h3>
+    <div id="preflightChecklist" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+    <div class="callout" style="font-size:12px;margin-bottom:10px;">
+      <b>Сеть и Windows Firewall (порт 8765):</b> убедитесь, что Studio Bridge запущен в выделенной LAN-сети (профиль <i>Частная</i>) и в брандмауэре Windows разрешён входящий TCP-порт <code>8765</code>. Для надёжности отключите Wi-Fi энергосбережение на мастер-ПК.
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div class="field" style="margin:0;">
+        <label>Таймкод (SMPTE / MTC / Art-Net)</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="text" id="tcInputField" placeholder="01:00:00:00" class="tabular" style="font-size:12px;" />
+          <select id="tcFpsSelect" style="width:74px;font-size:12px;">
+            <option value="25">25fps</option>
+            <option value="30">30fps</option>
+            <option value="24">24fps</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin:0;">
+        <label>Зона площадки / Антракт</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="showZoneSelect" style="font-size:12px;flex:1;">
+            <option value="MAIN_STAGE">MAIN_STAGE (Зал)</option>
+            <option value="FOYER">FOYER (Фойе)</option>
+            <option value="BACKSTAGE">BACKSTAGE (Закулисье)</option>
+            <option value="STREAM">STREAM (Трансляция)</option>
+          </select>
+          <button type="button" id="intermissionToggleBtn" style="font-size:11.5px;white-space:nowrap;">Антракт 15м</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" id="pfExportVenueBtn" style="font-size:12px;">Экспорт Venue Profile</button>
+      <button type="button" id="pfExportShowPackBtn" style="font-size:12px;">Экспорт .showpack (SHA-256)</button>
+      <button type="button" id="pfImportShowPackBtn" style="font-size:12px;">Импорт .showpack</button>
+      <input type="file" id="pfImportShowPackInput" accept=".showpack,.json" hidden />
+      <button type="button" id="pfFlightRecBtn" style="font-size:12px;">Flight Recorder (.zip)</button>
+      <button type="button" id="pfEnableMidiBtn" style="font-size:12px;">Подключить MIDI GO</button>
+      <button type="button" id="pfApproveAllDraftBtn" style="font-size:12px;">Утвердить DRAFT_AI</button>
+      <button type="button" id="pfHotEditBtn" style="font-size:12px;">Hot-Edit текущей Q</button>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" id="pfRunChecksBtn">Перепроверить</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="closeModal('preflightModal')">Закрыть</button>
+        <button type="button" class="primary" id="pfArmNowBtn">Перейти в ARMED</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PROMPT BOOK / CUE SHEET EXPORT (v15.0) -->
+<div class="modal-backdrop" id="promptBookModal">
+  <div class="modal modal-sm">
+    <h3>Prompt Book / Cue Sheet</h3>
+    <div class="field">
+      <label>Цех для экспорта</label>
+      <select id="pbDeptSelect">
+        <option value="ALL">Все цеха (полная книга помрежа)</option>
+        <option value="SOUND">Звук (SOUND)</option>
+        <option value="LIGHT">Свет (LIGHT)</option>
+        <option value="VIDEO">Видео / LED (VIDEO)</option>
+        <option value="BACKSTAGE">Закулисье (BACKSTAGE)</option>
+        <option value="DIRECTOR">Режиссёр (DIRECTOR)</option>
+      </select>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" id="pbExportCsvBtn">Скачать CSV (Excel)</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="closeModal('promptBookModal')">Закрыть</button>
+        <button type="button" class="primary" id="pbPrintPdfBtn">Печать / PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PROFILE / ROLE QUICK SWITCH -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal modal-sm">
+    <h3><svg class="ic"><use href="#ic-user"/></svg> Профиль и роль в комнате</h3>
+    <div class="field">
+      <label>Ваше имя / позиция</label>
+      <input type="text" id="profUserName" placeholder="Например: Алексей (Свет)" />
+    </div>
+    <div class="field">
+      <label>Ваш цех / роль</label>
+      <select id="profRole">
+        <option value="DIRECTOR">Режиссёр (полные права)</option>
+        <option value="ASSISTANT">Помреж (управление)</option>
+        <option value="SOUND">Звук (свой цех)</option>
+        <option value="LIGHT">Свет (свой цех)</option>
+        <option value="VIDEO">Видео / LED (свой цех)</option>
+        <option value="BACKSTAGE">Закулисье (свой цех)</option>
+        <option value="ALL">Наблюдатель (все цеха)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>PIN комнаты (если требуется)</label>
+      <input type="text" id="profRoomPin" placeholder="4 цифры" maxlength="12" />
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('profileModal')">Отмена</button>
+      <button class="primary" id="saveProfileBtn">Применить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AUDIO RACK -->
+<div class="modal-backdrop" id="audioRackModal">
+  <div class="modal">
+    <h3><svg class="ic"><use href="#ic-sliders"/></svg> Студийный пульт и Pro-настройки</h3>
+    <div class="studio-tabs" id="rackStudioTabs">
+      <button type="button" class="studio-tab active" data-rack-tab="audio">Звук &amp; DSP</button>
+      <button type="button" class="studio-tab" data-rack-tab="ai">ИИ &amp; Речь</button>
+      <button type="button" class="studio-tab" data-rack-tab="sync">Синхронизация</button>
+      <button type="button" class="studio-tab" data-rack-tab="bridge">Bridge &amp; OSC</button>
+    </div>
+
+    <div class="studio-pane active" data-rack-pane="audio">
+      <div class="source-status-card" id="audioSourcePanel">
+        <div style="min-width:0;">
+          <div style="font-size:12px;font-weight:700;color:var(--text);" id="activeListenerDeviceText">Слушатель: не выбран</div>
+          <div style="font-size:11px;color:var(--text-dim);" id="devicePlatformHint">Устройство: —</div>
+        </div>
+        <button type="button" class="primary" id="takeoverMicDeviceBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-mic"/></svg> Принимать звук с ЭТОГО устройства</button>
+      </div>
+      <div class="callout" id="mixerTipBox">
+        <b>Как отсечь шумы зала и фонограмму:</b> заведите с микшерного пульта отдельный <b>Aux / Sub-Group (Pre-Fader)</b>, куда посланы <b>только радиомикрофоны ведущих</b>, в линейный вход карты захвата или USB-аудио пульта. Профиль <b>«Пульт / Карта захвата»</b> отключает AGC/NS и включает 400 мс pre-roll буфер для Whisper.
+      </div>
+      <div class="field" id="mixerChMetersWrap" style="display:none;">
+        <label>Живые каналы карты / пульта (нажмите на канал ведущих для изоляции)</label>
+        <div class="ch-meters-grid" id="mixerChMeters"></div>
+      </div>
+      <div class="hint" id="mixerSpeechHint" style="display:none;margin-bottom:8px;color:#fde68a;"></div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Профиль обработки сигнала</label>
+          <select id="rackProfile">
+            <option value="HALL_MIC">Микрофон в зале (Ноутбук / Телефон)</option>
+            <option value="MIXER_LINE">Пульт / Карта звукозахвата (Line-In / USB)</option>
+            <option value="HEADSET">Гарнитура / Петличка</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Аудиоустройство (карта захвата / микрофон)</label>
+          <select id="rackDevice"><option value="">Системное по умолчанию</option></select>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Канал карты / USB-пульта</label>
+          <select id="rackChannel">
+            <option value="SUM">Стерео / Сумма (L + R)</option>
+            <option value="CH:0">Канал 1 (L)</option>
+            <option value="CH:1">Канал 2 (R)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Усиление входа (Trim): <span id="rackGainVal">0 дБ</span></label>
+          <input type="range" id="rackGain" min="-12" max="24" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label>Порог VAD (dBFS): <span id="rackVadVal">45%</span></label>
+          <input type="range" id="rackVad" min="10" max="85" step="1" value="45" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>HPF фильтр басов: <span id="rackHpfVal">220 Гц</span></label>
+          <input type="range" id="rackHpfHz" min="80" max="320" step="10" value="220" />
+        </div>
+        <div class="field">
+          <label>Presence 2.4 кГц: <span id="rackPresenceVal">+5 дБ</span></label>
+          <input type="range" id="rackPresenceDb" min="0" max="9" step="1" value="5" />
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end;">
+          <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);margin-bottom:8px;">
+            <input type="checkbox" id="rackAutoAdaptHall" checked style="width:auto;" />
+            Авто-адаптация шума зала
+          </label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Движок распознавания</label>
+          <select id="rackEngine">
+            <option value="HYBRID">Гибрид: Web Speech API + ИИ при шуме (экономит квоту)</option>
+            <option value="DIRECT_WHISPER">Прямой канал карты → Whisper VAD (Pre-roll 400мс WAV)</option>
+            <option value="LOCAL_BRIDGE">Локальный Bridge ПК (WASAPI/ASIO · sherpa-onnx + faster-whisper)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Защита тракта</label>
+          <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);margin-top:8px;">
+            <input type="checkbox" id="rackStrictMode" style="width:auto;" />
+            Строгий режим (требовать 2 подтверждения при шуме)
+          </label>
+          <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);margin-top:6px;">
+            <input type="checkbox" id="rackCompressor" checked style="width:auto;" />
+            Компрессор речи (после VAD, только на запись)
+          </label>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="rackRefreshDevsBtn"><svg class="ic"><use href="#ic-refresh"/></svg> Обновить устройства</button>
+        <button id="rackCalibrateBtn"><svg class="ic"><use href="#ic-sliders"/></svg> Калибровать шум зала (3с)</button>
+        <button id="soundcheckRackBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек</button>
+      </div>
+      <div class="mic-test-card" id="micTestCard">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong style="font-size:12.5px;"><svg class="ic"><use href="#ic-radio"/></svg> Тест записи и прослушивание входа (до концерта)</strong>
+          <span style="font-size:11.5px;color:var(--text-dim);" id="micTestStatus">Нажмите «Тест записи», чтобы проверить чистоту звука</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="primary" id="micTestRecBtn" style="font-size:12px;padding:6px 10px;"> Тест записи (5с)</button>
+          <button type="button" id="micTestPlayBtn" style="font-size:12px;padding:6px 10px;" disabled>▶ Прослушать</button>
+          <button type="button" id="micLiveMonitorBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-radio"/></svg> Мониторинг: ВЫКЛ</button>
+          <select id="micTestOutputSelect" style="flex:1;min-width:160px;font-size:12px;" title="Куда выводить звук теста (наушники / динамик)">
+            <option value="">Вывод звука: системный по умолчанию</option>
+          </select>
+        </div>
+        <audio id="micTestAudio" controls style="width:100%;min-height:44px;margin-top:8px;display:none;color-scheme:dark;"></audio>
+      </div>
+      <div class="local-stt-card" id="localSttCard">
+        <div class="local-stt-head">
+          <strong style="font-size:12.5px;"><svg class="ic"><use href="#ic-cpu"/></svg> Локальный ИИ и Пульт (WASAPI / ASIO · 100% офлайн)</strong>
+          <span class="mode-badge badge-soft" id="localSttStatusPill" style="font-size:11px;">Требуется подключение Bridge</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Движок офлайн-речи</label>
+            <select id="localSttEngineSelect">
+              <option value="HYBRID">Гибрид (sherpa-onnx 300мс + Whisper)</option>
+              <option value="SHERPA_ONLY">sherpa-onnx Streaming (300мс CPU)</option>
+              <option value="WHISPER_ONLY">faster-whisper (GPU / CPU INT8)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Язык распознавания</label>
+            <select id="localSttLangSelect">
+              <option value="ru">Русский (RU)</option>
+              <option value="en">English (EN)</option>
+              <option value="auto">Авто (RU / EN)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Устройство пульта (WASAPI / ASIO)</label>
+            <select id="localSttDeviceSelect">
+              <option value="">Загрузите список через Bridge...</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Моно-канал входа</label>
+            <select id="localSttChannelSelect">
+              <option value="LEFT">Left (Ch 1)</option>
+              <option value="RIGHT">Right (Ch 2)</option>
+              <option value="SUM_LR">Sum L+R (моно)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);">
+            <input type="checkbox" id="localSttHpfToggle" checked style="width:auto;" />
+            HPF 100 Гц (срез сабвуферов зала)
+          </label>
+          <div class="local-stt-meter-track" title="Уровень сигнала с пульта">
+            <div class="local-stt-meter-fill" id="localSttMeterFill"></div>
+          </div>
+          <span id="localSttMeterDb" style="font-family:var(--mono);font-size:11px;min-width:96px;text-align:right;color:var(--text-dim);">-60 dBFS</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="primary" id="localSttToggleBtn" style="font-size:12px;">Запустить Local STT</button>
+          <button type="button" id="localSttRefreshBtn" style="font-size:12px;">Обновить WASAPI</button>
+          <select id="localSttModelSelect" style="flex:1;min-width:160px;font-size:12px;">
+            <option value="sherpa-ru-t-one">sherpa-onnx RU T-one (потоковая)</option>
+          </select>
+          <button type="button" id="localSttDownloadBtn" style="font-size:12px;">Скачать модель</button>
+        </div>
+        <div class="local-stt-progress-wrap" id="localSttProgressWrap">
+          <div class="local-stt-progress-bar"><div class="local-stt-progress-fill" id="localSttProgressFill"></div></div>
+          <span id="localSttProgressText" style="font-size:11px;color:var(--text-dim);">Подготовка загрузки...</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="studio-pane" data-rack-pane="ai">
+      <div class="grid-3">
+        <div class="field">
+          <label>Порог авто-перехода: <span id="rackThreshVal">0.72</span></label>
+          <input type="range" id="rackAutoThreshold" min="0.55" max="0.90" step="0.01" value="0.72" />
+        </div>
+        <div class="field">
+          <label>Пауза после ручного (сек)</label>
+          <input type="number" id="rackCooldownSec" min="0" max="60" value="2" />
+        </div>
+        <div class="field">
+          <label>Эстафета на концовке: <span id="rackHandoffVal">65%</span></label>
+          <input type="range" id="rackHandoffPct" min="45" max="85" step="5" value="65" />
+        </div>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);">
+          <input type="checkbox" id="rackImprovMode" checked style="width:auto;" />
+          Режим импровизации (допускать перескакивание на 1–3 реплики вперёд)
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:7px;font-weight:500;color:var(--text);">
+          <input type="checkbox" id="rackWatchdog" checked style="width:auto;" />
+          Анти-залипание распознавания (Watchdog 14с автоперезапуск Web Speech)
+        </label>
+      </div>
+    </div>
+
+    <div class="studio-pane" data-rack-pane="sync">
+      <div class="grid-2">
+        <div class="field">
+          <label>Основной MQTT-брокер (WSS)</label>
+          <select id="syncBrokerSelect">
+            <option value="0">EMQX Cloud (broker.emqx.io:8084)</option>
+            <option value="1">HiveMQ Public (broker.hivemq.com:8884)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Очередь офлайн-команд (Outbox)</label>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+            <span class="mode-badge badge-soft" id="syncOutboxBadge">В очереди: 0</span>
+            <button type="button" id="syncNowBtn">⟳ Синхронизировать сейчас</button>
+          </div>
+        </div>
+      </div>
+      <div class="hint">При потере 4G/Wi-Fi все переходы и правки цехов сохраняются в локальный Outbox и автоматически отправляются при восстановлении сети.</div>
+    </div>
+
+    <div class="studio-pane" data-rack-pane="bridge">
+      <div class="callout" style="margin-bottom:10px;">
+        Локальный мост <b>StageSync Bridge</b> (<code style="font-family:var(--mono);">C:\StageSync_Pro\bridge\start-bridge.bat</code>) соединяет консоль с <b>Resolume Arena, Светом (OSC/MIDI), Звуковым пультом, Companion, OBS и vMix</b>, а также раздаёт локальный LAN-сервер зала.
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>WebSocket адрес Bridge</label>
+          <input type="text" id="rackBridgeUrl" placeholder="ws://127.0.0.1:8765/bridge" style="font-family:var(--mono);" />
+        </div>
+        <div class="field">
+          <label>Токен доступа (опционально)</label>
+          <input type="password" id="rackBridgeToken" placeholder="stagesync-local-studio-v14" />
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="primary" id="bridgeConnectBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Подключить Bridge</button>
+        <span class="mode-badge badge-soft" id="bridgeStatusBadge">Bridge: не подключён</span>
+      </div>
+      <div class="field">
+        <label>Журнал аппаратных команд (Resolume / Свет / Пульт)</label>
+        <div class="log-list" id="bridgeLogList" style="max-height:130px;"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button onclick="closeModal('audioRackModal')">Закрыть</button>
+      <button class="primary" id="saveAudioRackBtn">Применить и перезапустить тракт</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EVENTS / ROOMS -->
+<div class="modal-backdrop" id="eventsModal">
+  <div class="modal">
+    <h3>Мероприятия и комнаты</h3>
+    <div class="grid-3">
+      <div class="field">
+        <label>Ваше имя (рация / аренда)</label>
+        <input type="text" id="inputUserName" placeholder="Например: Пульт звука" />
+      </div>
+      <div class="field">
+        <label>Код комнаты</label>
+        <input type="text" id="inputRoomCode" placeholder="Напр. K7M9P2X4A" style="text-transform:uppercase;" />
+      </div>
+      <div class="field">
+        <label>PIN комнаты (RLS-защита)</label>
+        <input type="text" id="inputRoomPin" placeholder="4 цифры (напр. 4821)" maxlength="12" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Название мероприятия</label>
+        <input type="text" id="inputEventTitle" placeholder="Гала-концерт..." />
+      </div>
+      <div class="field">
+        <label>Мастер-PIN режиссёра (защита управления)</label>
+        <input type="text" id="inputDirectorPin" placeholder="4 цифры (необязательно)" maxlength="12" />
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="primary" id="joinRoomBtn">Открыть / Подключить</button>
+      <button id="newRoomBtn">+ Новое мероприятие (новый PIN)</button>
+    </div>
+    <div class="field">
+      <label>Сохранённые на этом устройстве</label>
+      <div id="savedEventsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('eventsModal')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SHARE LINK & CREW ROSTER -->
+<div class="modal-backdrop" id="shareModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="margin:0;"><svg class="ic"><use href="#ic-user"/></svg> Команда в сети, QR и права</h3>
+      <button type="button" id="openProfileFromShareBtn" style="font-size:12px;padding:5px 10px;"><svg class="ic"><use href="#ic-edit"/></svg> Мой ник и цех</button>
+    </div>
+    <div class="callout" id="syncStatusInfo">
+      Главный пульт (режиссёр) собирает звук со сцены и автоматически прокручивает сценарий на всех подключённых устройствах в реальном времени.
+    </div>
+    <div class="failover-health-card" id="failoverHealthCard">
+      <div>
+        <div style="color:var(--text-dim);font-size:11px;font-weight:700;">ГЛАВНЫЙ ПУЛЬТ</div>
+        <div style="font-weight:700;margin-top:2px;" id="failoverMasterLabel">Режиссёр</div>
+        <span class="mode-badge badge-soft" id="failoverEpochBadge" style="margin-top:4px;">Epoch #1</span>
+      </div>
+      <div>
+        <div style="color:var(--text-dim);font-size:11px;font-weight:700;">ГОРЯЧИЙ РЕЗЕРВ</div>
+        <div style="font-weight:700;margin-top:2px;" id="failoverBackupLabel">Ожидание Помрежа…</div>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <label style="margin:0;">Подключённые участники (<span id="rosterCountLabel">1</span>)</label>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span id="syncPingSummary" style="font-size:11.5px;color:var(--text-dim);"></span>
+          <button type="button" id="syncPingAllBtn" class="sync-ping-btn"><svg class="ic"><use href="#ic-signal"/></svg> Проверить синхронизацию</button>
+        </div>
+      </div>
+      <div class="roster-list" id="crewRosterList"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Комната</label>
+        <input type="text" id="shareRoomDisplay" readonly />
+      </div>
+      <div class="field">
+        <label>PIN комнаты</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="sharePinDisplay" readonly style="flex:1;min-width:0;" />
+          <button type="button" id="rotateRoomPinBtn" title="Сменить PIN и обновить QR-код" style="white-space:nowrap;"><svg class="ic"><use href="#ic-refresh"/></svg> Сменить PIN</button>
+        </div>
+      </div>
+    </div>
+    <div class="field" id="shareDirectorPinRow" style="display:none;">
+      <label>Мастер-PIN режиссёра (не входит в QR-ссылку команды)</label>
+      <input type="text" id="shareDirectorPinDisplay" readonly />
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
+      <input type="checkbox" id="roomAuthStrictToggle" checked style="width:auto;" />
+      <svg class="ic"><use href="#ic-lock"/></svg> Защита от посторонних: вход только по QR или PIN
+    </label>
+    <label id="shareKeyToggleWrap" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-dim);margin-bottom:10px;">
+      <input type="checkbox" id="shareIncludeAccessKey" style="width:auto;" />
+      Вшить ACCESS_KEY Worker в ссылку (для своей команды)
+    </label>
+    <div class="field">
+      <label>Ссылка для быстрого входа</label>
+      <input type="text" id="shareUrlBox" readonly />
+    </div>
+    <div id="shareQrWrap" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0;">
+      <div id="shareQrSvg" style="display:none;background:#e5e7eb;padding:10px;border-radius:12px;"></div>
+      <img id="shareQrImg" alt="QR-код комнаты" width="190" height="190" style="border-radius:12px;background:#e5e7eb;padding:8px;display:none;" />
+      <div id="shareQrFallback" class="hint" style="display:none;">QR-код недоступен</div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('shareModal')">Закрыть</button>
+      <button class="primary" id="copyShareUrlBtn"><svg class="ic"><use href="#ic-doc"/></svg> Скопировать ссылку</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ONBOARDING (JOIN VIA LINK) -->
+<div class="modal-backdrop" id="onboardingModal">
+  <div class="modal modal-sm">
+    <h3> Вход в команду</h3>
+    <div class="callout" id="onbRoomBanner">Укажите ваш никнейм и цех — сценарий будет автоматически прокручиваться за режиссёром (режим просмотра).</div>
+    <div class="field">
+      <label>Ваш никнейм / позиция</label>
+      <input type="text" id="onbUserName" placeholder="Например: Алексей" />
+    </div>
+    <div class="field">
+      <label>Ваш цех / группа</label>
+      <select id="onbRole">
+        <option value="ASSISTANT">Помреж (управление)</option>
+        <option value="SOUND">Звук (свой цех)</option>
+        <option value="LIGHT">Свет (свой цех)</option>
+        <option value="VIDEO">Видео / LED (свой цех)</option>
+        <option value="BACKSTAGE">Закулисье (свой цех)</option>
+        <option value="ALL" selected>Наблюдатель (все цеха)</option>
+      </select>
+    </div>
+    <div class="field" id="onbPinField">
+      <label>PIN комнаты (если задан)</label>
+      <input type="text" id="onbRoomPin" placeholder="Например: 4821" />
+    </div>
+    <details id="onbKeyField" style="margin-bottom:8px;">
+      <summary style="font-size:12px;color:var(--text-dim);cursor:pointer;">Дополнительно: ACCESS_KEY Worker</summary>
+      <div class="field" style="margin-top:6px;margin-bottom:0;">
+        <input type="password" id="onbAccessKey" placeholder="Опционально" />
+      </div>
+    </details>
+    <div class="modal-footer">
+      <button class="primary" id="onbConfirmBtn" style="width:100%;">Войти в эфир</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ANTI-INTRUDER ROOM PIN GATE -->
+<div class="modal-backdrop" id="authGateModal">
+  <div class="modal modal-sm">
+    <h3><svg class="ic"><use href="#ic-lock"/></svg> Защищённый эфир</h3>
+    <div class="callout" id="authGateRoomLabel">Комната защищена от посторонних. Отсканируйте QR-код режиссёра или введите PIN комнаты.</div>
+    <div class="field">
+      <label>PIN комнаты</label>
+      <input type="text" id="authGatePinInput" placeholder="4 цифры (напр. 4821)" maxlength="12" />
+    </div>
+    <div class="modal-footer">
+      <button class="primary" id="authGateUnlockBtn" style="width:100%;"><svg class="ic"><use href="#ic-lock"/></svg> Подтвердить PIN и войти</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SCRIPT IMPORT / EDIT -->
+<div class="modal-backdrop" id="scriptModal">
+  <div class="modal">
+    <h3>Импорт и редактирование сценария</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <label class="btn primary" style="cursor:pointer;">
+        <svg class="ic"><use href="#ic-folder"/></svg> .docx / .txt / .json
+        <input type="file" id="scriptFileInput" accept=".docx,.txt,.md,.json" hidden />
+      </label>
+      <button id="localAutoTagBtn"><svg class="ic"><use href="#ic-zap"/></svg> Авторазметка цехов</button>
+      <button id="aiAutoTagBtn"><svg class="ic"><use href="#ic-zap"/></svg> ИИ-авторазметка</button>
+      <button id="insertTemplateBtn"><svg class="ic"><use href="#ic-doc"/></svg> Шаблон</button>
+      <button id="exportJsonBtn"><svg class="ic"><use href="#ic-download"/></svg> Экспорт JSON</button>
+      <button id="loadDemoBtn"> Сценарий спектакля</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <input type="url" id="gdocUrlInput" placeholder="Ссылка на Google Документ (docs.google.com/document/d/...)" style="flex:1;min-width:220px;" />
+      <button type="button" id="importGdocBtn"><svg class="ic"><use href="#ic-signal"/></svg> Загрузить из Google Docs</button>
+    </div>
+    <label style="display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
+      <input type="checkbox" id="autoTagOnApply" checked style="width:auto;" />
+      Автоматически расставить метки (Свет / Звук / Видео / Закулисье) при применении обычного текста
+    </label>
+    <div class="field">
+      <label>Вставьте текст из Google Docs / Word</label>
+      <textarea id="scriptPasteArea" rows="12"></textarea>
+      <div class="hint">
+        Теги: <b># Название</b> · <b>[МУЗЫКА: 180]</b> · <b>[ИГРА]</b> · <b>[EXIT: "фраза"]</b> · <b>[СВЕТ: ...]</b> · <b>[ЗВУК: ...]</b> · <b>[ВИДЕО: ...]</b> · <b>[ЗАКУЛИСЬЕ: ...]</b> · <b>[РЕЖИССЁР: ...]</b>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('scriptModal')">Отмена</button>
+      <button class="primary" id="applyScriptBtn">Применить сценарий</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LINE / CUE EDITOR -->
+<div class="modal-backdrop" id="lineEditorModal">
+  <div class="modal">
+    <h3 id="lineEditorTitle">Редактирование строки</h3>
+    <div class="field">
+      <label>Персонаж / спикер</label>
+      <input type="text" id="editLineSpeaker" />
+    </div>
+    <div class="field">
+      <label>Текст строки</label>
+      <textarea id="editLineText" rows="3"></textarea>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Тип блока</label>
+        <select id="editLineBlockType">
+          <option value="DIALOGUE">DIALOGUE — Реплики</option>
+          <option value="MUSIC">MUSIC — Номер / фонограмма (таймер)</option>
+          <option value="GAME">GAME — Интерактив (ждёт якорь)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Длительность для MUSIC (сек)</label>
+        <input type="number" id="editLineDuration" min="0" max="1800" value="0" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Якорная фраза выхода [EXIT]</label>
+      <input type="text" id="editLineExit" placeholder="Например: спасибо друзья, встречайте" />
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Режим ИИ для этой сцены</label>
+        <select id="editSceneAiMode">
+          <option value="default">По умолчанию (глобальный)</option>
+          <option value="strict">Строгий (2 совпадения при шуме)</option>
+          <option value="improv">Импровизация (гибкий переход)</option>
+          <option value="manual">Только вручную (не перескакивать ИИ)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Предупреждение цехам заранее (сек)</label>
+        <input type="number" id="editScenePreWarnSec" min="0" max="60" value="0" placeholder="0 = авто" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Заметка к сцене (видна всем цехам)</label>
+      <input type="text" id="editSceneNote" placeholder="Например: Ведущий может импровизировать, ждать хлопок..." />
+    </div>
+    <div class="field">
+      <label>Метки цехам</label>
+      <div id="editCuesList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <select id="newCueDept" style="width:135px;">
+          <option value="LIGHT">Свет</option>
+          <option value="SOUND">Звук</option>
+          <option value="VIDEO">Видео / LED</option>
+          <option value="BACKSTAGE">Закулисье</option>
+          <option value="DIRECTOR">Режиссёр</option>
+        </select>
+        <input type="text" id="newCueText" placeholder="Что включить / подготовить..." style="flex:1;min-width:150px;" />
+        <button id="addCueBtn" class="primary">+ Добавить</button>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="danger" id="deleteLineBtn"><svg class="ic"><use href="#ic-trash"/></svg> Удалить строку</button>
+        <button id="addLineAfterBtn">+ Строка ниже</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="closeModal('lineEditorModal')">Отмена</button>
+        <button class="primary" id="saveLineEditBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DEPARTMENT CUE EDITOR (CREW OWNERSHIP) -->
+<div class="modal-backdrop" id="deptCueModal">
+  <div class="modal modal-sm">
+    <h3 id="deptCueModalTitle">Метка цеха</h3>
+    <div class="field">
+      <label>Цех</label>
+      <select id="deptCueDeptSelect">
+        <option value="SOUND">Звук</option>
+        <option value="LIGHT">Свет</option>
+        <option value="VIDEO">Видео / LED</option>
+        <option value="BACKSTAGE">Закулисье</option>
+        <option value="DIRECTOR">Режиссёр</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Быстрые пресеты цеха</label>
+      <div class="preset-chips-row" id="deptCuePresetsRow"></div>
+    </div>
+    <div class="field">
+      <label>Команда / действие</label>
+      <input type="text" id="deptCueActionInput" placeholder="Например: Включить подложку финала" />
+    </div>
+    <div class="field">
+      <label>Тех. заметка (трек, DMX-пресет, таймкод)</label>
+      <input type="text" id="deptCueTechNoteInput" style="font-family:var(--mono);" placeholder="Напр: Track #04 · -12dB / DMX Scene 12" />
+    </div>
+    <details id="deptCueHwDetails" style="margin-bottom:10px;padding:8px 10px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-md);">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text-dim);"><svg class="ic"><use href="#ic-zap"/></svg> Аппаратная команда (Resolume / Свет / Пульт / Companion)</summary>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+        <div class="grid-2">
+          <div class="field" style="margin:0;">
+            <label>Система</label>
+            <select id="deptCueHwTarget">
+              <option value="NONE">Не отправлять</option>
+              <option value="RESOLUME">Resolume Arena (OSC / REST)</option>
+              <option value="LIGHT">Свет (MA3 / MagicQ / QLC+ / Onyx)</option>
+              <option value="MIXER">Звук. пульт (Soundcraft / X32 / Yamaha)</option>
+              <option value="COMPANION">Bitfocus Companion v3</option>
+              <option value="OBS">OBS Studio (v5 WS)</option>
+              <option value="VMIX">vMix (HTTP API)</option>
+              <option value="TRACK">Локальный плеер подложек</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Режим запуска</label>
+            <select id="deptCueHwModeSelect">
+              <option value="confirm">По подтверждению (безопасно)</option>
+              <option value="auto">Авто при GO (только ARMED)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Команда (OSC / пресет)</label>
+          <input type="text" id="deptCueHwCmd" style="font-family:var(--mono);" placeholder="/composition/columns/4/connect" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="deptCueHwTestBtn" style="font-size:12px;padding:5px 10px;">▶ Тест команды</button>
+          <span class="hint" id="deptCueHwTestStatus" style="margin:0;"></span>
+        </div>
+      </div>
+    </details>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" class="danger" id="deptCueDeleteBtn">Удалить</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="closeModal('deptCueModal')">Отмена</button>
+        <button type="button" class="primary" id="deptCueSaveBtn">Сохранить и разослать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CLOUD / AI SETTINGS -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h3><svg class="ic"><use href="#ic-sliders"/></svg> Облако (0 ₽) и ИИ-параметры</h3>
+    <div class="hint" style="margin-bottom:12px;">
+      В режиме <b>1 устройство (Solo)</b> эти поля заполнять необязательно. Для синхронизации нескольких телефонов и рации укажите Supabase Free и Cloudflare Worker. <b>GEMINI_API_KEY хранится только в Worker!</b>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Supabase URL</label>
+        <input type="text" id="cfgSupabaseUrl" placeholder="https://xxxx.supabase.co" />
+      </div>
+      <div class="field">
+        <label>Supabase Anon Public Key</label>
+        <input type="password" id="cfgSupabaseAnon" placeholder="eyJhbGci..." />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Cloudflare Worker URL</label>
+        <input type="text" id="cfgWorkerUrl" placeholder="https://stagesync-worker.xxx.workers.dev" />
+      </div>
+      <div class="field">
+        <label>Ключ доступа Worker (ACCESS_KEY)</label>
+        <input type="password" id="cfgAccessKey" placeholder="Рекомендуется" />
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label>Заморозка после клика (сек)</label>
+        <input type="number" id="cfgCooldownSec" min="2" max="30" value="8" />
+      </div>
+      <div class="field">
+        <label>AUTO-RECOVER (сек)</label>
+        <input type="number" id="cfgRecoverSec" min="20" max="120" value="45" />
+      </div>
+      <div class="field">
+        <label>Порог авто (0.50–0.90)</label>
+        <input type="number" id="cfgAutoThreshold" min="0.50" max="0.95" step="0.01" value="0.72" />
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-dim);">
+        <input type="checkbox" id="cfgTgAlerts" checked style="width:auto;" />
+        Дублировать GO-метки и срочную рацию в Telegram
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button id="testWorkerBtn">Проверить Worker / ИИ</button>
+      <button id="soundcheckSettingsBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек</button>
+    </div>
+    <div id="healthResult" class="hint" style="margin-top:8px;"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal('settingsModal')">Отмена</button>
+      <button class="primary" id="saveSettingsBtn">Сохранить и переподключиться</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SOUNDCHECK / SELF-CHECK -->
+<div class="modal-backdrop" id="soundcheckModal">
+  <div class="modal">
+    <h3><svg class="ic"><use href="#ic-cpu"/></svg> Саундчек и самопроверка перед эфиром</h3>
+    <div class="callout">
+      Быстрая диагностика звука, экрана, микрофона/пульта, облака и уведомлений перед началом мероприятия.
+    </div>
+    <div class="sc-list">
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">1. AudioContext и звук уведомлений</div>
+          <div class="sc-status" id="scAudioStatus">Ожидание проверки…</div>
+        </div>
+        <button id="scAudioBtn">Тест звука</button>
+      </div>
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">2. Wake Lock (удержание экрана)</div>
+          <div class="sc-status" id="scWakeStatus">Ожидание проверки…</div>
+        </div>
+        <button id="scWakeBtn">Включить</button>
+      </div>
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">3. Микрофон / пульт</div>
+          <div class="sc-status" id="scMicStatus">Не активен</div>
+        </div>
+        <button type="button" id="scOpenMicTestBtn"><svg class="ic"><use href="#ic-radio"/></svg> Тест записи</button>
+      </div>
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">4. Облако Supabase &amp; Worker</div>
+          <div class="sc-status" id="scCloudStatus">Ожидание проверки…</div>
+        </div>
+        <button id="scCloudBtn">Проверить</button>
+      </div>
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">5. Симуляция входящего GO-уведомления</div>
+          <div class="sc-status">Вспышка экрана + звуковой сигнал + тост</div>
+        </div>
+        <button class="success" id="scSimGoBtn">Симуляция GO</button>
+      </div>
+      <div class="sc-item">
+        <div class="sc-info">
+          <div class="sc-title">6. Тест распознавания речи (репетиция)</div>
+          <div class="sc-status" id="scSpeechStatus">Включите «<svg class="ic"><use href="#ic-mic"/></svg> Слушать» и произнесите фразу из сценария</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('soundcheckModal')">Закрыть</button>
+      <button class="primary" id="scRunAllBtn">▶ Запустить всё</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LAYOUT & COLUMN WIDTH CUSTOMIZER -->
+<div class="modal-backdrop" id="layoutModal">
+  <div class="modal modal-sm">
+    <h3><svg class="ic"><use href="#ic-sliders"/></svg> Вид, адаптация и ширина полей</h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" data-layout-preset="standard">Стандарт</button>
+      <button type="button" data-layout-preset="max_script">Максимум сценария</button>
+      <button type="button" data-layout-preset="walkie_focus">Фокус на рации</button>
+    </div>
+    <div class="field">
+      <label>Ширина левой панели этапов: <span id="layLeftWidthVal">250px</span></label>
+      <input type="range" id="layLeftWidth" min="170" max="440" step="10" value="250" style="width:100%;" />
+      <label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-weight:500;color:var(--text);">
+        <input type="checkbox" id="layShowLeft" checked style="width:auto;" />
+        Показывать панель этапов на широких экранах
+      </label>
+    </div>
+    <div class="field">
+      <label>Ширина правой панели (Рация и метки): <span id="layRightWidthVal">340px</span></label>
+      <input type="range" id="layRightWidth" min="240" max="580" step="10" value="340" style="width:100%;" />
+      <label style="display:flex;align-items:center;gap:7px;margin-top:6px;font-weight:500;color:var(--text);">
+        <input type="checkbox" id="layShowRight" checked style="width:auto;" />
+        Показывать правую панель (на ПК)
+      </label>
+    </div>
+    <div class="field">
+      <label>Макс. ширина карточки сценария: <span id="layScriptMaxWVal">Во всю ширину</span></label>
+      <input type="range" id="layScriptMaxW" min="600" max="1400" step="40" value="1400" style="width:100%;" />
+    </div>
+    <div class="field">
+      <label>Высота верхней панели (Cue-HUD): <span id="layTopHeightVal">Авто</span></label>
+      <input type="range" id="layTopHeight" min="0" max="260" step="10" value="0" style="width:100%;" />
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Шрифт сценария: <span id="layFontScaleVal">15.5px</span></label>
+        <input type="range" id="layFontScale" min="13" max="24" step="0.5" value="15.5" style="width:100%;" />
+      </div>
+      <div class="field">
+        <label>Плотность карточек</label>
+        <select id="layDensity">
+          <option value="compact">Компактная</option>
+          <option value="normal" selected>Обычная</option>
+          <option value="spacious">Свободная</option>
+        </select>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);margin-bottom:6px;">
+      <input type="checkbox" id="layShowInlineCues" checked style="width:auto;" />
+      Показывать метки цехов внутри строк сценария
+    </label>
+    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);margin-bottom:6px;">
+      <input type="checkbox" id="layTabletSplit" style="width:auto;" />
+      На планшетах (641–980px) держать Рацию открытой сбоку
+    </label>
+    <div class="hint">На ПК можно также тянуть разделители прямо между колонками (двойной клик сбрасывает).</div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" id="layResetBtn">↺ Сбросить</button>
+      <button type="button" class="primary" onclick="closeModal('layoutModal')">Готово</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: FIRST LAUNCH WELCOME -->
+<div class="modal-backdrop" id="welcomeModal">
+  <div class="modal modal-sm">
+    <h3> Добро пожаловать в StageSync Pro</h3>
+    <div class="callout">Выберите, как вы работаете сегодня — настройку можно изменить в любой момент.</div>
+    <button type="button" class="primary" id="welcDirectorBtn" style="width:100%;min-height:48px;margin-bottom:8px;">
+      <svg class="ic"><use href="#ic-play"/></svg> Вести мероприятие (Режиссёр / Главный пульт)
+    </button>
+    <button type="button" id="welcQuickStartBtn" style="width:100%;min-height:42px;margin-bottom:12px;">
+      <svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт (настроить всё за 60 сек)
+    </button>
+    <div style="border-top:1px solid var(--border);padding-top:12px;">
+      <div style="font-size:12.5px;font-weight:700;color:var(--text-dim);margin-bottom:8px;"><svg class="ic"><use href="#ic-monitor"/></svg> Или войти в готовую команду:</div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Код комнаты</label>
+          <input type="text" id="welcRoomCode" placeholder="Напр. K7M9P2X4A" style="text-transform:uppercase;" />
+        </div>
+        <div class="field">
+          <label>PIN комнаты</label>
+          <input type="text" id="welcRoomPin" placeholder="4 цифры" />
+        </div>
+        <div class="field">
+          <label>Ваш никнейм</label>
+          <input type="text" id="welcUserName" placeholder="Иван" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Ваш цех / группа</label>
+        <select id="welcRole">
+          <option value="ASSISTANT">Помреж (управление)</option>
+          <option value="SOUND">Звук (свой цех)</option>
+          <option value="LIGHT">Свет (свой цех)</option>
+          <option value="VIDEO">Видео / LED (свой цех)</option>
+          <option value="BACKSTAGE">Закулисье (свой цех)</option>
+          <option value="ALL" selected>Наблюдатель (все цеха)</option>
+        </select>
+      </div>
+      <button type="button" id="welcJoinBtn" style="width:100%;min-height:44px;">Войти в команду →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: QUICK DIRECTOR SETUP WIZARD (60s LAUNCH) -->
+<div class="modal-backdrop" id="quickStartModal">
+  <div class="modal">
+    <h3><svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт шоу (главный компьютер)</h3>
+    <div class="callout" style="margin-bottom:10px;">
+      Настройте комнату, микрофон/пульт и ИИ-трекер за 1 минуту перед выходом на площадку.
+    </div>
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);">
+        <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">1. КОМНАТА И КОМАНДА</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;" id="qsRoomBadge">Комната: —</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;" id="qsCrewCount">Участников в сети: 1</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="qsOpenQrBtn" style="font-size:12px;padding:5px 9px;">QR-код команды</button>
+          <button type="button" id="qsOpenScriptBtn" style="font-size:12px;padding:5px 9px;">Сценарий</button>
+        </div>
+      </div>
+      <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);">
+        <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">2. ИСТОЧНИК ЗВУКА / ПУЛЬТ</div>
+        <div class="field" style="margin-bottom:6px;">
+          <select id="qsProfileSelect" style="font-size:12px;">
+            <option value="HALL_MIC">Микрофон в зале</option>
+            <option value="MIXER_LINE">Пульт / Карта захвата</option>
+            <option value="HEADSET">Гарнитура / Петличка</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <select id="qsDeviceSelect" style="font-size:12px;"><option value="">Системное по умолчанию</option></select>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="qsMicTestBtn" style="font-size:12px;padding:5px 9px;"><svg class="ic"><use href="#ic-radio"/></svg> Тест звука</button>
+          <button type="button" id="qsCalibBtn" style="font-size:12px;padding:5px 9px;"><svg class="ic"><use href="#ic-sliders"/></svg> Шум (3с)</button>
+        </div>
+      </div>
+    </div>
+    <div style="padding:10px 12px;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:var(--r-md);margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">3. ИИ-ТРЕКЕР И АДАПТИВНЫЕ ТАЙМЕРЫ</div>
+      <div class="grid-2">
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsAutoAiToggle" checked style="width:auto;" /> Автопереход ИИ по речи</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsBidirToggle" checked style="width:auto;" /> Умный возврат и перескоки по всему залу</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsSongAutoToggle" checked style="width:auto;" /> Автопереход после окончания песни</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;"><input type="checkbox" id="qsTrainRecToggle" checked style="width:auto;" /> Запись звука и лога для обучения ИИ</label>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" onclick="closeModal('quickStartModal')">Закрыть</button>
+      <button type="button" class="primary" id="quickStartLaunchBtn" style="min-height:46px;padding:0 22px;font-size:14px;">▶ ЗАПУСТИТЬ ЭФИР</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PRODUCTION HUB v14.0 (RF PATCH, PROPS, GLOSSARY, PRINT & CSV) -->
+<div class="modal-backdrop" id="productionHubModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="margin:0;"><svg class="ic"><use href="#ic-layers"/></svg> Production Hub</h3>
+      <button type="button" onclick="closeModal('productionHubModal')">Закрыть</button>
+    </div>
+    <div class="hub-tabs">
+      <button type="button" class="hub-tab-btn active" data-hub-tab="patch" id="hubTabPatchBtn"><svg class="ic"><use href="#ic-mic"/></svg> Пач-лист и чеклист</button>
+      <button type="button" class="hub-tab-btn" data-hub-tab="glossary" id="hubTabGlossaryBtn"><svg class="ic"><use href="#ic-cpu"/></svg> Глоссарий ИИ</button>
+      <button type="button" class="hub-tab-btn" data-hub-tab="print" id="hubTabPrintBtn"><svg class="ic"><use href="#ic-print"/></svg> Печать и CSV</button>
+    </div>
+    <div class="hub-pane active" id="hubPanePatch">
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">RF-МИКРОФОНЫ И КАНАЛЫ ПУЛЬТА</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="patchActorInput" placeholder="Артист / Спикер" style="flex:1;min-width:110px;" />
+        <input type="text" id="patchChInput" placeholder="RF / Канал (напр. RF-04 / Ch 7)" style="flex:1;min-width:110px;" />
+        <button type="button" class="primary" id="addPatchBtn">+ Добавить</button>
+      </div>
+      <div id="rfPatchList" style="max-height:170px;overflow-y:auto;margin-bottom:12px;"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-bottom:6px;">РЕКВИЗИТ И ПРЕДПОКАЗНЫЙ ЧЕКЛИСТ</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="checkItemInput" placeholder="Пункт проверки (напр. Конфетти заряжены)" style="flex:1;min-width:160px;" />
+        <button type="button" class="primary" id="addCheckItemBtn">+ Пункт</button>
+      </div>
+      <div id="propsChecklist" style="max-height:170px;overflow-y:auto;"></div>
+    </div>
+    <div class="hub-pane" id="hubPaneGlossary">
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">
+        Добавьте редкие имена, термины и жаргон шоу — ИИ повысит их вес при поиске совпадений в зале.
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input type="text" id="glossaryWordInput" placeholder="Ключевое слово (напр. ледышка)" style="flex:1;min-width:120px;" />
+        <input type="text" id="glossaryAliasesInput" placeholder="Синонимы / как слышит ASR (через запятую)" style="flex:1;min-width:150px;" />
+        <button type="button" class="primary" id="addGlossaryBtn">+ Добавить</button>
+      </div>
+      <div id="glossaryList" style="max-height:260px;overflow-y:auto;"></div>
+    </div>
+    <div class="hub-pane" id="hubPanePrint">
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+        Сформируйте чистый лист меток (Cue Sheet A4) для печати за кулисами или выгрузите фактический тайминг прогона в CSV.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <select id="printDeptSelect" style="min-width:160px;">
+          <option value="ALL">Все цеха</option>
+          <option value="SOUND">Звук</option>
+          <option value="LIGHT">Свет</option>
+          <option value="VIDEO">Видео / LED</option>
+          <option value="BACKSTAGE">Закулисье</option>
+          <option value="DIRECTOR">Режиссёр</option>
+        </select>
+        <button type="button" class="primary" id="printCueSheetBtn"><svg class="ic"><use href="#ic-print"/></svg> Печать Cue Sheet (A4)</button>
+        <button type="button" id="exportTimingCsvBtn"><svg class="ic"><use href="#ic-chart"/></svg> Скачать тайминг (.csv)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SHOW ANALYTICS, LOGS & CONTEXT LEARNING (v8.0) -->
+<div class="modal-backdrop" id="analyticsModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <h3 style="margin:0;"><svg class="ic"><use href="#ic-chart"/></svg> Аналитика мероприятия и обучение</h3>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="logRecToggleBtn" class="success" style="min-height:34px;font-size:12px;">● REC Запись лога</button>
+        <button type="button" id="clearLogBtn" style="min-height:34px;font-size:12px;">Очистить</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-val" id="kpiAiAcc">—</div><div class="kpi-lbl">Точность ИИ</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiAutonomy">—</div><div class="kpi-lbl">Автономность</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiCrewReact">—</div><div class="kpi-lbl">Реакция цехов</div></div>
+      <div class="kpi-card"><div class="kpi-val" id="kpiHallStats" style="font-size:16px;white-space:nowrap;">—</div><div class="kpi-lbl">Фон / Импровиз. / Клипы</div></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;padding:10px 12px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-md);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <label style="margin:0;"><svg class="ic"><use href="#ic-mic"/></svg> Запись звука и телеметрии для дообучения ИИ</label>
+        <span class="mode-badge badge-soft" id="trainingStatsBadge">Сегментов: 0 · 0.0 МБ</span>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">
+        <input type="checkbox" id="trainingRecToggle" checked style="width:auto;" />
+        Автоматически сохранять аудио (Opus 60с) и лог распознавания во время эфира
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="linkTrainingDirBtn" class="primary" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-folder"/></svg> Привязать папку ПК (Авто-Google Диск)</button>
+        <button type="button" id="downloadTrainingDatasetBtn" style="font-size:12px;padding:6px 10px;">⬇ Скачать датасет (.jsonl + аудио)</button>
+        <button type="button" id="openDriveTrainingBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-signal"/></svg> Папка обучения в Google Диске</button>
+        <button type="button" id="clearTrainingDataBtn" style="font-size:12px;padding:6px 10px;"><svg class="ic"><use href="#ic-trash"/></svg> Очистить записи</button>
+      </div>
+      <div class="hint" id="trainingDirStatusHint" style="margin-top:5px;">Выберите папку <code style="font-family:var(--mono);">C:\StageSync_Pro\training_data</code> на ПК — файлы будут автоматически улетать в Google Диск.</div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <label style="margin:0;">Проблемные строки (где человек поправлял ИИ)</label>
+        <button type="button" id="learnContextBtn" class="warn" style="min-height:34px;font-size:12px;"><svg class="ic"><use href="#ic-cpu"/></svg> Обучить контекст комнаты</button>
+      </div>
+      <div id="analyticsIssuesBox" class="hint" style="padding:8px 10px;background:var(--surface-0);border:1px solid var(--border);border-radius:var(--r-sm);">Пока поправок нет — ИИ идёт точно по сценарию.</div>
+      <div class="hint" id="analyticsAliasCount" style="margin-top:4px;">Выученных фраз контекста: 0</div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>Хронология событий (последние 40)</label>
+      <div class="log-list" id="analyticsTimeline"></div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="downloadTxtReportBtn"><svg class="ic"><use href="#ic-doc"/></svg> Отчёт (.txt)</button>
+        <button type="button" id="downloadJsonLogBtn"><svg class="ic"><use href="#ic-layers"/></svg> Лог (.json)</button>
+      </div>
+      <button type="button" class="primary" onclick="closeModal('analyticsModal')">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+
+</body>
+</html>

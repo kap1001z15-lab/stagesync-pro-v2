@@ -1,10 +1,23 @@
+# StageSync Pro v16.0 Bridge & Hybrid Offline STT dependencies
+# Core LAN Hub + HTTP/WS Bridge
 aiohttp>=3.10.0
+websockets>=13.0
 python-osc>=1.9.0
-# Опционально для MIDI/MSC (GrandMA2/пульт):
-# mido>=1.3.2
+
+# Direct Mixer Capture (WASAPI / ASIO / MME / Core Audio) + DSP
+sounddevice>=0.5.0
+soundfile>=0.12.1
+numpy>=1.26.0
+scipy>=1.13.0
+
+# Hybrid Offline Streaming Speech AI (CPU 300ms + GPU/CPU Whisper arbiter)
+sherpa-onnx>=1.10.0
+faster-whisper>=1.1.0
+
+# Optional Hardware / Legacy
+mido>=1.3.2
 # python-rtmidi>=1.5.8
-# Опционально для локального плеера подложек и офлайн-распознавания с канала пульта:
-# sounddevice>=0.5.0
-# soundfile>=0.12.1
-# numpy>=1.26.0
 # vosk>=0.3.45
+
+# Desktop sidecar packaging (PyInstaller)
+pyinstaller>=6.11.0

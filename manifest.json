@@ -1,11 +1,14 @@
 {
   "id": "./",
-  "name": "StageSync Pro v15.0 Pro Edition",
+  "name": "StageSync Pro v16.0 Commercial Edition",
   "short_name": "StageSync Pro",
   "description": "Профессиональная автономная консоль ведения живых концертов с ИИ-трекером речи, защищённой синхронизацией и аппаратным мостом.",
   "start_url": "./index.html",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#111318",
   "theme_color": "#111318",

@@ -1,0 +1,25 @@
+{
+  "name": "stagesync-pro",
+  "private": true,
+  "version": "16.0.0",
+  "description": "StageSync Pro v16.0 Commercial Edition — Showcalling, Hybrid Offline STT & Show-Control Console",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^2.1.9"
+  }
+}

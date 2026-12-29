@@ -1,0 +1,14 @@
+<svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" class="ss-logo-monolith">
+  <rect width="80" height="80" rx="18" fill="#111318"/>
+  <path class="ss-logo-ring" d="M 18.33 62.44 A 31.20 31.20 0 0 1 34.58 9.27" fill="none" stroke="#EAEAE6" stroke-width="4.0" stroke-linecap="round"/>
+  <path class="ss-logo-ring" d="M 45.42 9.27 A 31.20 31.20 0 0 1 61.67 62.44" fill="none" stroke="#EAEAE6" stroke-width="4.0" stroke-linecap="round"/>
+  <rect class="ss-logo-notch" x="38.2" y="5.0" width="3.6" height="7.6" rx="1.8" fill="#10B981"/>
+  <rect x="22.2" y="33.0" width="4.6" height="14.0" rx="2.3" fill="#10B981"/>
+  <rect x="30.0" y="25.5" width="4.6" height="29.0" rx="2.3" fill="#10B981"/>
+  <rect class="ss-logo-center-bar" x="37.8" y="19.5" width="4.6" height="41.0" rx="2.3" fill="#EAEAE6"/>
+  <rect x="45.6" y="25.5" width="4.6" height="29.0" rx="2.3" fill="#F97316"/>
+  <rect x="53.4" y="33.0" width="4.6" height="14.0" rx="2.3" fill="#EF4444"/>
+  <rect x="26.5" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#10B981"/>
+  <rect x="36.3" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#F97316"/>
+  <rect x="46.1" y="67.5" width="7.4" height="3.8" rx="1.9" fill="#EF4444"/>
+</svg>

@@ -87,3 +87,11 @@
 [2026-12-29 13:19:51] Drive updated (RECOVERY_PASSPORT.md): 1yDTQ9HPrAXpFRkC5H_-hqdkRmW0Fb6hg
 [2026-12-29 13:19:52] Backup cycle complete.
 [2026-12-29 14:07:34] Changes detected (fingerprint: 20e4f20f2db4685f33dd4b4ce70bd436c101d50d18f0c8ad27e9d462fe1e4d68). Starting backup...
+[2026-12-29 14:07:41] GitHub push deferred/failed: To https://github.com/kap1001z15-lab/stagesync-pro-v2.git  ! [remote rejected] main -> main (cannot lock ref 'refs/heads/main': is at 0a4ebbeeca7457068bfedb660b434ea87a48a3a4 but expected de7c88c17cd5ff5913cc075c8c42dd48663f3dbf) error: failed to push some refs to 'https://github.com/kap1001z15-lab/stagesync-pro-v2.git'
+[2026-12-29 14:07:43] Drive updated (index.html): 1LD75f9EXpsz6gTHRnloJ1an6eHmUoK0X
+[2026-12-29 14:07:45] Drive updated (ny-show-script.json): 1opW0KploPHtHD-CiSR4tWb0vig1Gk5zQ
+[2026-12-29 14:07:47] Drive updated (StageSync_Pro_latest.zip): 1K1yAi7C_lklJKoTFRhBysJ6VmbA-78p3
+[2026-12-29 14:07:51] Drive updated (StageSync_Pro_repo.bundle): 1yXJuej8snj-IzLo-cd_eybjVMTCXz2_T
+[2026-12-29 14:07:53] Drive updated (RECOVERY_PASSPORT.md): 1yDTQ9HPrAXpFRkC5H_-hqdkRmW0Fb6hg
+[2026-12-29 14:07:53] Backup cycle complete.
+[2026-12-29 15:55:03] Changes detected (fingerprint: ce6bdcf00727d98a4a172b00d453b04b1c63b4248d3cdbbba4141ff008be0c1e). Starting backup...
