@@ -65,6 +65,32 @@ except ImportError:
     mido = None
     HAS_MIDO = False
 
+try:
+    from audio_capture import HAS_SOUNDDEVICE as HAS_SD_CAP, MixerAudioCapture, list_input_devices
+except ImportError:
+    HAS_SD_CAP = False
+    MixerAudioCapture = None
+    list_input_devices = lambda: []
+
+try:
+    from stt_engine import (
+        HAS_FASTER_WHISPER,
+        HAS_SHERPA,
+        HybridSttSession,
+        ModelManager,
+        detect_gpu_info,
+        get_default_models_dir,
+    )
+    HAS_HYBRID_STT = True
+except ImportError:
+    HAS_FASTER_WHISPER = False
+    HAS_SHERPA = False
+    HybridSttSession = None
+    ModelManager = None
+    detect_gpu_info = lambda: (0, "CPU")
+    get_default_models_dir = lambda: Path(__file__).resolve().parent / "models"
+    HAS_HYBRID_STT = False
+
 BRIDGE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BRIDGE_DIR.parent
 LOGS_DIR = BRIDGE_DIR / "logs"
@@ -914,6 +940,7 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
         app_inst["http_session"] = aiohttp.ClientSession()
 
     async def on_cleanup(app_inst):
+        _stop_hybrid_stt()
         state.cancel_all_pending("shutdown")
         state.audio_engine.stop()
         await state.conn_mgr.close_all()
@@ -929,7 +956,7 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
         headers = {"Access-Control-Allow-Origin": origin} if origin else {}
         return web.json_response({
             "ok": True,
-            "version": "15.0",
+            "version": "16.0",
             "lan_ip": get_lan_ip(),
             "port": cfg.get("bind_port", 8765),
             "mode": state.mode,
@@ -938,6 +965,12 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
             "pending_tasks": len(state.pending_delay_tasks),
             "conn_health": state.conn_mgr.snapshot(),
             "targets": list((cfg.get("targets") or {}).keys()),
+            "stt_engines": {
+                "sherpa_onnx": HAS_SHERPA,
+                "faster_whisper": HAS_FASTER_WHISPER,
+                "vosk": HAS_VOSK,
+                "sounddevice": HAS_SD_CAP,
+            },
         }, headers=headers)
 
     async def handle_static(request):
@@ -945,12 +978,15 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
         parts = Path(rel).parts
         if any(p.startswith(".") for p in parts):
             raise web.HTTPNotFound()
-        is_allowed_icon = len(parts) == 2 and parts[0] == "icons" and (parts[1].endswith(".png") or parts[1].endswith(".svg"))
-        if rel not in STATIC_ALLOWLIST and not is_allowed_icon:
+        dist_dir = Path(cfg["static_dir"]).resolve() if cfg.get("static_dir") else (PROJECT_DIR / "dist").resolve()
+        static_root = dist_dir if (dist_dir / "index.html").is_file() else PROJECT_DIR.resolve()
+        is_allowed_icon = len(parts) == 2 and parts[0] == "icons" and (parts[1].endswith(".png") or parts[1].endswith(".svg") or parts[1].endswith(".ico"))
+        is_allowed_asset = len(parts) == 2 and parts[0] == "assets" and any(parts[1].endswith(ext) for ext in (".js", ".mjs", ".css", ".png", ".svg", ".json", ".woff2"))
+        is_allowed_script = len(parts) == 2 and parts[0] == "scripts" and parts[1].endswith(".json")
+        if rel not in STATIC_ALLOWLIST and not is_allowed_icon and not is_allowed_asset and not is_allowed_script:
             raise web.HTTPNotFound()
-        project_root = PROJECT_DIR.resolve()
-        safe_path = (project_root / rel).resolve()
-        if not safe_path.is_relative_to(project_root) or not safe_path.is_file():
+        safe_path = (static_root / rel).resolve()
+        if not safe_path.is_relative_to(static_root) or not safe_path.is_file():
             raise web.HTTPNotFound()
         return web.FileResponse(safe_path)
 
@@ -1131,6 +1167,99 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                     state.rooms.pop(joined_room, None)
         return ws
 
+    def _cors_headers(request: web.Request) -> dict:
+        origin = request.headers.get("Origin")
+        if not origin:
+            return {}
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        }
+
+    model_mgr = ModelManager(Path(cfg.get("models_dir") or get_default_models_dir())) if HAS_HYBRID_STT else None
+    app["model_manager"] = model_mgr
+    app["active_capture"] = None
+    app["active_hybrid_stt"] = None
+
+    async def handle_cors_options(request: web.Request):
+        if not _is_origin_allowed(request, cfg):
+            raise web.HTTPForbidden(text="Origin not allowed")
+        return web.Response(status=204, headers=_cors_headers(request))
+
+    async def handle_audio_devices(request: web.Request):
+        if not _is_origin_allowed(request, cfg):
+            raise web.HTTPForbidden(text="Origin not allowed")
+        if not _check_http_bearer(request):
+            raise web.HTTPUnauthorized(text="UNAUTHORIZED")
+        devs = await asyncio.to_thread(list_input_devices)
+        return web.json_response({"ok": True, "devices": devs}, headers=_cors_headers(request))
+
+    async def handle_stt_status(request: web.Request):
+        if not _is_origin_allowed(request, cfg):
+            raise web.HTTPForbidden(text="Origin not allowed")
+        if not _check_http_bearer(request):
+            raise web.HTTPUnauthorized(text="UNAUTHORIZED")
+        cuda_cnt, gpu_name = await asyncio.to_thread(detect_gpu_info)
+        models = model_mgr.list_models_status() if model_mgr else []
+        sess = app.get("active_hybrid_stt")
+        return web.json_response({
+            "ok": True,
+            "engines": {
+                "sherpa_onnx": HAS_SHERPA,
+                "faster_whisper": HAS_FASTER_WHISPER,
+                "vosk": HAS_VOSK,
+                "sounddevice": HAS_SD_CAP,
+            },
+            "cuda_devices": cuda_cnt,
+            "gpu_name": gpu_name,
+            "models": models,
+            "active": bool(sess is not None),
+            "active_engine": sess.engine if sess is not None else "",
+            "models_dir": str(model_mgr.models_dir) if model_mgr else "",
+        }, headers=_cors_headers(request))
+
+    async def handle_stt_download_model(request: web.Request):
+        if not _is_origin_allowed(request, cfg):
+            raise web.HTTPForbidden(text="Origin not allowed")
+        if not _check_http_bearer(request):
+            raise web.HTTPUnauthorized(text="UNAUTHORIZED")
+        if not model_mgr:
+            return web.json_response({"ok": False, "detail": "STT_ENGINE_MISSING"}, status=500, headers=_cors_headers(request))
+        body = await request.json()
+        model_id = str(body.get("model_id") or "").strip()
+        if not model_id:
+            return web.json_response({"ok": False, "detail": "MISSING_MODEL_ID"}, status=400, headers=_cors_headers(request))
+        loop = asyncio.get_running_loop()
+
+        def _prog(evt: dict):
+            asyncio.run_coroutine_threadsafe(_broadcast_bridge(evt), loop)
+
+        def _bg_dl():
+            try:
+                model_mgr.download_model(model_id, on_progress=_prog)
+            except Exception:
+                pass
+
+        threading.Thread(target=_bg_dl, daemon=True).start()
+        return web.json_response({"ok": True, "model_id": model_id, "status": "downloading"}, headers=_cors_headers(request))
+
+    def _stop_hybrid_stt():
+        cap = app.get("active_capture")
+        sess = app.get("active_hybrid_stt")
+        app["active_capture"] = None
+        app["active_hybrid_stt"] = None
+        if sess is not None:
+            try:
+                sess.stop()
+            except Exception:
+                pass
+        if cap is not None:
+            try:
+                cap.stop()
+            except Exception:
+                pass
+
     async def _broadcast_bridge(payload_obj: dict):
         msg_str = json.dumps(payload_obj)
         for peer in list(state.bridge_clients):
@@ -1226,7 +1355,7 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                     await ws.send_str(json.dumps({"v": 1, "type": "AUTH_RESULT", "authed": authed}))
                     continue
 
-                if not authed and ptype in ("SET_MODE", "PANIC_ALL_SAFE", "SAFE_MACRO", "EXEC_CUE", "CANCEL_PENDING", "ha_role", "PRECHECK_TARGETS", "START_STT", "STOP_STT"):
+                if not authed and ptype in ("SET_MODE", "PANIC_ALL_SAFE", "SAFE_MACRO", "EXEC_CUE", "CANCEL_PENDING", "ha_role", "PRECHECK_TARGETS", "START_STT", "STOP_STT", "UPDATE_STT_CONTEXT"):
                     await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": "UNAUTHORIZED_BRIDGE_TOKEN"}))
                     continue
 
@@ -1253,14 +1382,62 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                     await ws.send_str(json.dumps({"v": 1, "type": "PENDING_CANCELLED", "count": count}))
                     continue
 
+                if ptype == "UPDATE_STT_CONTEXT":
+                    sess = app.get("active_hybrid_stt")
+                    if sess is not None:
+                        sess.update_context_prompt(str(pkt.get("context_prompt") or ""))
+                    continue
+
                 if ptype == "START_STT":
+                    req_engine = str(pkt.get("engine") or "HYBRID").upper()
+                    loop = asyncio.get_running_loop()
+                    # Prefer v16.0 Hybrid Offline STT (sherpa-onnx + faster-whisper + WASAPI/ASIO)
+                    if HAS_HYBRID_STT and HAS_SD_CAP and model_mgr and req_engine in ("HYBRID", "SHERPA_ONLY", "WHISPER_ONLY"):
+                        await asyncio.to_thread(_stop_hybrid_stt)
+
+                        def _emit_ws(evt: dict):
+                            asyncio.run_coroutine_threadsafe(_broadcast_bridge(evt), loop)
+
+                        try:
+                            cap = MixerAudioCapture(
+                                device_id=pkt.get("device_id"),
+                                channel_mode=str(pkt.get("channel_mode") or "LEFT"),
+                                channel_index=int(pkt.get("channel_index") or 0),
+                                gain_db=float(pkt.get("gain_db") or 0.0),
+                                hpf_enabled=bool(pkt.get("hpf_enabled", True)),
+                                on_meter=_emit_ws,
+                            )
+                            sess = HybridSttSession(
+                                model_manager=model_mgr,
+                                engine=req_engine,
+                                language=str(pkt.get("language") or "ru"),
+                                whisper_model=str(pkt.get("whisper_model") or "small"),
+                                context_prompt=str(pkt.get("context_prompt") or ""),
+                                on_event=_emit_ws,
+                            )
+                            cap_info = await asyncio.to_thread(cap.start)
+                            loaded = await asyncio.to_thread(sess.start, cap.frame_queue)
+                            app["active_capture"] = cap
+                            app["active_hybrid_stt"] = sess
+                            await ws.send_str(json.dumps({
+                                "v": 1,
+                                "type": "STT_STARTED",
+                                "engine": req_engine,
+                                "capture": cap_info,
+                                "loaded": loaded,
+                            }))
+                        except Exception as exc:
+                            await asyncio.to_thread(_stop_hybrid_stt)
+                            await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": f"HYBRID_STT_ERROR: {exc}"}))
+                        continue
+
+                    # Legacy Vosk fallback
                     model_dir = Path(cfg.get("vosk_model_dir") or (BRIDGE_DIR / "vosk-model"))
                     if not HAS_VOSK or not HAS_LOCAL_AUDIO:
-                        await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": "STT_UNAVAILABLE: install vosk & sounddevice"}))
+                        await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": "STT_UNAVAILABLE: install sherpa-onnx/faster-whisper & sounddevice"}))
                     elif not model_dir.is_dir():
                         await ws.send_str(json.dumps({"v": 1, "type": "ERROR", "detail": f"STT_MODEL_NOT_FOUND: {model_dir}"}))
                     else:
-                        loop = asyncio.get_running_loop()
                         with state.stt_lock:
                             state.stt_active = False
                             old_thread = state.stt_thread
@@ -1282,11 +1459,11 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                                     if rec.AcceptWaveform(bytes(indata)):
                                         res = json.loads(rec.Result() or "{}").get("text", "").strip()
                                         if res:
-                                            asyncio.run_coroutine_threadsafe(ws.send_str(json.dumps({"type": "stt_final", "text": res})), loop)
+                                            asyncio.run_coroutine_threadsafe(ws.send_str(json.dumps({"type": "stt_final", "text": res, "engine": "vosk"})), loop)
                                     else:
                                         part = json.loads(rec.PartialResult() or "{}").get("partial", "").strip()
                                         if part:
-                                            asyncio.run_coroutine_threadsafe(ws.send_str(json.dumps({"type": "stt_interim", "text": part})), loop)
+                                            asyncio.run_coroutine_threadsafe(ws.send_str(json.dumps({"type": "stt_interim", "text": part, "engine": "vosk"})), loop)
 
                                 with sd.RawInputStream(samplerate=16000, blocksize=4000, dtype="int16", channels=1, callback=_cb):
                                     while state.stt_active:
@@ -1299,12 +1476,13 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                             state.stt_owner_ws = ws
                             state.stt_thread = threading.Thread(target=_stt_worker, args=(str(model_dir),), daemon=True)
                             state.stt_thread.start()
-                        await ws.send_str(json.dumps({"v": 1, "type": "STT_STARTED"}))
+                        await ws.send_str(json.dumps({"v": 1, "type": "STT_STARTED", "engine": "vosk"}))
                     continue
 
                 if ptype == "STOP_STT":
                     with state.stt_lock:
                         state.stt_active = False
+                    await asyncio.to_thread(_stop_hybrid_stt)
                     await ws.send_str(json.dumps({"v": 1, "type": "STT_STOPPED"}))
                     continue
 
@@ -1511,6 +1689,12 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
         return ws
 
     app.router.add_get("/api/bridge/health", handle_health)
+    app.router.add_get("/api/audio/devices", handle_audio_devices)
+    app.router.add_get("/api/stt/status", handle_stt_status)
+    app.router.add_post("/api/stt/download-model", handle_stt_download_model)
+    app.router.add_options("/api/audio/devices", handle_cors_options)
+    app.router.add_options("/api/stt/status", handle_cors_options)
+    app.router.add_options("/api/stt/download-model", handle_cors_options)
     app.router.add_post("/api/hw/trigger", handle_hw_trigger)
     app.router.add_post("/api/hw/timecode", handle_hw_timecode)
     app.router.add_post("/api/hw/incoming", handle_hw_incoming)
@@ -1521,31 +1705,66 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
     return app
 
 
-def load_config() -> dict:
+def load_config(token_file: Path = TOKEN_FILE) -> dict:
     cfg = {"bind_host": "0.0.0.0", "bind_port": 8765, "default_ttl_ms": 2500, "targets": {}}
     if TARGETS_FILE.is_file():
         cfg = json.loads(TARGETS_FILE.read_text(encoding="utf-8"))
     tok = str(cfg.get("auth_token") or "").strip()
     if not tok or tok in ("CHANGE_ME", "stagesync-local-studio-v14"):
-        if TOKEN_FILE.is_file():
-            tok = TOKEN_FILE.read_text(encoding="utf-8").strip()
+        if token_file.is_file():
+            tok = token_file.read_text(encoding="utf-8").strip()
         if not tok:
             tok = secrets.token_hex(24)
             try:
-                TOKEN_FILE.write_text(tok, encoding="utf-8")
+                token_file.parent.mkdir(parents=True, exist_ok=True)
+                token_file.write_text(tok, encoding="utf-8")
             except Exception:
                 pass
         cfg["auth_token"] = tok
     return cfg
 
 
+def _start_parent_pid_watchdog(parent_pid: int):
+    def _watch():
+        while True:
+            time.sleep(2.0)
+            try:
+                os.kill(parent_pid, 0)
+            except OSError:
+                os._exit(0)
+    threading.Thread(target=_watch, daemon=True).start()
+
+
 if __name__ == "__main__":
-    cfg = load_config()
+    import argparse
+
+    ap = argparse.ArgumentParser(description="StageSync Pro v16.0 Bridge & Hybrid Offline STT")
+    ap.add_argument("--host", default=None)
+    ap.add_argument("--port", type=int, default=None)
+    ap.add_argument("--token-file", default=None)
+    ap.add_argument("--static-dir", default=None)
+    ap.add_argument("--models-dir", default=None)
+    ap.add_argument("--parent-pid", type=int, default=0)
+    args = ap.parse_args()
+
+    tok_path = Path(args.token_file) if args.token_file else TOKEN_FILE
+    cfg = load_config(token_file=tok_path)
+    if args.host:
+        cfg["bind_host"] = args.host
+    if args.port:
+        cfg["bind_port"] = args.port
+    if args.static_dir:
+        cfg["static_dir"] = args.static_dir
+    if args.models_dir:
+        cfg["models_dir"] = args.models_dir
+    if args.parent_pid and args.parent_pid > 0:
+        _start_parent_pid_watchdog(args.parent_pid)
+
     host = cfg.get("bind_host", "0.0.0.0")
     port = int(cfg.get("bind_port", 8765))
     lan_ip = get_lan_ip()
-    print(f"StageSync Pro v15.0 Local Bridge listening on http://{lan_ip}:{port}/")
+    print(f"StageSync Pro v16.0 Local Bridge listening on http://{lan_ip}:{port}/")
     print(f"  -> Local Control WS: ws://127.0.0.1:{port}/bridge")
     print(f"  -> Venue LAN Hub WS: ws://{lan_ip}:{port}/sync")
-    print(f"  -> Bridge Auth Token (paste into Studio Bridge settings): {cfg['auth_token']}")
+    print(f"  -> Bridge Auth Token: {cfg['auth_token']}")
     web.run_app(create_app(cfg), host=host, port=port, print=None)

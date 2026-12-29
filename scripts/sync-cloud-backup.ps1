@@ -22,15 +22,17 @@ function Write-SyncLog($msg) {
 
 # 1. Вычисляем SHA-256 отпечаток ключевых файлов проекта
 $trackedFiles = @()
-foreach ($rel in @('index.html', 'manifest.json', 'sw.js', 'version.json', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore')) {
+foreach ($rel in @('index.html', 'manifest.json', 'sw.js', 'version.json', 'package.json', 'tsconfig.json', 'vite.config.ts', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore')) {
   $fp = Join-Path $ProjectDir $rel
   if (Test-Path $fp) { $trackedFiles += Get-Item $fp }
 }
-foreach ($sub in @('supabase', 'worker', 'scripts', 'icons', 'bridge', 'docs', 'training_data', '.github\workflows')) {
+foreach ($sub in @('src', 'tests', 'public', 'src-tauri', 'supabase', 'worker', 'scripts', 'icons', 'bridge', 'docs', 'training_data', '.github\workflows')) {
   $sp = Join-Path $ProjectDir $sub
   if (Test-Path $sp) {
     $trackedFiles += Get-ChildItem -Path $sp -File -Recurse | Where-Object {
-      $_.Name -ne '.bridge_token' -and $_.FullName -notmatch '\\(__pycache__|logs)\\' -and $_.Extension -notin '.sqlite','.sqlite3','.db','.pyc'
+      $_.Name -ne '.bridge_token' -and
+      $_.FullName -notmatch '\\(__pycache__|logs|models|_pyinstaller_build|target|binaries|node_modules|dist|releases)\\' -and
+      $_.Extension -notin '.sqlite','.sqlite3','.db','.pyc','.exe','.dmg','.spec'
     }
   }
 }
@@ -70,10 +72,24 @@ $bundlePath = Join-Path $BackupDir 'StageSync_Pro_repo.bundle'
 $stageDir = Join-Path $env:TEMP ("stagesync_zip_stage_" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 try {
-  foreach ($item in @('index.html', 'manifest.json', 'sw.js', 'version.json', 'qrcode.min.js', 'paho-mqtt.min.js', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore', 'icons', 'scripts', 'docs', 'supabase', 'worker', '.github')) {
+  foreach ($item in @('index.html', 'manifest.json', 'sw.js', 'version.json', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'qrcode.min.js', 'paho-mqtt.min.js', 'README.md', 'RECOVERY_PASSPORT.md', '.gitignore', 'src', 'tests', 'public', 'icons', 'scripts', 'docs', 'supabase', 'worker', '.github')) {
     $src = Join-Path $ProjectDir $item
     if (Test-Path $src) {
       Copy-Item -Path $src -Destination (Join-Path $stageDir $item) -Recurse -Force
+    }
+  }
+  $tauriSrc = Join-Path $ProjectDir 'src-tauri'
+  if (Test-Path $tauriSrc) {
+    $tauriDst = Join-Path $stageDir 'src-tauri'
+    New-Item -ItemType Directory -Force -Path $tauriDst | Out-Null
+    Get-ChildItem -Path $tauriSrc -File -Recurse | Where-Object {
+      $_.FullName -notmatch '\\(target|binaries|gen)\\' -and $_.Extension -notin '.exe','.dmg','.msi'
+    } | ForEach-Object {
+      $rel = $_.FullName.Substring($tauriSrc.Length).TrimStart('\')
+      $dest = Join-Path $tauriDst $rel
+      $destParent = Split-Path -Parent $dest
+      if (!(Test-Path $destParent)) { New-Item -ItemType Directory -Force -Path $destParent | Out-Null }
+      Copy-Item -Path $_.FullName -Destination $dest -Force
     }
   }
   $bridgeSrc = Join-Path $ProjectDir 'bridge'
@@ -88,7 +104,7 @@ try {
       $_.Name -notlike '*.key' -and
       $_.Name -notlike '*.pem' -and
       $_.Extension -ne '.pyc' -and
-      $_.FullName -notmatch '\\(__pycache__|logs)\\'
+      $_.FullName -notmatch '\\(__pycache__|logs|models|_pyinstaller_build)\\'
     } | ForEach-Object {
       $rel = $_.FullName.Substring($bridgeSrc.Length).TrimStart('\')
       $dest = Join-Path $bridgeDst $rel

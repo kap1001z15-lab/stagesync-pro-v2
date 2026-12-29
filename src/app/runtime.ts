@@ -9414,13 +9414,29 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             content: tele.map((r) => JSON.stringify(r)).join('\n'),
           },
         ];
+        const webmParts = [];
+        const otherChunks = [];
         for (let i = 0; i < chunks.length; i++) {
           const ch = chunks[i];
           if (!ch || !ch.blob) continue;
-          const ab = await ch.blob.arrayBuffer();
-          const ext = String(ch.mime || '').includes('mp4') ? 'm4a' : 'webm';
+          const isMp4 = String(ch.mime || '').includes('mp4');
+          if (isMp4) otherChunks.push(ch);
+          else webmParts.push(new Uint8Array(await ch.blob.arrayBuffer()));
+        }
+        if (webmParts.length) {
+          const totalLen = webmParts.reduce((s, p) => s + p.byteLength, 0);
+          const merged = new Uint8Array(totalLen);
+          let off = 0;
+          for (const p of webmParts) { merged.set(p, off); off += p.byteLength; }
           entries.push({
-            name: `stagesync_audio_${state.code}_${i + 1}.${ext}`,
+            name: `stagesync_audio_${state.code}_full.webm`,
+            content: merged,
+          });
+        }
+        for (let i = 0; i < otherChunks.length; i++) {
+          const ab = await otherChunks[i].blob.arrayBuffer();
+          entries.push({
+            name: `stagesync_audio_${state.code}_${i + 1}.m4a`,
             content: new Uint8Array(ab),
           });
         }

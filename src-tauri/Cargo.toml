@@ -1,0 +1,23 @@
+[package]
+name = "stagesync-pro"
+version = "16.0.0"
+description = "StageSync Pro v16.0 Commercial Edition — Showcalling, Hybrid Offline STT & Show-Control Console"
+authors = ["StageSync Pro"]
+edition = "2021"
+
+[lib]
+name = "stagesync_pro_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand = "0.8"
+local-ip-address = "0.6"
