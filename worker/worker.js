@@ -153,11 +153,21 @@ async function runWhisper(env, audioBytes, cleanedBase64, language = 'ru', promp
   if (!env.AI) {
     throw new Error('Binding AI не подключён. В Cloudflare добавьте binding "AI" -> Workers AI.');
   }
-  const model = env.WHISPER_MODEL || '@cf/openai/whisper';
+  // Default to whisper-large-v3-turbo: accepts base64 directly without number[] RAM bloat
+  const model = env.WHISPER_MODEL || '@cf/openai/whisper-large-v3-turbo';
   const cleanPrompt = String(prompt || '').trim().slice(0, 350);
   if (model.includes('large-v3-turbo')) {
+    let b64 = cleanedBase64;
+    if (!b64 && audioBytes instanceof Uint8Array) {
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < audioBytes.length; i += chunk) {
+        bin += String.fromCharCode(...audioBytes.subarray(i, i + chunk));
+      }
+      b64 = btoa(bin);
+    }
     const payload = {
-      audio: cleanedBase64,
+      audio: b64,
       task: 'transcribe',
       language,
     };
@@ -165,9 +175,11 @@ async function runWhisper(env, audioBytes, cleanedBase64, language = 'ru', promp
     const res = await env.AI.run(model, payload);
     return { text: (res && res.text ? res.text : '').trim(), model };
   }
-  // Pass Uint8Array directly to avoid JS array memory spikes (no Array.from).
   const bytes = audioBytes instanceof Uint8Array ? audioBytes : base64ToUint8Array(cleanedBase64);
-  const payload = { audio: bytes };
+  if (bytes.byteLength > 384 * 1024) {
+    throw new Error('Для legacy @cf/openai/whisper лимит аудио 384 КБ (переключитесь на whisper-large-v3-turbo).');
+  }
+  const payload = { audio: [...bytes] };
   if (cleanPrompt) payload.initial_prompt = cleanPrompt;
   const res = await env.AI.run(model, payload);
   return { text: (res && res.text ? res.text : '').trim(), model };
@@ -288,7 +300,7 @@ export default {
           version: '15.0',
           cors_strict: true,
           whisper_bound: Boolean(env.AI),
-          whisper_model: env.WHISPER_MODEL || '@cf/openai/whisper',
+          whisper_model: env.WHISPER_MODEL || '@cf/openai/whisper-large-v3-turbo',
           gemini_configured: Boolean(env.GEMINI_API_KEY),
           gemini_model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
           telegram_configured: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),

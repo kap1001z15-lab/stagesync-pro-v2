@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#111318" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss: ws: http://127.0.0.1:* http://localhost:* http://192.168.*:* http://10.*:*;" />
   <title>StageSync Pro v15.0 Pro Edition</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
@@ -13,7 +14,7 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script defer src="./qrcode.min.js"></script>
   <script defer src="./paho-mqtt.min.js"></script>
   <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -273,72 +274,50 @@
 
     /* Tablet (768px-1199px): dedicated right thumb-control column */
     .tablet-thumb-rail { display: none; }
-    @media (min-width: 768px) and (max-width: 1199px) {
-      .tablet-thumb-rail {
-        display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-        width: 96px; flex-shrink: 0; padding: 10px 8px;
-        background: var(--bg-surface); border-left: 1px solid var(--border-hairline);
-      }
-      .tablet-thumb-rail button {
-        width: 100%; min-height: 64px; border-radius: 12px; font-size: 12px; font-weight: 800;
-        flex-direction: column; gap: 4px;
-      }
-      #tabRailHoldBtn { background: transparent; color: var(--signal-danger); border: 1.5px solid var(--signal-danger); }
-      #tabRailPttBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 84px; }
-      #tabRailGoBtn { background: var(--signal-go); color: #062118; border: 1px solid var(--signal-go); min-height: 112px; font-size: 16px; }
-      .dock { display: none !important; }
-    }
-
-    /* Smartphone OLED (<= 767px) — strict #000000 OLED canvas & single bottom thumb row */
-    @media (max-width: 767px) {
-      :root, [data-theme="dark"] {
-        --bg-canvas: #000000;
-        --bg-surface: #0A0B0E;
-        --bg-elevated: #121418;
-        --border-hairline: rgba(255, 255, 255, 0.10);
-        --text-primary: #F6F6F3;
-      }
-      .quick-inspector { display: none !important; }
-      .seg-v15 { display: none !important; }
-      #topPanicBtn { display: none !important; }
-      .anchor-timer-strip { padding: 8px 12px; gap: 10px; }
-      .anchor-timer-val { font-size: 28px; }
-      .dock { padding: 8px 10px calc(8px + var(--safe-bottom)) !important; }
-      .dock .override-group { display: grid !important; grid-template-columns: 76px 1fr 94px; gap: 8px; }
-      #prevLineBtn, #modeToggleBtn, #holdShowBtn, #stopAiBtn { display: none !important; }
-      #undoJumpBtn { display: inline-flex !important; justify-content: center; min-height: 52px; font-size: 13px; font-weight: 700; }
-      #nextLineBtn { min-height: 52px !important; font-size: 16px !important; width: 100%; }
-      #mobDockPttBtn { display: inline-flex !important; justify-content: center; min-height: 52px; font-size: 13px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-hairline); color: var(--text-primary); border-radius: 11px; }
-      /* Avoid duplicate trigger banners above script on compact phone */
-      .cue-hud .cue-card.next { display: none; }
-    }
+    /* Mobile OLED bottom PTT hidden on desktop */
     #mobDockPttBtn { display: none; }
 
-    /* Stage / TV Confidence Monitor (10-15m readability, zero neon glow) */
+    /* Stage / TV Confidence Monitor (10-15m readability, isolated from Light theme, zero neon glow) */
     .stage-monitor-overlay {
+      --bg-canvas: #0B0D11;
+      --bg-surface: #14171D;
+      --bg-elevated: #1B1F27;
+      --text-primary: #F3F4F6;
+      --text-secondary: #9CA3AF;
+      --border-hairline: #262B36;
       background: #0B0D11 !important;
-      padding: 28px 36px !important;
+      color: #F3F4F6 !important;
+      padding: 24px 36px !important;
+    }
+    .stage-monitor-overlay .overlay-close-btn { opacity: 0.35; transition: opacity 0.2s ease; }
+    .stage-monitor-overlay .overlay-close-btn:hover,
+    .stage-monitor-overlay .overlay-close-btn:focus-visible { opacity: 1; }
+    .stage-monitor-current {
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
     }
     .stage-dept-bars {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
-      margin-top: 12px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin-top: 16px;
     }
     .stage-dept-bar {
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px 14px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 18px; min-height: 70px; border-radius: 10px;
       background: #14171D; border: 1px solid #262B36;
-      border-left: 8px solid #374151;
-      font-size: 15px; font-weight: 700; color: #9CA3AF;
+      border-left: 14px solid #374151;
+      font-size: clamp(18px, 2.1vw, 28px); font-weight: 800; color: #9CA3AF;
+      letter-spacing: 0.02em;
     }
-    .stage-dept-bar.ready { border-left-color: #10B981; color: #EAEAE6; }
-    .stage-dept-bar.standby { border-left-color: #F97316; color: #EAEAE6; }
-    .stage-dept-bar.alert { border-left-color: #EF4444; color: #EAEAE6; }
+    .stage-dept-bar .sbar-state { font-family: var(--mono); font-size: 0.72em; opacity: 0.85; }
+    .stage-dept-bar.ready { border-left-color: #10B981; background: rgba(16, 185, 129, 0.16); color: #F3F4F6; }
+    .stage-dept-bar.standby { border-left-color: #F97316; background: rgba(249, 115, 22, 0.16); color: #F3F4F6; }
+    .stage-dept-bar.alert { border-left-color: #EF4444; background: rgba(239, 68, 68, 0.18); color: #F3F4F6; }
     #stageMonitorTimer {
       font-family: var(--mono); font-variant-numeric: tabular-nums;
-      font-size: clamp(42px, 8vw, 96px) !important; font-weight: 800 !important;
+      font-size: clamp(44px, 8.5vw, 102px) !important; font-weight: 800 !important;
       line-height: 1; white-space: nowrap; color: #F97316 !important;
     }
     #stageMonitorTimer.overrun { color: #EF4444 !important; }
+    #stageMonitorTimer.calm { color: #EAEAE6 !important; }
 
     * {
       box-sizing: border-box;
@@ -1749,10 +1728,176 @@
       gap: 8px;
       padding: 7px 9px;
       border-radius: 8px;
-      background: rgba(255,255,255,0.03);
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
       margin-bottom: 6px;
       font-size: 12.5px;
+    }
+
+    /* =====================================================================
+       v15.1 AUDIT FIXES — FINAL CASCADE ORDER (Light Theme, Anti-Slop,
+       Master Bar, No Loophole Effect, Tablet Rail, Smartphone OLED)
+       ===================================================================== */
+
+    /* Remove neon box-shadow glows (80/20 Apple Pro discipline) */
+    .dot.online, .listen-hw-btn.listening .listen-led, .standby-chip .led-dot { box-shadow: none !important; }
+
+    /* Remove vertical duplication: standbyMatrixBar & inlineBlockTimer replaced by anchorTimerStrip + compactDeptDotsBar */
+    #standbyMatrixBar, #inlineBlockTimer, .banner.block-timer { display: none !important; }
+    .cue-hud { padding: 5px 10px 4px; gap: 6px; }
+    .cue-card { padding: 6px 10px; min-height: 40px; }
+    #scriptPanel { position: relative; }
+
+    /* Quick Inspector overlays script bottom padding on shorter viewports so teleprompter never collapses */
+    @media (max-height: 860px) {
+      .quick-inspector.qi-expanded {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 26;
+        box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.42);
+      }
+    }
+
+    /* Master Bar responsive discipline — zero horizontal clipping at 1920, 1280, and 1024 */
+    #quickStartBtn { display: none !important; }
+    #showEtaPill, #tempoDeltaPill { display: none !important; }
+    @media (min-width: 1680px) {
+      #showEtaPill, #tempoDeltaPill { display: inline-flex !important; }
+    }
+    @media (max-width: 1520px) {
+      #themeSwitcher { display: none !important; }
+      #themeCycleBtn { display: inline-flex !important; }
+      .stage-phase-chip { max-width: 145px; }
+    }
+    #themeCycleBtn { display: none; padding: 4px 8px; font-size: 11.5px; }
+    @media (max-width: 1260px) {
+      .brand-name-pro { display: none; }
+      #profileChipBtn { display: none !important; }
+      #hardOutPill { display: none !important; }
+      .stage-phase-chip { max-width: 112px; }
+    }
+    @media (max-width: 1120px) {
+      #sessionModeSwitcher { display: none !important; }
+      .transport-center { display: none !important; }
+    }
+
+    /* Monolith Dial uses semantic tokens in both Dark & Light themes */
+    .ss-logo-monolith rect[fill="#10B981"] { fill: var(--signal-go); }
+    .ss-logo-monolith rect[fill="#F97316"] { fill: var(--signal-standby); }
+    .ss-logo-monolith rect[fill="#EF4444"] { fill: var(--signal-danger); }
+
+    /* Complete WCAG AA/AAA Light Theme overrides (0 unreadable white-on-white or dark-on-dark) */
+    [data-theme="light"] .line-text { color: #374151; font-weight: 400; }
+    [data-theme="light"] .line-card.active .line-text { color: #0F172A; font-weight: 500; }
+    [data-theme="light"] .line-text .w.word-spoken { color: #6B7280; }
+    [data-theme="light"] .line-text .w.word-cursor { color: #065F46; background: rgba(5, 150, 105, 0.16); }
+    [data-theme="light"] mark.heard-hit { color: #065F46; background: rgba(5, 150, 105, 0.18); }
+    [data-theme="light"] .line-card:hover { background: rgba(15, 23, 42, 0.035); }
+    [data-theme="light"] .line-card.active { background: rgba(5, 150, 105, 0.09); border-color: rgba(5, 150, 105, 0.42); }
+    [data-theme="light"] .now-live-pill { color: #065F46; background: rgba(5, 150, 105, 0.14); border-color: rgba(5, 150, 105, 0.35); }
+    [data-theme="light"] .line-card.active .cue-chip { color: #065F46; background: rgba(5, 150, 105, 0.12); border-color: rgba(5, 150, 105, 0.35); }
+    [data-theme="light"] .dept-tab.active,
+    [data-theme="light"] button.active-pill,
+    [data-theme="light"] .studio-tab.active,
+    [data-theme="light"] .hub-tab-btn.active { color: #065F46 !important; background: rgba(5, 150, 105, 0.13) !important; border-color: rgba(5, 150, 105, 0.45) !important; }
+    [data-theme="light"] button.success,
+    [data-theme="light"] .dept-add-cue-btn,
+    [data-theme="light"] .listen-hw-btn.listening,
+    [data-theme="light"] .ack-chip,
+    [data-theme="light"] .hard-out-pill.ok,
+    [data-theme="light"] .mode-AI_AUTO { color: #065F46 !important; background: rgba(5, 150, 105, 0.12) !important; border-color: rgba(5, 150, 105, 0.38) !important; }
+    [data-theme="light"] button.warn,
+    [data-theme="light"] .hw-safety-pill.mode-DRY_RUN,
+    [data-theme="light"] .hard-out-pill.warn,
+    [data-theme="light"] .mode-MANUAL_LOCK,
+    [data-theme="light"] .banner.suggest,
+    [data-theme="light"] #pttMismatchWarn { color: #9A3412 !important; background: rgba(234, 88, 12, 0.12) !important; border-color: rgba(234, 88, 12, 0.38) !important; }
+    [data-theme="light"] button.danger,
+    [data-theme="light"] button.danger-solid,
+    [data-theme="light"] .hw-safety-pill.mode-ARMED,
+    [data-theme="light"] .hard-out-pill.late,
+    [data-theme="light"] .mode-PAUSED,
+    [data-theme="light"] .show-hold-banner,
+    [data-theme="light"] .banner.warn-net { color: #991B1B !important; background: rgba(220, 38, 38, 0.10) !important; border-color: rgba(220, 38, 38, 0.42) !important; }
+    [data-theme="light"] .banner.cue-go { color: #065F46 !important; background: rgba(5, 150, 105, 0.12) !important; }
+    [data-theme="light"] .banner.cue-standby,
+    [data-theme="light"] .msg-card.system,
+    [data-theme="light"] .scene-note-badge,
+    [data-theme="light"] .match-radar-badge.hit,
+    [data-theme="light"] .match-radar-badge.stage-found { color: #1E40AF !important; background: rgba(59, 130, 246, 0.10) !important; border-color: rgba(59, 130, 246, 0.32) !important; }
+    [data-theme="light"] .cue-compact-bar { background: #FFFFFF !important; border-bottom: 1px solid rgba(15, 23, 42, 0.12); }
+    [data-theme="light"] .cue-hud { background: rgba(255, 255, 255, 0.97) !important; }
+    [data-theme="light"] .incoming-msg-alert { background: #FFFFFF !important; color: #111827 !important; border-color: rgba(15, 23, 42, 0.16); }
+    [data-theme="light"] .incoming-msg-alert.urgent { background: #FEF2F2 !important; border-color: #DC2626 !important; }
+    [data-theme="light"] button.primary:hover { background: #E5E7EB; color: #111827; }
+    [data-theme="light"] #nextLineBtn, [data-theme="light"] #tabRailGoBtn { color: #FFFFFF !important; }
+    [data-theme="light"] #nextLineBtn:hover, [data-theme="light"] #tabRailGoBtn:hover { filter: brightness(1.06); }
+    [data-theme="light"] .rehearsal-bar { background: #F8F9FB; }
+    [data-theme="light"] .rehearsal-row input { background: #FFFFFF; color: #111827; }
+    [data-theme="light"] .type-badge.type-ACT,
+    [data-theme="light"] .type-badge.type-SKIP,
+    [data-theme="light"] .cue-tech-note { color: #1E293B; background: rgba(15, 23, 42, 0.08); border-color: rgba(15, 23, 42, 0.14); }
+    #nextLineBtn:hover { filter: brightness(1.07); }
+
+    /* Tablet layout (768px-1199px): clean card thumb rail with Undo + Mode + HOLD/PTT/GO, zero overflow */
+    @media (min-width: 768px) and (max-width: 1199px) {
+      .tablet-thumb-rail {
+        display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+        width: 96px; flex-shrink: 0; padding: 10px 8px; margin-left: 8px;
+        background: var(--bg-surface); border: 1px solid var(--border-hairline);
+        border-radius: var(--r-lg);
+      }
+      .tablet-thumb-rail button {
+        width: 100%; min-height: 52px; border-radius: 11px; font-size: 11.5px; font-weight: 800;
+        flex-direction: column; gap: 3px;
+      }
+      #tabRailHoldBtn { background: transparent; color: var(--signal-danger); border: 1.5px solid var(--signal-danger); min-height: 56px; }
+      #tabRailModeBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 44px; font-size: 11px; }
+      #tabRailUndoBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 48px; }
+      #tabRailPttBtn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-hairline); min-height: 76px; }
+      #tabRailPttBtn.recording { border-color: var(--signal-danger); color: var(--signal-danger); background: var(--danger-bg); }
+      #tabRailGoBtn { background: var(--signal-go); color: #062118; border: 1px solid var(--signal-go); min-height: 108px; font-size: 15.5px; }
+      #sidePanel #pttBtn { display: none !important; }
+      body.mobile-view-side #sidePanel { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+      .dock { display: none !important; }
+    }
+
+    /* Smartphone OLED (<= 767px) — PLACED LAST so it wins cascade over <=980px! */
+    @media (max-width: 767px) {
+      /* Apply strict #000000 OLED ONLY in dark theme so Light theme still works cleanly on phones */
+      [data-theme="dark"] {
+        --bg-canvas: #000000;
+        --bg-surface: #0A0B0E;
+        --bg-elevated: #121418;
+        --border-hairline: rgba(255, 255, 255, 0.10);
+        --text-primary: #F6F6F3;
+      }
+      .quick-inspector { display: none !important; }
+      .seg-v15 { display: none !important; }
+      #themeCycleBtn { display: none !important; }
+      #topPanicBtn { display: none !important; }
+      .anchor-timer-strip { padding: 7px 12px; gap: 10px; }
+      .anchor-timer-val { font-size: 28px; }
+      #compactDeptDotsBar { display: none !important; }
+      body:not(.solo-mode) .dock { padding: 6px 10px !important; }
+      body.solo-mode .dock { padding: 6px 10px calc(8px + var(--safe-bottom)) !important; }
+      .dock .override-group { display: grid !important; grid-template-columns: 80px 1fr 94px; gap: 8px; }
+      body.solo-mode .dock .override-group { grid-template-columns: 84px 1fr !important; }
+      #prevLineBtn, #modeToggleBtn, #holdShowBtn, #stopAiBtn { display: none !important; }
+      #undoJumpBtn { display: inline-flex !important; justify-content: center; min-height: 52px !important; font-size: 13px; font-weight: 700; }
+      #nextLineBtn { min-height: 52px !important; font-size: 16px !important; width: 100%; }
+      #mobDockPttBtn { display: inline-flex !important; justify-content: center; min-height: 52px !important; font-size: 13px; font-weight: 700; background: var(--bg-elevated); border: 1px solid var(--border-hairline); color: var(--text-primary); border-radius: 11px; }
+      #mobDockPttBtn.recording { border-color: var(--signal-danger); color: var(--signal-danger); background: var(--danger-bg); }
+      .cue-hud .cue-card.next { display: none; }
+      /* Float PTT preview above dock so it is visible even when Script tab is active on phone */
+      #pttPreviewBar.ptt-floating {
+        position: fixed !important; left: 10px; right: 10px;
+        bottom: calc(122px + var(--safe-bottom)); z-index: 95;
+        box-shadow: var(--shadow);
+      }
+    }
+
+    /* Guarantee >=44px touch targets on coarse pointers without !important conflicts */
+    @media (pointer: coarse) {
+      .seg-v15 button, .qi-tab, .qi-toggle-btn, .btn-panic-outline { min-height: 44px !important; }
     }
   </style>
 </head>
@@ -1823,7 +1968,7 @@
         </svg>
       </div>
       <div class="brand-title">
-        <span class="brand-name-text" style="font-weight:700;letter-spacing:-0.02em;">StageSync Pro</span>
+        <span class="brand-name-text" style="font-weight:700;letter-spacing:-0.02em;">StageSync<span class="brand-name-pro"> Pro</span></span>
         <div class="seg-v15" id="sessionModeSwitcher" title="Режим сессии">
           <button type="button" data-smode="TEST">ПОДГ</button>
           <button type="button" data-smode="REHEARSAL" class="active">РЕП</button>
@@ -1861,7 +2006,8 @@
         <button type="button" data-theme-choice="dark" class="active">Тёмная</button>
         <button type="button" data-theme-choice="auto">Авто</button>
       </div>
-      <button type="button" class="desktop-secondary" id="quickStartBtn" title="Pre-Flight Check и быстрый старт"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
+      <button type="button" id="themeCycleBtn" title="Переключить тему (Светлая / Тёмная / Авто)"><svg class="ic"><use href="#ic-sun"/></svg> <span id="themeCycleLabel">Тёмная</span></button>
+      <button type="button" class="desktop-secondary" id="quickStartBtn" title="Быстрый старт"><svg class="ic"><use href="#ic-zap"/></svg> Старт</button>
       <button type="button" class="hw-safety-pill" id="hwSafetyPill" title="Предохранитель автоматики оборудования (SAFE / DRY-RUN / ARMED)"><svg class="ic"><use href="#ic-shield"/></svg> <span id="hwSafetyLabel">SAFE</span></button>
       <button id="listenBtn" class="listen-hw-btn">
         <span class="listen-led"></span>
@@ -1904,8 +2050,18 @@
       <span style="font-family:var(--mono);font-size:12px;color:var(--text-dim);" id="mobileClockInline">00:00:00</span>
     </div>
     <div class="drawer-section-lbl">Эфир и старт</div>
+    <button class="tools-row-btn" id="drawerPreflightBtn"><svg class="ic"><use href="#ic-shield"/></svg> Pre-Flight Check и ShowPack</button>
     <button class="tools-row-btn" id="quickStartToolsBtn"><svg class="ic"><use href="#ic-zap"/></svg> Быстрый старт шоу (60 сек)</button>
+    <button class="tools-row-btn" id="drawerPromptBookBtn"><svg class="ic"><use href="#ic-print"/></svg> Prompt Book / Cue Sheet (PDF/CSV)</button>
     <button class="tools-row-btn team-only" id="shareToolsBtn"><svg class="ic"><use href="#ic-qr"/></svg> Команда и QR-код</button>
+    <div class="tools-font-row" style="margin-top:2px;">
+      <span>Тема</span>
+      <div class="seg-v15" id="drawerThemeSwitcher" style="display:inline-flex !important;">
+        <button type="button" data-theme-choice="light">Светлая</button>
+        <button type="button" data-theme-choice="dark" class="active">Тёмная</button>
+        <button type="button" data-theme-choice="auto">Авто</button>
+      </div>
+    </div>
     <div class="tools-grid-2">
       <button type="button" id="pocketLockToolsBtn"><svg class="ic"><use href="#ic-lock"/></svg> Замок</button>
       <button type="button" class="danger" id="stopAiToolsBtn"><svg class="ic"><use href="#ic-stop"/></svg> Стоп ИИ</button>
@@ -2105,7 +2261,8 @@
         </div>
         <div class="qi-body" id="qiBody">
           <div class="qi-pane active" data-qi-pane="triggers">
-            <input type="text" id="qiTriggerInput" placeholder="Триггер выхода (exitPhrase) текущей строки..." style="flex:1;min-width:180px;font-size:12px;" />
+            <input type="text" id="qiTriggerInput" placeholder="Триггер выхода (exitPhrase) текущей строки..." style="flex:1;min-width:160px;font-size:12px;" />
+            <input type="number" id="qiDurationInput" min="0" max="3600" placeholder="Длит. (с)" title="Длительность / задержка в секундах" style="width:82px;font-size:12px;font-family:var(--mono);" />
             <select id="qiFollowMode" style="font-size:12px;">
               <option value="MANUAL">Ручной GO</option>
               <option value="AUTO_FOLLOW">Auto-Follow</option>
@@ -2238,7 +2395,9 @@
     <!-- TABLET THUMB CONTROL RAIL (768-1199px) -->
     <aside class="tablet-thumb-rail" id="tabletThumbRail" aria-label="Управление большим пальцем">
       <button type="button" id="tabRailHoldBtn" title="Экстренная пауза (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
-      <button type="button" id="tabRailPttBtn" title="Рация PTT"><svg class="ic"><use href="#ic-mic"/></svg> PTT</button>
+      <button type="button" id="tabRailModeBtn" title="Переключить AUTO AI / Ручной">AUTO AI</button>
+      <button type="button" id="tabRailUndoBtn" title="Откат назад (Undo)"><svg class="ic"><use href="#ic-undo"/></svg> Назад</button>
+      <button type="button" id="tabRailPttBtn" class="team-only" title="Рация PTT"><svg class="ic"><use href="#ic-mic"/></svg> PTT</button>
       <button type="button" id="tabRailGoBtn" title="Следующая строка (GO)"><svg class="ic"><use href="#ic-play"/></svg> GO</button>
     </aside>
   </main>
@@ -2261,12 +2420,12 @@
       <button id="undoJumpBtn" title="Откатить последний перескок (Ctrl+Z)" disabled><svg class="ic"><use href="#ic-undo"/></svg> Назад</button>
       <button id="modeToggleBtn" class="success" title="Переключить AI_AUTO / MANUAL_LOCK">AUTO AI</button>
       <button id="nextLineBtn" class="btn-go-primary" title="Дальше на 1 строку (↓ или Space)"><svg class="ic"><use href="#ic-play"/></svg> GO</button>
-      <button type="button" id="mobDockPttBtn" title="Рация PTT (удерживайте)">РАЦИЯ</button>
+      <button type="button" id="mobDockPttBtn" class="team-only" title="Рация PTT (удерживайте)">РАЦИЯ</button>
       <button id="holdShowBtn" title="Экстренная пауза шоу (HOLD)"><svg class="ic"><use href="#ic-pause"/></svg> HOLD</button>
       <button id="stopAiBtn" title="Жёсткий стоп ИИ (Esc)"><svg class="ic"><use href="#ic-stop"/></svg> СТОП</button>
     </div>
 
-    <div style="display:flex;align-items:center;gap:6px;margin-left:auto;padding-left:8px;border-left:1px solid var(--border);">
+    <div class="team-only desktop-secondary" style="display:flex;align-items:center;gap:6px;margin-left:auto;padding-left:8px;border-left:1px solid var(--border);">
       <button id="shareTeamBtn" class="team-only desktop-secondary" title="Команда в сети, QR и права доступа"><svg class="ic"><use href="#ic-qr"/></svg> Команда / QR</button>
     </div>
   </footer>
@@ -2323,9 +2482,10 @@
 <!-- STAGE CONFIDENCE MONITOR OVERLAY -->
 <div class="stage-monitor-overlay" id="stageMonitorOverlay">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-    <span id="stageMonitorPos" style="font-family:var(--mono);font-size:16px;font-weight:700;color:#38bdf8;">Q001</span>
-    <span id="stageMonitorTimer" style="font-family:var(--mono);font-size:20px;font-weight:800;color:#e2e8f0;">00:00:00</span>
-    <span style="display:flex;gap:6px;">
+    <span id="stageMonitorPos" style="font-family:var(--mono);font-size:18px;font-weight:700;color:#38bdf8;">Q001</span>
+    <span id="stageMonitorTimer" class="tabular calm">+00:00</span>
+    <span style="display:flex;gap:8px;align-items:center;">
+      <span id="stageMonitorWallClock" class="tabular" style="font-size:16px;font-weight:700;color:#9CA3AF;margin-right:6px;">00:00:00</span>
       <button type="button" class="overlay-close-btn" id="stageFontDecBtn">A−</button>
       <button type="button" class="overlay-close-btn" id="stageFontIncBtn">A+</button>
       <button type="button" class="overlay-close-btn" id="stageMirrorBtn">Зеркало</button>
@@ -2338,10 +2498,10 @@
     <div class="stage-monitor-current" id="stageMonitorCurrent">Ожидание сценария…</div>
     <div class="stage-monitor-next" id="stageMonitorNext">Далее: —</div>
     <div class="stage-dept-bars" id="stageDeptBars">
-      <div class="stage-dept-bar" id="sBarSND">SND · ЗВУК</div>
-      <div class="stage-dept-bar" id="sBarLGT">LGT · СВЕТ</div>
-      <div class="stage-dept-bar" id="sBarVID">VID · ВИДЕО</div>
-      <div class="stage-dept-bar" id="sBarSTG">STG · СЦЕНА</div>
+      <div class="stage-dept-bar" id="sBarSND"><span>SND · ЗВУК</span><span class="sbar-state">—</span></div>
+      <div class="stage-dept-bar" id="sBarLGT"><span>LGT · СВЕТ</span><span class="sbar-state">—</span></div>
+      <div class="stage-dept-bar" id="sBarVID"><span>VID · ВИДЕО</span><span class="sbar-state">—</span></div>
+      <div class="stage-dept-bar" id="sBarSTG"><span>STG · СЦЕНА</span><span class="sbar-state">—</span></div>
     </div>
   </div>
   <div style="text-align:center;font-size:12px;color:#9CA3AF;">Stage Confidence Monitor · StageSync Pro v15.0</div>
@@ -3562,6 +3722,18 @@
     });
     return stateDbPromise;
   }
+  async function loadRoomStateFromIdb(code) {
+    try {
+      const db = await openStateDb();
+      return await new Promise((res) => {
+        const tx = db.transaction('rooms', 'readonly');
+        const req = tx.objectStore('rooms').get(code);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
+      });
+    } catch { return null; }
+  }
+
   async function saveRoomStateToIdb(code, snap) {
     try {
       const db = await openStateDb();
@@ -3856,22 +4028,31 @@
 
   async function decryptRoomEnvelope(rawOrObj) {
     const env = typeof rawOrObj === 'string' ? (() => { try { return JSON.parse(rawOrObj); } catch { return null; } })() : rawOrObj;
-    if (!env || typeof env !== 'object' || env.e2e !== 1 || !env.iv || !env.ct) return env;
+    if (!env || typeof env !== 'object') return null;
     const code = state.code || '';
     const rKey = (cfg.roomKeys && cfg.roomKeys[code]) || '';
+    const strictE2e = Boolean(rKey && window.crypto && crypto.subtle);
+    if (env.e2e !== 1 || !env.iv || !env.ct) {
+      // Strictly reject plaintext downgrade when room E2E key & WebCrypto are active
+      if (strictE2e) {
+        logShowEvent('E2E_REJECT', 'Отклонён незашифрованный пакет (downgrade protection)');
+        return null;
+      }
+      return env;
+    }
     if (!rKey) return null;
     const ctx = await deriveRoomCrypto(code, rKey);
     if (!ctx) return null;
     try {
+      // Mandatory HMAC verification on E2E envelopes
+      if (!env.mac) return null;
       const iv = b64UrlToBytes(env.iv);
       const ctBytes = b64UrlToBytes(env.ct);
-      if (env.mac) {
-        const macInput = new Uint8Array(iv.length + ctBytes.length);
-        macInput.set(iv, 0);
-        macInput.set(ctBytes, iv.length);
-        const okMac = await crypto.subtle.verify('HMAC', ctx.hmacKey, b64UrlToBytes(env.mac), macInput);
-        if (!okMac) return null;
-      }
+      const macInput = new Uint8Array(iv.length + ctBytes.length);
+      macInput.set(iv, 0);
+      macInput.set(ctBytes, iv.length);
+      const okMac = await crypto.subtle.verify('HMAC', ctx.hmacKey, b64UrlToBytes(env.mac), macInput);
+      if (!okMac) return null;
       const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, ctx.aesKey, ctBytes);
       return JSON.parse(new TextDecoder().decode(plainBuf));
     } catch {
@@ -3881,12 +4062,14 @@
 
   async function getCurrentRoomToken() {
     const code = state.code || '';
-    const rKey = (cfg.roomKeys && cfg.roomKeys[code]) || '';
+    const rKey = ensureRoomKey(code);
     if (rKey) {
       const ctx = await deriveRoomCrypto(code, rKey);
       if (ctx) return ctx.roomToken;
+      // Deterministic 16-hex fallback when running on non-HTTPS LAN IP without crypto.subtle
+      return computeScriptFingerprint(`tok1:${code}:${rKey}`) + computeScriptFingerprint(`tok2:${rKey}:${code}`);
     }
-    return '';
+    return computeScriptFingerprint(`fallback1:${code}`) + computeScriptFingerprint(`fallback2:${code}`);
   }
 
   async function compressJsonToB64(obj) {
@@ -3955,6 +4138,9 @@
       if (hp.has('key')) {
         sharedKeyFromHash = String(hp.get('key') || '').trim();
       }
+      if (hp.has('pin')) {
+        sharedPinFromHash = String(hp.get('pin') || '').trim();
+      }
       if (hp.has('cfg')) {
         const jsonStr = decodeB64Utf8(hp.get('cfg'));
         const shared = JSON.parse(jsonStr);
@@ -3962,14 +4148,23 @@
         if (shared.supabaseAnon) cfg.supabaseAnon = shared.supabaseAnon;
         if (shared.workerUrl) cfg.workerUrl = shared.workerUrl;
         if (shared.accessKey) cfg.accessKey = shared.accessKey;
-        if (shared.pin) sharedPinFromHash = String(shared.pin);
+        if (shared.pin && !sharedPinFromHash) sharedPinFromHash = String(shared.pin);
         if (shared.key && !sharedKeyFromHash) sharedKeyFromHash = String(shared.key);
         cfg.appMode = 'TEAM';
         joinedViaShareLink = true;
       }
       saveCfg();
-      history.replaceState(null, '', window.location.pathname + window.location.search);
+      // Strip BOTH hash (#key/#pin/#cfg) and any legacy ?pin= from address bar immediately
+      const cleanParams = new URLSearchParams(window.location.search);
+      cleanParams.delete('pin');
+      const cleanQs = cleanParams.toString();
+      history.replaceState(null, '', window.location.pathname + (cleanQs ? '?' + cleanQs : ''));
     } catch {}
+  } else if (urlPinParam !== null) {
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete('pin');
+    const cleanQs = cleanParams.toString();
+    history.replaceState(null, '', window.location.pathname + (cleanQs ? '?' + cleanQs : ''));
   }
 
   if (params.get('mode') === 'solo') { cfg.appMode = 'SOLO'; saveCfg(); }
@@ -4452,11 +4647,14 @@
     return Math.min(2.8, (0.8 + Math.log((total + 1) / (df + 0.5)) * 0.65) * boost);
   }
 
-  function toast(msg, ms = 3500) {
+  function toast(msg, ms = 3200) {
+    const wrap = el('toastWrap');
+    if (!wrap) return;
+    while (wrap.children.length >= 2) wrap.firstElementChild.remove();
     const div = document.createElement('div');
     div.className = 'toast';
     div.textContent = msg;
-    el('toastWrap').appendChild(div);
+    wrap.appendChild(div);
     setTimeout(() => div.remove(), ms);
   }
 
@@ -4952,6 +5150,7 @@
     }
     if (active && !isStandby) {
       surfacedMissedCues = surfacedMissedCues.filter((c) => c.id !== cueId);
+      if (typeof evaluateAutomationRules === 'function') evaluateAutomationRules('ACK', cueId);
     }
     document.querySelectorAll(`.cue-chip[data-ack-id="${cueId}"]`).forEach((chip) => {
       chip.classList.toggle('acked', active && !isStandby);
@@ -5048,6 +5247,7 @@
               type: 'pub',
               room_hash: rHash,
               topic: `${rHash}/state`,
+              epoch: state.masterEpoch || 1,
               payload: encPayload,
               retain: true,
               msg_id: safeUuid(),
@@ -5055,6 +5255,9 @@
           }
         } catch {}
       });
+      if (includeScript && haState === 'ACTIVE_MASTER') {
+        publishLanScriptAndRules();
+      }
     }
     if (supaChannel && isCloudOnline) {
       supaChannel.send({ type: 'broadcast', event: 'room_state', payload }).catch(() => {});
@@ -5597,9 +5800,65 @@
     if (badge) badge.textContent = `${lanRttMs}ms`;
   }
 
-  function applyLanEnvelopeItem(data) {
-    if (!data || data.sender_cid === CLIENT_ID) return;
+  async function publishLanScriptAndRules() {
+    if (!lanWs || lanWs.readyState !== WebSocket.OPEN || haState !== 'ACTIVE_MASTER') return;
+    const rHash = computeRoomTopicBase(state.code, state.roomPin || '');
+    const packed = await compressJsonToB64(serializeScriptClean(state.script));
+    const scriptPkt = {
+      type: 'room_script',
+      sender_cid: CLIENT_ID,
+      master_epoch: state.masterEpoch || 1,
+      title: state.title,
+      gz: packed.gz,
+      data: packed.data,
+      rules: automationRules || [],
+    };
+    const enc = await encryptRoomEnvelope(scriptPkt);
+    try {
+      if (lanWs && lanWs.readyState === WebSocket.OPEN) {
+        lanWs.send(JSON.stringify({
+          type: 'pub',
+          room_hash: rHash,
+          topic: `${rHash}/script`,
+          epoch: state.masterEpoch || 1,
+          payload: enc,
+          retain: true,
+          msg_id: safeUuid(),
+        }));
+      }
+    } catch {}
+  }
+
+  function applyLanEnvelopeItem(data, topic = '') {
+    if (!data) return;
+    if (topic && topic.includes('/p/')) {
+      const cid = topic.split('/p/')[1];
+      if (!data || data === '') mqttPresenceMap.delete(cid);
+      else if (data.cid) mqttPresenceMap.set(data.cid, { ...data, ts: data.ts || Date.now() });
+      rebuildMqttRoster();
+      return;
+    }
+    if (data.sender_cid === CLIENT_ID) return;
     if (data.msg_id && isMsgDuplicate(data.msg_id)) return;
+    if (data.type === 'room_script') {
+      const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
+      if (incEpoch < (state.masterEpoch || 1)) return;
+      decompressB64ToJson(data).then((incScript) => {
+        if (Array.isArray(incScript) && incScript.length) {
+          state.script = migrateScriptSchema(incScript, 15);
+          if (data.title) state.title = data.title;
+          if (Array.isArray(data.rules)) {
+            automationRules = data.rules;
+            saveAutomationRules(automationRules);
+            renderAutomationRulesList();
+          }
+          rebuildWordWeights();
+          persistLocalSnapshot();
+          renderAll();
+        }
+      }).catch(() => {});
+      return;
+    }
     if (data.type === 'room_state' && data.payload) applyRemoteRoomState(data.payload, 'lan');
     else if (data.type === 'line_go') {
       const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
@@ -5687,6 +5946,12 @@
         try {
           ws.send(JSON.stringify({ type: 'join', room_hash: rHash, cid: CLIENT_ID, room_token: rTok }));
           ws.send(JSON.stringify({ type: 'clock_ping', t_send: Date.now() }));
+          // Publish LAN presence so autonomous LAN shows full roster & Hot Standby status
+          const meProf = { ...getMyProfileEntry(), ts: Date.now() };
+          mqttPresenceMap.set(CLIENT_ID, meProf);
+          rebuildMqttRoster();
+          const encProf = await encryptRoomEnvelope(meProf);
+          ws.send(JSON.stringify({ type: 'pub', room_hash: rHash, topic: `${rHash}/p/${CLIENT_ID}`, epoch: state.masterEpoch || 1, payload: encProf, retain: true, msg_id: safeUuid() }));
           if (lanClockPingTimer) clearInterval(lanClockPingTimer);
           lanClockPingTimer = setInterval(() => {
             if (lanWs === ws && ws.readyState === WebSocket.OPEN) {
@@ -5704,6 +5969,7 @@
               retain: true,
               msg_id: safeUuid(),
             }));
+            publishLanScriptAndRules();
           }
         } catch {}
       };
@@ -5720,32 +5986,52 @@
             if (curEp > (state.masterEpoch || 1)) demoteToObserver(curEp, 'Мастер LAN');
             return;
           }
-          if (raw.type === 'error' && raw.detail === 'INVALID_ROOM_TOKEN') {
+          if (raw.type === 'error' && (raw.detail === 'INVALID_ROOM_TOKEN' || raw.detail === 'ROOM_TOKEN_REQUIRED')) {
             toast('Отклонено LAN-мостом: неверный room_token (проверьте QR-ссылку #key=).', 5000);
             return;
           }
           if (raw.type === 'snapshot' && raw.retained) {
-            if (Number(raw.epoch || 1) >= (state.masterEpoch || 1)) {
-              state.masterEpoch = Number(raw.epoch || state.masterEpoch || 1);
-              for (const val of Object.values(raw.retained)) {
-                const decoded = (val && val.e2e === 1) ? await decryptRoomEnvelope(val) : val;
-                if (decoded) applyLanEnvelopeItem(decoded);
+            const snapEpoch = Number(raw.epoch || 1);
+            // Process retained items FIRST (with strict E2E decryption) BEFORE updating state.masterEpoch to prevent Split-Brain!
+            for (const [rTopic, val] of Object.entries(raw.retained)) {
+              if (val === '' || val === null) {
+                applyLanEnvelopeItem('', rTopic);
+                continue;
               }
+              const decoded = await decryptRoomEnvelope(val);
+              if (decoded) {
+                if (decoded.type === 'room_state' && decoded.payload && haState === 'ACTIVE_MASTER') {
+                  const remEp = Number(decoded.payload.master_epoch || snapEpoch);
+                  const remId = decoded.payload.master_id || '';
+                  if (remEp > (state.masterEpoch || 1) && remId && remId !== DEVICE_ID) {
+                    demoteToObserver(remEp, decoded.payload.master_name || 'Резерв LAN');
+                  }
+                }
+                applyLanEnvelopeItem(decoded, rTopic);
+              }
+            }
+            if (snapEpoch > (state.masterEpoch || 1)) {
+              if (haState === 'ACTIVE_MASTER') demoteToObserver(snapEpoch, 'Новый мастер LAN');
+              else state.masterEpoch = snapEpoch;
             }
             return;
           }
-          let inner = ((raw.type === 'delta' || raw.type === 'msg') && raw.payload && typeof raw.payload === 'object') ? raw.payload : raw;
-          if (inner && inner.e2e === 1) {
-            inner = await decryptRoomEnvelope(inner);
-            if (!inner) return;
+          const topic = String(raw.topic || '');
+          let inner = (raw.type === 'delta' || raw.type === 'msg') ? raw.payload : raw;
+          if (inner === '' || inner === null) {
+            applyLanEnvelopeItem('', topic);
+            return;
           }
-          applyLanEnvelopeItem(inner);
+          inner = await decryptRoomEnvelope(inner);
+          if (!inner) return;
+          applyLanEnvelopeItem(inner, topic);
         } catch {}
       };
       ws.onclose = () => {
         if (lanWs !== ws) return;
         lanWsConnected = false;
         lanWs = null;
+        if (lanClockPingTimer) { clearInterval(lanClockPingTimer); lanClockPingTimer = null; }
         if (cfg.appMode === 'TEAM' && resolveLanSyncUrl()) {
           lanReconnectTimer = setTimeout(connectLanSync, 4000);
         }
@@ -5803,9 +6089,9 @@
     if (el('failoverBanner')) el('failoverBanner').style.display = 'none';
     if (typeof sendBridgeHaRole === 'function') sendBridgeHaRole('ACTIVE_MASTER', state.masterEpoch);
     pushRoomState({}, true);
+    publishRoomEvent('master_promoted', { master_epoch: state.masterEpoch, master_id: DEVICE_ID, master_name: state.masterName });
     if (mqttConnected && mqttTopicBase) {
       mqttPublish(`${mqttTopicBase}/master`, { master_epoch: state.masterEpoch, master_id: DEVICE_ID, master_name: state.masterName, promoted_at: Date.now() }, true);
-      mqttPublish(`${mqttTopicBase}/evt`, { type: 'master_promoted', sender_cid: CLIENT_ID, master_epoch: state.masterEpoch, master_id: DEVICE_ID, master_name: state.masterName }, false);
     }
     updateFailoverHealthUI();
     renderAll();
@@ -5905,7 +6191,9 @@
       const str = typeof env === 'string' ? env : JSON.stringify(env);
       doSend(str);
     }).catch(() => {
-      doSend(typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj));
+      // Never silently downgrade to plaintext when an E2E room key is configured
+      const hasKey = Boolean(cfg.roomKeys && cfg.roomKeys[state.code] && window.crypto && crypto.subtle);
+      if (!hasKey) doSend(typeof payloadObj === 'string' ? payloadObj : JSON.stringify(payloadObj));
     });
   }
 
@@ -6134,6 +6422,8 @@
             if (typeof handleIncomingDeptPage === 'function') handleIncomingDeptPage(data.dept, data.from || 'Режиссёр');
           } else if (data.type === 'show_hold') {
             if (typeof applyShowHoldState === 'function') applyShowHoldState(Boolean(data.hold), false);
+          } else if (data.type === 'line_hot_edit' && data.line_id !== undefined) {
+            if (typeof applyHotEditDelta === 'function') applyHotEditDelta(data, false);
           } else if (data.type === 'line_go') {
             const incEpoch = Number(data.master_epoch || state.masterEpoch || 1);
             const incSeq = Number(data.state_seq || 0);
@@ -6312,6 +6602,9 @@
         if (type === 'show_hold' && payload) {
           applyShowHoldState(Boolean(payload.hold), false);
         }
+        if (type === 'line_hot_edit' && payload && payload.line_id !== undefined) {
+          if (typeof applyHotEditDelta === 'function') applyHotEditDelta(payload, false);
+        }
       };
     }
 
@@ -6323,8 +6616,19 @@
       applyRemoteRoomState(cached, 'init');
       state.messages = cached.messages || [];
     } else {
-      state.roomPin = effectiveUrlPin || cfg.roomPins[state.code] || '';
-      rebuildWordWeights();
+      // Fallback read from StageSyncStateDB (IndexedDB) when localStorage was cleared/pruned
+      try {
+        const idbSnap = await loadRoomStateFromIdb(state.code);
+        if (idbSnap && Array.isArray(idbSnap.script) && idbSnap.script.length) {
+          applyRemoteRoomState(idbSnap, 'init');
+        } else {
+          state.roomPin = effectiveUrlPin || cfg.roomPins[state.code] || '';
+          rebuildWordWeights();
+        }
+      } catch {
+        state.roomPin = effectiveUrlPin || cfg.roomPins[state.code] || '';
+        rebuildWordWeights();
+      }
     }
     if (effectiveUrlPin && state.code === roomCode) {
       state.roomPin = effectiveUrlPin;
@@ -6379,6 +6683,8 @@
           state.roomPin = initPin;
           cfg.roomPins[state.code] = initPin;
           saveCfg();
+          // Re-create Supabase client AFTER setting initPin so x-room-pin header passes RLS!
+          const authedClient = getOrCreateSupabaseClient();
           const initPayload = {
             code: state.code,
             room_pin: initPin,
@@ -6398,7 +6704,7 @@
             standby_ready: state.standbyReady,
             updated_by: cfg.userName || cfg.role,
           };
-          const { error: insErr } = await client.from('rooms').insert(initPayload);
+          const { error: insErr } = await authedClient.from('rooms').insert(initPayload);
           if (insErr) {
             if (insErr.code === '23505') {
               toast('Неверный PIN комнаты! Укажите правильный PIN в «События».', 5500);
@@ -6406,7 +6712,7 @@
             }
             throw insErr;
           }
-          await client.from('room_scripts').upsert({
+          await authedClient.from('room_scripts').upsert({
             room_code: state.code,
             schema_version: 15,
             title: state.title,
@@ -6414,13 +6720,27 @@
           }, { onConflict: 'room_code' });
         }
 
-        const { data: msgs } = await client
+        const activeClient = getOrCreateSupabaseClient();
+        const { data: msgs } = await activeClient
           .from('messages')
           .select('*')
           .eq('room_code', state.code)
           .order('created_at', { ascending: true })
           .limit(80);
-        if (Array.isArray(msgs)) state.messages = msgs.map(normalizeMsgRow);
+        if (Array.isArray(msgs)) {
+          state.messages = msgs.map(normalizeMsgRow);
+          // Batch refresh temporary Signed URLs for private walkie-audio bucket (1h TTL)
+          const paths = state.messages.map((m) => m.audio_path).filter(Boolean);
+          if (paths.length) {
+            try {
+              const { data: signedList } = await activeClient.storage.from('walkie-audio').createSignedUrls(paths, 3600);
+              if (Array.isArray(signedList)) {
+                const mapUrl = new Map(signedList.filter((x) => x && x.path && x.signedUrl).map((x) => [x.path, x.signedUrl]));
+                state.messages.forEach((m) => { if (m.audio_path && mapUrl.has(m.audio_path)) m.audio_url = mapUrl.get(m.audio_path); });
+              }
+            } catch {}
+          }
+        }
 
         supaChannel = client
           .channel('room:' + state.code, { config: { broadcast: { self: false }, presence: { key: CLIENT_ID } } })
@@ -6438,6 +6758,7 @@
             } catch {}
           })
           .on('broadcast', { event: 'room_state' }, ({ payload }) => applyRemoteRoomState(payload, 'cloud'))
+          .on('broadcast', { event: 'line_hot_edit' }, ({ payload }) => { if (payload && typeof applyHotEditDelta === 'function') applyHotEditDelta(payload, false); })
           .on('broadcast', { event: 'cue_patch' }, ({ payload }) => applyAtomicCuePatch(payload, false))
           .on('broadcast', { event: 'perm_update' }, ({ payload }) => applyIncomingPermUpdate(payload))
           .on('broadcast', { event: 'msg_ack' }, ({ payload }) => {
@@ -6511,6 +6832,7 @@
       priority: r.priority || 'NORMAL',
       kind: r.kind || 'TEXT',
       text_content: r.text_content || '',
+      audio_path: r.audio_path || '',
       audio_url: r.audio_url || '',
       audio_mime: r.audio_mime || '',
       duration_ms: r.duration_ms || 0,
@@ -6646,8 +6968,31 @@
       }
     }
 
+    if (autoContinueTimerId) { clearTimeout(autoContinueTimerId); autoContinueTimerId = null; }
     renderAll();
     checkAndTriggerCues(true, false);
+    if (changed && haState === 'ACTIVE_MASTER') {
+      publishRoomEvent('line_go', {
+        line_id: state.currentLineId,
+        master_epoch: state.masterEpoch || 1,
+        state_seq: state.stateSeq || 1,
+        state_version: state.stateVersion,
+        control_mode: state.controlMode,
+        block_started_at: state.blockStartedAt,
+        block_elapsed_ms: 0,
+      });
+      if (typeof evaluateAutomationRules === 'function') evaluateAutomationRules('line_uid', state.currentLineId);
+      const enteredLine = state.script[idx];
+      if (enteredLine && enteredLine.followMode === 'AUTO_CONTINUE' && !(typeof showHold !== 'undefined' && showHold)) {
+        const waitMs = Math.max(200, (Number(enteredLine.durationSec) || 1) * 1000);
+        autoContinueTimerId = setTimeout(() => {
+          autoContinueTimerId = null;
+          if (state.currentLineId === enteredLine.id && !(typeof showHold !== 'undefined' && showHold)) {
+            stepLine(1);
+          }
+        }, waitMs);
+      }
+    }
     pushRoomState();
   }
 
@@ -6727,6 +7072,8 @@
   let studioBridgeConnected = false;
   let hwSafetyMode = 'SAFE';
   let bridgeArmToken = '';
+  let bridgeTargetHealth = {};
+  let autoContinueTimerId = null;
   const bridgeLogs = [];
 
   function addBridgeLog(text) {
@@ -6834,7 +7181,7 @@
 
   function sendBridgeHaRole(role, epoch) {
     if (studioBridgeWs && studioBridgeConnected) {
-      studioBridgeWs.send(JSON.stringify({ type: 'ha_role', role, master_epoch: epoch }));
+      studioBridgeWs.send(JSON.stringify({ type: 'ha_role', role, master_epoch: epoch, master_id: DEVICE_ID }));
     }
   }
 
@@ -6897,6 +7244,9 @@
     if (!studioBridgeWs || !studioBridgeConnected) {
       addBridgeLog(`OFFLINE: ${cue.hwAction.target} ${cue.hwAction.cmd}`);
       return;
+    }
+    if (source !== 'AUTO_AI' && typeof markManualOverrideLock === 'function') {
+      markManualOverrideLock(cue.hwAction.target);
     }
     const execId = `${hwSafetyMode}:${state.code}:E${state.masterEpoch}:L${state.currentLineId}:${cue.id}:${state.blockStartedAt || 0}`;
     studioBridgeWs.send(JSON.stringify({
@@ -6997,6 +7347,27 @@
         } else if (d.type === 'ERROR') {
           addBridgeLog(`ERR: ${d.detail || 'Ошибка моста'}`);
           toast(`Bridge: ${d.detail || 'Ошибка'}`, 3000);
+        } else if (d.type === 'PRECHECK_RESULT') {
+          bridgeTargetHealth = d.targets || {};
+          if (typeof updateBridgeStatusStrip === 'function') updateBridgeStatusStrip();
+          if (el('preflightModal')?.classList.contains('open') && typeof runPreflightChecksUI === 'function') runPreflightChecksUI();
+        } else if (d.type === 'DELAYED_EXEC_RESULT') {
+          const r = d.result || {};
+          const st = r.status === 'SENT_NO_FEEDBACK' ? 'SENT (no feedback)' : (r.status || 'OK');
+          addBridgeLog(`DELAYED ${d.exec_id || ''}: ${st}`);
+        } else if (d.type === 'HW_TRIGGER_GO') {
+          const act = String(d.action || 'GO').toUpperCase();
+          if (act === 'GO') stepLine(1);
+          else if (act === 'UNDO') undoLastJump();
+          else if (act === 'HOLD' && el('holdShowBtn')) el('holdShowBtn').click();
+          else if (act === 'PANIC') sendBridgePanic();
+          else if (act === 'JUMP' && d.line_id != null) jumpToLine(Number(d.line_id), true);
+          addBridgeLog(`HW_TRIGGER (${d.source || 'EXT'}): ${act}`);
+        } else if (d.type === 'timecode' && d.tc) {
+          if (typeof handleIncomingTimecode === 'function') handleIncomingTimecode(d.tc, Number(d.fps || 25));
+        } else if (d.type === 'incoming_osc_midi' && d.key) {
+          if (typeof evaluateAutomationRules === 'function') evaluateAutomationRules('incoming_osc_midi', d.key);
+          addBridgeLog(`INCOMING ${d.key}`);
         } else if (d.type === 'EXEC_RESULT') {
           const r0 = d.results && d.results[0];
           const rawSt = d.status || (r0 && r0.status) || 'OK';
@@ -7526,6 +7897,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     stopTrainingRecorder();
     if (vuRafId) { cancelAnimationFrame(vuRafId); vuRafId = null; }
     if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
+    if (cfg.recognitionEngine === 'LOCAL_BRIDGE' && studioBridgeWs && studioBridgeConnected) {
+      try { studioBridgeWs.send(JSON.stringify({ type: 'STOP_STT' })); } catch {}
+    }
     if (directRec && directRec.state === 'recording') { try { directRec.stop(); } catch {} }
     directRec = null;
     directStopping = false;
@@ -8324,6 +8698,21 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       }
     }
 
+    // Проверяем exitPhrase (якорь выхода) для MUSIC/GAME и для DIALOGUE с заданным якорем
+    if (curLine && curLine.exitPhrase && curLine.exitPhrase.trim().length >= 3) {
+      const epToks = tokenize(curLine.exitPhrase);
+      if (epToks.length >= 2) {
+        const epHit = scoreOverlapWeighted(latestTokens, epToks);
+        if (epHit >= 0.72) {
+          if (typeof evaluateAutomationRules === 'function') evaluateAutomationRules('VOICE_ANCHOR', curLine.exitPhrase);
+          if (curLine.blockType === 'DIALOGUE' && nextSpokenObj) {
+            applyAiDecision(nextSpokenObj.id, 0.88, 'Сработал голосовой якорь выхода', altIdx, latestPhrase);
+            return;
+          }
+        }
+      }
+    }
+
     // Текущую строку оцениваем ТОЛЬКО по живому потоку (latest/tail6), чтобы старый буфер не держал её!
     const curToks = curLine._tokens || tokenize(curLine.text);
     const curLiveSc = curToks.length ? Math.max(scoreOverlapWeighted(latestTokens, curToks), tail6Tokens.length ? scoreOverlapWeighted(tail6Tokens, curToks) : 0) : 0;
@@ -8843,7 +9232,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
                 clearTimeout(pttStopFlushTimer);
                 pttStopFlushTimer = null;
                 const msgText = el('quickMsgInput').value.trim();
-                if (msgText) sendTextMessage();
+                if (msgText) queuePttPreviewSend(msgText);
                 muteStageMicForIntercom(false);
               }
             }
@@ -10322,10 +10711,14 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             <span class="now-live-pill">СЕЙЧАС</span>
             ${line.speaker ? `<span class="speaker-tag">${escapeHtml(line.speaker)}</span>` : ''}
             ${line.blockType && line.blockType !== 'DIALOGUE' ? `<span class="type-badge type-${bt}">${bt}${line.durationSec ? ' · ' + Number(line.durationSec) + 'с' : ''}</span>` : ''}
+            ${line.followMode === 'VAMP' ? `<span class="type-badge type-GAME">VAMP LOOP</span>` : ''}
+            ${line.followMode === 'AUTO_FOLLOW' ? `<span class="type-badge type-ACT">AUTO-FOLLOW</span>` : ''}
+            ${line.followMode === 'AUTO_CONTINUE' ? `<span class="type-badge type-ACT">AUTO-CONT</span>` : ''}
             ${line.isAction ? `<span class="type-badge type-ACT">ДЕЙСТВИЕ</span>` : ''}
             ${skipped ? `<span class="type-badge type-SKIP">СНЯТО</span>` : ''}
           </div>
           <div class="line-actions">
+            <button class="mini-btn" data-hotedit-id="${escapeHtml(line.id)}" title="Live Hot-Edit (правка текста в эфире без сброса таймера)">Hot</button>
             <button class="mini-btn" data-skip-id="${escapeHtml(line.id)}" title="${skipped ? 'Вернуть в программу' : 'Пропустить / снять блок'}">${skipped ? '↺' : '⊘'}</button>
             <button class="mini-btn" data-edit-id="${escapeHtml(line.id)}" title="Редактировать строку и метки">Изм.</button>
           </div>
@@ -10340,6 +10733,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       card.addEventListener('click', (e) => {
         if (e.target.closest('[data-edit-cue-id]')) { e.stopPropagation(); openDeptCueModal(line.id, e.target.closest('[data-edit-cue-id]').dataset.editCueId); return; }
         if (e.target.closest('[data-add-cue-dept]')) { e.stopPropagation(); openDeptCueModal(line.id, null, e.target.closest('[data-add-cue-dept]').dataset.addCueDept); return; }
+        if (e.target.closest('[data-hotedit-id]')) { e.stopPropagation(); openLiveHotEditById(line.id); return; }
         if (e.target.closest('[data-edit-id]')) { e.stopPropagation(); openLineEditor(line.id); return; }
         if (e.target.closest('[data-skip-id]')) { e.stopPropagation(); toggleSkipLine(line.id); return; }
         if (e.target.closest('[data-ack-id]')) { e.stopPropagation(); toggleCueFlag('ACK', e.target.closest('[data-ack-id]').dataset.ackId); return; }
@@ -10397,10 +10791,21 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
             <span>${t}</span>
           </div>
           <div>${m.priority === 'URGENT' ? '[СРОЧНО] ' : ''}${escapeHtml(m.text_content)}</div>
-          ${m.audio_url ? `<audio controls preload="none" src="${escapeHtml(m.audio_url)}"></audio>` : ''}
+          ${sanitizeAudioUrl(m.audio_url) ? `<audio controls preload="none" src="${escapeHtml(sanitizeAudioUrl(m.audio_url))}" data-audio-path="${escapeHtml(m.audio_path || '')}"></audio>` : ''}
           ${ackChipsHtml}
           ${canAckBtn ? `<div class="msg-actions-row"><span></span><button type="button" class="mini-btn" data-msg-ack="${escapeHtml(m.id)}">OK Принял</button></div>` : ''}
         `;
+        const audioEl = div.querySelector('audio');
+        if (audioEl && m.audio_path && supabaseClient) {
+          audioEl.onerror = async () => {
+            if (audioEl.dataset.refreshed) return;
+            audioEl.dataset.refreshed = '1';
+            try {
+              const { data } = await supabaseClient.storage.from('walkie-audio').createSignedUrl(m.audio_path, 3600);
+              if (data && data.signedUrl) { m.audio_url = data.signedUrl; audioEl.src = data.signedUrl; }
+            } catch {}
+          };
+        }
         const ackBtn = div.querySelector('[data-msg-ack]');
         if (ackBtn) ackBtn.onclick = () => acknowledgeMessage(m.id);
         feed.appendChild(div);
@@ -10897,7 +11302,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const pin = state.roomPin || cfg.roomPins[state.code] || '';
     const rKey = ensureRoomKey(state.code);
     const brokerParam = `&b=${mqttBrokerIdx}`;
-    let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}${pin ? `&pin=${encodeURIComponent(pin)}` : ''}${brokerParam}`;
+    // PIN and E2E key stay strictly in URL fragment (#key=...&pin=...), NEVER in HTTP query string!
+    let url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.code)}${brokerParam}`;
     const pub = {};
     if (cfg.supabaseUrl && cfg.supabaseAnon) {
       pub.supabaseUrl = cfg.supabaseUrl;
@@ -10907,8 +11313,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (el('shareIncludeAccessKey') && el('shareIncludeAccessKey').checked && cfg.accessKey) {
       pub.accessKey = cfg.accessKey;
     }
-    // E2E ключ комнаты передаётся строго в URL fragment (#key=...), никогда не уходит на сервер в HTTP-логах
     const hashParts = [`key=${encodeURIComponent(rKey)}`];
+    if (pin) hashParts.push(`pin=${encodeURIComponent(pin)}`);
     if (Object.keys(pub).length > 0) {
       hashParts.push(`cfg=${encodeURIComponent(encodeB64Utf8(JSON.stringify(pub)))}`);
     }
@@ -10941,18 +11347,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       } catch {}
     }
 
+    // Never send URLs containing E2E keys / PINs to third-party qrserver.com
     if (svgBox) svgBox.style.display = 'none';
-    if (!img) { fb.style.display = 'block'; return; }
-    const hasSecret = /[?&]pin=|#cfg=/i.test(String(url || ''));
-    if (!networkOnline || hasSecret) {
-      img.style.display = 'none';
-      fb.style.display = 'block';
-      return;
-    }
-    fb.style.display = 'none';
-    img.style.display = 'block';
-    img.onerror = () => { img.style.display = 'none'; fb.style.display = 'block'; };
-    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(url)}`;
+    if (img) img.style.display = 'none';
+    fb.style.display = 'block';
   }
 
   const lastSyncPingResults = new Map();
@@ -11321,6 +11719,10 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       };
     } catch { hubData = { rfPatch: [], checklist: [], glossary: [] }; }
     syncGlossarySet();
+    if (typeof loadAutomationRules === 'function') {
+      automationRules = loadAutomationRules();
+      if (typeof renderAutomationRulesList === 'function') renderAutomationRulesList();
+    }
     if (typeof loadShowLogForRoom === 'function') loadShowLogForRoom();
     if (typeof renderProductionHub === 'function') renderProductionHub();
   }
@@ -11331,11 +11733,16 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function applyShowHoldState(nextHold, broadcast = true) {
     showHold = Boolean(nextHold);
+    if (showHold && typeof autoContinueTimerId !== 'undefined' && autoContinueTimerId) {
+      clearTimeout(autoContinueTimerId);
+      autoContinueTimerId = null;
+    }
     if (el('showHoldBanner')) el('showHoldBanner').classList.toggle('visible', showHold);
     if (el('holdShowBtn')) {
       el('holdShowBtn').classList.toggle('danger-solid', showHold);
       el('holdShowBtn').innerHTML = showHold ? '<svg class="ic"><use href="#ic-play"/></svg> HOLD ON' : '<svg class="ic"><use href="#ic-pause"/></svg> HOLD';
     }
+    if (typeof updateMonolithNotchStatus === 'function') updateMonolithNotchStatus();
     if (broadcast) {
       publishRoomEvent('show_hold', { hold: showHold, ts: Date.now() });
     }
@@ -13155,7 +13562,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       el('pocketClock').textContent = timeStr;
     }
     if (el('tallyClock')) el('tallyClock').textContent = timeStr;
-    if (el('stageMonitorTimer')) el('stageMonitorTimer').textContent = timeStr;
+    if (el('stageMonitorWallClock')) el('stageMonitorWallClock').textContent = timeStr;
     updateTallyOverlay();
     updateStageMonitor();
     const totalMs = showElapsedCarry + (showRunning ? Date.now() - showStartedAt : 0);
@@ -13252,6 +13659,12 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (sw) sw.querySelectorAll('button[data-theme-choice]').forEach((b) => {
       b.classList.toggle('active', b.dataset.themeChoice === currentThemePref);
     });
+    const dsw = el('drawerThemeSwitcher');
+    if (dsw) dsw.querySelectorAll('button[data-theme-choice]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.themeChoice === currentThemePref);
+    });
+    const cyc = el('themeCycleLabel');
+    if (cyc) cyc.textContent = currentThemePref === 'light' ? 'Светлая' : (currentThemePref === 'auto' ? 'Авто' : 'Тёмная');
   }
   if (el('themeSwitcher')) {
     el('themeSwitcher').onclick = (e) => {
@@ -13260,6 +13673,22 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       applyThemeMode(b.dataset.themeChoice);
     };
   }
+  if (el('drawerThemeSwitcher')) {
+    el('drawerThemeSwitcher').onclick = (e) => {
+      const b = e.target.closest('button[data-theme-choice]');
+      if (!b) return;
+      applyThemeMode(b.dataset.themeChoice);
+    };
+  }
+  if (el('themeCycleBtn')) {
+    el('themeCycleBtn').onclick = () => {
+      const order = ['dark', 'light', 'auto'];
+      const next = order[(order.indexOf(currentThemePref) + 1) % order.length];
+      applyThemeMode(next);
+    };
+  }
+  if (el('drawerPreflightBtn')) el('drawerPreflightBtn').onclick = () => { el('toolsDrawer')?.classList.remove('open'); openPreflightModal(); };
+  if (el('drawerPromptBookBtn')) el('drawerPromptBookBtn').onclick = () => { el('toolsDrawer')?.classList.remove('open'); openModal('promptBookModal'); };
   if (darkMql && darkMql.addEventListener) {
     darkMql.addEventListener('change', () => {
       if (currentThemePref === 'auto') applyThemeMode('auto');
@@ -13318,17 +13747,30 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const stTimerEl = el('stageMonitorTimer');
     if (!valEl && !stTimerEl) return;
 
+    // Intermission countdown takes visual priority without flickering against normal timer
+    if (typeof intermissionEndTs === 'number' && intermissionEndTs > Date.now()) {
+      const remSec = Math.ceil((intermissionEndTs - Date.now()) / 1000);
+      const txt = formatSignedSec(remSec);
+      if (valEl) { valEl.textContent = txt; valEl.classList.remove('overrun', 'calm'); }
+      if (stTimerEl) { stTimerEl.textContent = txt; stTimerEl.classList.remove('overrun', 'calm'); }
+      if (lblEl) lblEl.textContent = 'АНТРАКТ — обратный отсчёт до начала отделения';
+      if (barEl) { barEl.style.width = `${Math.max(0, Math.min(100, Math.round((remSec / 900) * 100)))}%`; barEl.classList.remove('overrun', 'go'); }
+      return;
+    }
+
     const nowSynced = Date.now() + (typeof clockOffsetMs === 'number' ? clockOffsetMs : 0);
     const elapsedSec = Math.max(0, (nowSynced - (state.blockStartedAt || nowSynced)) / 1000);
     const dur = (curLine && Number(curLine.durationSec) > 0) ? Number(curLine.durationSec) : 0;
+    const isVamp = Boolean(curLine && curLine.followMode === 'VAMP');
     const qLabel = curLine ? `Q${String(curLine.id).padStart(3, '0')}` : 'Q000';
     const shortTxt = curLine ? String(curLine.text || '').replace(/\s+/g, ' ').slice(0, 68) : 'Ожидание сценария';
 
     if (dur > 0) {
-      const rem = dur - elapsedSec; // positive = countdown (-02:29), negative = overrun (+03:34)
+      const effectiveElapsed = isVamp ? (elapsedSec % dur) : elapsedSec;
+      const rem = dur - effectiveElapsed;
       const txt = formatSignedSec(rem);
-      const overrun = rem < 0;
-      const pct = Math.min(100, Math.round((elapsedSec / dur) * 100));
+      const overrun = !isVamp && rem < 0;
+      const pct = Math.min(100, Math.round((effectiveElapsed / dur) * 100));
       if (valEl) {
         valEl.textContent = txt;
         valEl.classList.toggle('overrun', overrun);
@@ -13339,15 +13781,16 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         barEl.classList.toggle('overrun', overrun);
         barEl.classList.toggle('go', !overrun && curLine.blockType === 'DIALOGUE');
       }
-      if (lblEl) lblEl.textContent = `${qLabel} · ${curLine.blockType || 'DIALOGUE'} · ${shortTxt}`;
+      if (lblEl) lblEl.textContent = `${qLabel} · ${isVamp ? 'VAMP LOOP' : (curLine.blockType || 'DIALOGUE')} · ${shortTxt}`;
       if (stTimerEl) {
         stTimerEl.textContent = txt;
         stTimerEl.classList.toggle('overrun', overrun);
+        stTimerEl.classList.toggle('calm', false);
       }
     } else {
-      const txt = formatSignedSec(-elapsedSec).replace('+', '');
+      const txt = `+${formatSignedSec(-elapsedSec).replace('+', '')}`;
       if (valEl) {
-        valEl.textContent = `+${txt}`;
+        valEl.textContent = txt;
         valEl.classList.remove('overrun');
         valEl.classList.add('calm');
       }
@@ -13356,11 +13799,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
         barEl.classList.remove('overrun');
         barEl.classList.add('go');
       }
-      if (lblEl) lblEl.textContent = `${qLabel} · ${shortTxt}`;
-      if (stTimerEl) stTimerEl.classList.remove('overrun');
+      if (lblEl) lblEl.textContent = `${qLabel}${isVamp ? ' · VAMP LOOP' : ''} · ${shortTxt}`;
+      if (stTimerEl) {
+        stTimerEl.textContent = txt;
+        stTimerEl.classList.remove('overrun');
+        stTimerEl.classList.add('calm');
+      }
     }
 
-    // Update 4 compact dept status dots & TV vertical dept bars
+    // Update 4 compact dept status dots & 15m-readable TV vertical dept bars with explicit text status
     const deptMap = [
       { key: 'SOUND', dot: 'dDotSND', bar: 'sBarSND' },
       { key: 'LIGHT', dot: 'dDotLGT', bar: 'sBarLGT' },
@@ -13376,26 +13823,35 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const hasNow = curCues.some((c) => c.dept === key);
       const hasNext = nextCues.some((c) => c.dept === key);
       const cls = hasNow ? 'ready' : (hasNext ? 'standby' : '');
+      const stateWord = hasNow ? 'GO' : (hasNext ? 'ЖДИ' : '—');
       const dEl = el(dot);
       if (dEl) { dEl.classList.remove('ready', 'standby', 'alert'); if (cls) dEl.classList.add(cls); }
       const bEl = el(bar);
-      if (bEl) { bEl.classList.remove('ready', 'standby', 'alert'); if (cls) bEl.classList.add(cls); }
+      if (bEl) {
+        bEl.classList.remove('ready', 'standby', 'alert');
+        if (cls) bEl.classList.add(cls);
+        const stSpan = bEl.querySelector('.sbar-state');
+        if (stSpan) stSpan.textContent = stateWord;
+      }
     });
   }
 
   function updateBridgeStatusStrip() {
     const map = [
-      { id: 'bChipRes', ok: Boolean(studioBridgeConnected) },
-      { id: 'bChipMa3', ok: Boolean(studioBridgeConnected) },
-      { id: 'bChipSc', ok: Boolean(studioBridgeConnected) },
-      { id: 'bChipObs', ok: Boolean(studioBridgeConnected) },
+      { id: 'bChipRes', target: 'resolume_main' },
+      { id: 'bChipMa3', target: 'lights_foh' },
+      { id: 'bChipSc', target: 'mixer_foh' },
+      { id: 'bChipObs', target: 'obs_stream' },
     ];
-    map.forEach(({ id, ok }) => {
+    map.forEach(({ id, target }) => {
       const node = el(id);
       if (!node) return;
-      node.classList.toggle('ok', ok && hwSafetyMode === 'ARMED');
-      node.classList.toggle('warn', ok && hwSafetyMode !== 'ARMED');
-      node.classList.toggle('err', !ok && Boolean(cfg.bridgeUrl));
+      const tInfo = bridgeTargetHealth && bridgeTargetHealth[target];
+      const targetOk = tInfo ? Boolean(tInfo.ok) : Boolean(studioBridgeConnected);
+      node.classList.toggle('ok', Boolean(studioBridgeConnected) && targetOk && hwSafetyMode === 'ARMED');
+      node.classList.toggle('warn', Boolean(studioBridgeConnected) && targetOk && hwSafetyMode !== 'ARMED');
+      node.classList.toggle('err', (!studioBridgeConnected && Boolean(cfg.bridgeUrl)) || (tInfo && !tInfo.ok));
+      if (tInfo && tInfo.detail) node.title = `${target}: ${tInfo.detail}`;
     });
   }
 
@@ -13404,6 +13860,9 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (!cur) return;
     if (el('qiTriggerInput') && document.activeElement !== el('qiTriggerInput')) {
       el('qiTriggerInput').value = cur.exitPhrase || '';
+    }
+    if (el('qiDurationInput') && document.activeElement !== el('qiDurationInput')) {
+      el('qiDurationInput').value = cur.durationSec ? String(cur.durationSec) : '';
     }
     if (el('qiFollowMode') && document.activeElement !== el('qiFollowMode')) {
       el('qiFollowMode').value = cur.followMode || 'MANUAL';
@@ -13428,6 +13887,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       });
       if (el('qiBody') && !el('qiBody').classList.contains('open')) {
         el('qiBody').classList.add('open');
+        el('quickInspector')?.classList.add('qi-expanded');
         if (el('qiToggleBtn')) el('qiToggleBtn').textContent = 'Свернуть';
       }
     };
@@ -13435,6 +13895,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   if (el('qiToggleBtn')) {
     el('qiToggleBtn').onclick = () => {
       const open = el('qiBody')?.classList.toggle('open');
+      el('quickInspector')?.classList.toggle('qi-expanded', Boolean(open));
       el('qiToggleBtn').textContent = open ? 'Свернуть' : 'Развернуть';
     };
   }
@@ -13443,6 +13904,8 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const cur = getCurrentLine();
       if (!cur || !canControlShow()) { toast('Только в режиме управления.'); return; }
       cur.exitPhrase = el('qiTriggerInput').value.trim();
+      const durVal = Number(el('qiDurationInput')?.value || 0);
+      if (Number.isFinite(durVal) && durVal >= 0) cur.durationSec = Math.round(durVal);
       cur.followMode = el('qiFollowMode').value || 'MANUAL';
       bumpStateVersion();
       rebuildWordWeights();
@@ -13459,9 +13922,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       const target = el('qiHwTarget').value || 'NONE';
       const cmd = el('qiHwCmd').value.trim();
       if (!Array.isArray(cur.cues)) cur.cues = [];
-      let cue = cur.cues.find((c) => c.hwAction) || cur.cues[0];
+      // Only update an existing hwAction cue; NEVER overwrite an unrelated backstage/dept cue[0]!
+      let cue = cur.cues.find((c) => c.hwAction);
       if (!cue) {
-        cue = { id: `qihw_${Date.now()}`, dept: 'VIDEO', text: `${target}: ${cmd || 'HW'}`, hwAction: { target, cmd, mode: 'confirm' } };
+        const deptByTarget = { LIGHT: 'LIGHT', MIXER: 'SOUND', TRACK: 'SOUND', RESOLUME: 'VIDEO', OBS: 'VIDEO', VMIX: 'VIDEO', COMPANION: 'DIRECTOR' };
+        cue = { id: `qihw_${Date.now()}`, dept: deptByTarget[target] || 'VIDEO', text: `${target}: ${cmd || 'HW'}`, hwAction: { target, cmd, mode: 'confirm' } };
         cur.cues.push(cue);
       } else {
         cue.hwAction = { target, cmd, mode: (cue.hwAction && cue.hwAction.mode) || 'confirm' };
@@ -13484,23 +13949,30 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     if (created) openLineEditor(created.id);
   };
 
-  // Tablet thumb rail
+  // Tablet thumb rail (HOLD / Mode / Undo / PTT / GO)
   if (el('tabRailHoldBtn')) el('tabRailHoldBtn').onclick = () => el('holdShowBtn')?.click();
+  if (el('tabRailModeBtn')) el('tabRailModeBtn').onclick = () => {
+    el('modeToggleBtn')?.click();
+    el('tabRailModeBtn').textContent = state.controlMode === 'AI_AUTO' ? 'AUTO AI' : 'РУЧНОЙ';
+  };
+  if (el('tabRailUndoBtn')) el('tabRailUndoBtn').onclick = () => undoLastJump();
   if (el('tabRailGoBtn')) el('tabRailGoBtn').onclick = () => stepLine(1);
-  if (el('tabRailPttBtn')) {
-    const tbPtt = el('tabRailPttBtn');
-    tbPtt.addEventListener('pointerdown', (e) => { e.preventDefault(); startPttHold(); });
-    tbPtt.addEventListener('pointerup', () => releasePttHold());
-    tbPtt.addEventListener('pointercancel', () => releasePttHold());
-  }
-
-  // Mobile OLED bottom PTT button
-  if (el('mobDockPttBtn')) {
-    const mp = el('mobDockPttBtn');
-    mp.addEventListener('pointerdown', (e) => { e.preventDefault(); startPttHold(); });
-    mp.addEventListener('pointerup', () => releasePttHold());
-    mp.addEventListener('pointercancel', () => releasePttHold());
-  }
+  const bindAltPttBtn = (btn) => {
+    if (!btn) return;
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+      btn.classList.add('recording');
+      if (window.innerWidth <= 767) el('pttPreviewBar')?.classList.add('ptt-floating');
+      startPttHold();
+    });
+    const rel = () => { btn.classList.remove('recording'); releasePttHold(); };
+    btn.addEventListener('pointerup', rel);
+    btn.addEventListener('pointercancel', rel);
+  };
+  bindAltPttBtn(el('tabRailPttBtn'));
+  bindAltPttBtn(el('mobDockPttBtn'));
 
   // Hook Anchor Timer + Monolith Notch into existing 1s ticker
   setInterval(() => {
@@ -13851,14 +14323,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     return true;
   }
 
+  async function openLiveHotEditById(lineId) {
+    const target = state.script.find((l) => l.id === Number(lineId));
+    if (!target || !canControlShow()) { toast('Hot-Edit доступен в режиме управления.'); return; }
+    const nextText = await uiPrompt(`Live Hot-Edit текста Q${String(target.id).padStart(3, '0')} (без сброса таймера):`, target.text || '', { title: 'Live Hot-Edit', okText: 'Разослать дельту' });
+    if (nextText === null) return;
+    applyHotEditDelta({ line_id: target.id, text: nextText }, true);
+    logShowEvent('HOT_EDIT', `Live Hot-Edit Q${String(target.id).padStart(3, '0')}`);
+    toast(`Дельта Hot-Edit разослана (Q${String(target.id).padStart(3, '0')}).`, 2500);
+  }
   async function openLiveHotEditForCurrent() {
     const cur = getCurrentLine();
-    if (!cur || !canControlShow()) { toast('Hot-Edit доступен в режиме управления.'); return; }
-    const nextText = await uiPrompt(`Live Hot-Edit текста Q${String(cur.id).padStart(3, '0')} (без сброса таймера):`, cur.text || '', { title: 'Live Hot-Edit', okText: 'Разослать дельту' });
-    if (nextText === null) return;
-    applyHotEditDelta({ line_id: cur.id, text: nextText }, true);
-    logShowEvent('HOT_EDIT', `Live Hot-Edit Q${String(cur.id).padStart(3, '0')}`);
-    toast(`Дельта Hot-Edit разослана (Q${String(cur.id).padStart(3, '0')}).`, 2500);
+    if (cur) return openLiveHotEditById(cur.id);
   }
 
   // Pure-JS ZIP Store + CRC32 builder for Flight Recorder diagnostic export
@@ -13949,13 +14425,41 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     toast('Flight Recorder ZIP сформирован и скачан.', 3200);
   }
 
-  // Timecode parser (SMPTE LTC / MTC / Art-Net Timecode HH:MM:SS:FF)
+  // Timecode parser + live incoming SMPTE/MTC/Art-Net trigger handler
+  let lastTcTriggeredLineKey = '';
   function parseTimecodeFrames(tcStr, fps = 25) {
     const m = String(tcStr || '').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[:;](\d{2})$/);
     if (!m) return null;
     const [, hh, mm, ss, ff] = m.map(Number);
     if (mm >= 60 || ss >= 60 || ff >= fps) return null;
     return (((hh * 3600 + mm * 60 + ss) * fps) + ff);
+  }
+  function handleIncomingTimecode(tcStr, fps = 25) {
+    const frames = parseTimecodeFrames(tcStr, fps);
+    if (frames === null) return;
+    if (el('tcInputField') && document.activeElement !== el('tcInputField')) el('tcInputField').value = tcStr;
+    if (haState === 'ACTIVE_MASTER' && state.controlMode === 'AI_AUTO' && !(typeof showHold !== 'undefined' && showHold)) {
+      const match = (state.script || []).find((l) => l && l.timecode && parseTimecodeFrames(l.timecode, fps) === frames);
+      if (match && match.id !== state.currentLineId) {
+        const key = `${match.id}:${frames}`;
+        if (lastTcTriggeredLineKey !== key) {
+          lastTcTriggeredLineKey = key;
+          jumpToLine(match.id, false, true);
+          logShowEvent('TIMECODE_GO', `TC ${tcStr} → Q${String(match.id).padStart(3, '0')}`);
+        }
+      }
+    }
+  }
+
+  // Wire active zone selector
+  if (el('showZoneSelect')) {
+    el('showZoneSelect').value = cfg.activeZone || 'MAIN_STAGE';
+    el('showZoneSelect').onchange = () => {
+      cfg.activeZone = el('showZoneSelect').value || 'MAIN_STAGE';
+      saveCfg();
+      logShowEvent('ZONE_SWITCH', `Активная зона: ${cfg.activeZone}`);
+      toast(`Зона площадки: ${cfg.activeZone}`, 2200);
+    };
   }
 
   // Intermission countdown timer
@@ -13965,40 +14469,54 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
       if (intermissionEndTs > Date.now()) {
         intermissionEndTs = 0;
         el('intermissionToggleBtn').textContent = 'Антракт 15м';
+        updateAnchorTimerUI(getCurrentLine());
         toast('Антракт отменён.');
       } else {
         intermissionEndTs = Date.now() + 15 * 60 * 1000;
         el('intermissionToggleBtn').textContent = 'Стоп антракт';
+        updateAnchorTimerUI(getCurrentLine());
         logShowEvent('INTERMISSION_START', 'Старт антракта 15:00');
         toast('Антракт запущен (15:00).');
       }
     };
   }
 
-  // QLab Auto-Follow / Auto-Continue / Vamp tick
+  // QLab Auto-Follow + WHEN timer automation rules (VAMP holds loop until GO / exitPhrase)
   let lastAutoFollowFiredKey = '';
+  const firedTimerRules = new Set();
   setInterval(() => {
     if (intermissionEndTs > Date.now()) {
-      const remSec = Math.ceil((intermissionEndTs - Date.now()) / 1000);
-      const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
-      const ss = String(remSec % 60).padStart(2, '0');
-      if (el('anchorCountdownTimer')) el('anchorCountdownTimer').textContent = `-${mm}:${ss}`;
-      if (el('anchorTimerLabel')) el('anchorTimerLabel').textContent = 'АНТРАКТ — возврат зрителей в зал';
+      updateAnchorTimerUI(getCurrentLine());
       return;
     }
     const cur = getCurrentLine();
     if (!cur || !canControlShow() || (typeof showHold !== 'undefined' && showHold)) return;
+    const elapsedSec = Math.floor((Date.now() + clockOffsetMs - (state.blockStartedAt || Date.now())) / 1000);
+    // Evaluate WHEN: timer rules once per line run
+    if (haState === 'ACTIVE_MASTER' && automationRules.length) {
+      automationRules.forEach((r) => {
+        if (r && r.when && r.when.type === 'timer') {
+          const targetSec = Number(r.when.value || 0);
+          const rk = `${r.id}:${cur.id}:${state.blockStartedAt}`;
+          if (targetSec > 0 && elapsedSec >= targetSec && !firedTimerRules.has(rk)) {
+            firedTimerRules.add(rk);
+            evaluateAutomationRules('timer', r.when.value);
+          }
+        }
+      });
+    }
+    // VAMP explicitly holds the block in a loop — never auto-advances on duration expiry
+    if (cur.followMode === 'VAMP') return;
     if (cur.followMode === 'AUTO_FOLLOW' && Number(cur.durationSec) > 0) {
-      const elapsed = (Date.now() + clockOffsetMs - (state.blockStartedAt || Date.now())) / 1000;
       const key = `${cur.id}:${state.blockStartedAt}`;
-      if (elapsed >= Number(cur.durationSec) && lastAutoFollowFiredKey !== key) {
+      if (elapsedSec >= Number(cur.durationSec) && lastAutoFollowFiredKey !== key) {
         lastAutoFollowFiredKey = key;
         stepLine(1);
       }
     }
   }, 500);
 
-  // WebMIDI hardware GO trigger support (MIDI Note / CC)
+  // WebMIDI hardware GO trigger support (MIDI Note / CC + WHEN incoming_osc_midi)
   let midiAccessObj = null;
   async function enableWebMidiGo() {
     if (!navigator.requestMIDIAccess) { toast('WebMIDI не поддерживается в этом браузере (используйте Chrome/Edge).', 4000); return; }
@@ -14011,6 +14529,7 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
           const [status, data1, data2] = msg.data || [];
           const cmd = status & 0xf0;
           if (cmd === 0x90 && data2 > 0) {
+            if (typeof evaluateAutomationRules === 'function') evaluateAutomationRules('incoming_osc_midi', `midi:note:${data1}`);
             if (data1 === 60) stepLine(1);       // Note C4 -> GO
             else if (data1 === 62) undoLastJump(); // Note D4 -> UNDO
             else if (data1 === 64 && el('holdShowBtn')) el('holdShowBtn').click(); // E4 -> HOLD
@@ -14037,10 +14556,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
     const val = validateScenarioForArmed();
     const hasBackup = (onlineRoster || []).some((u) => u.cid !== CLIENT_ID && (u.role === 'ASSISTANT' || u.role === 'DIRECTOR' || u.canControl));
     const tcOk = !el('tcInputField')?.value.trim() || parseTimecodeFrames(el('tcInputField').value, Number(el('tcFpsSelect')?.value || 25)) !== null;
+    const preKeys = Object.keys(bridgeTargetHealth || {});
+    const preOkCount = preKeys.filter((k) => bridgeTargetHealth[k] && bridgeTargetHealth[k].ok).length;
+    const preDetail = preKeys.length
+      ? `${preOkCount}/${preKeys.length} пультов доступны (${preKeys.map((k) => `${k}:${bridgeTargetHealth[k].ok ? 'OK' : 'ERR'}`).join(', ')})`
+      : (studioBridgeConnected ? 'Запрос PRECHECK_TARGETS отправлен...' : 'Запустите Studio Bridge для пинга пультов');
     const items = [
       { ok: Boolean(isListening || micStream), title: '1. Микрофон / аудиовход', detail: isListening ? `Активен (${currentDbVal} dB)` : 'Не запущен (нажмите «Слушать»)' },
       { ok: Boolean(studioBridgeConnected || lanWsConnected), title: '2. LAN-мост и синхронизация', detail: lanWsConnected ? `Подключён (RTT ${lanRttMs} ms)` : (studioBridgeConnected ? 'WS /bridge активен' : 'Отключён (локальный режим)') },
-      { ok: Boolean(studioBridgeConnected), title: '3. Доступность пультов (PRECHECK)', detail: studioBridgeConnected ? 'Запрос PRECHECK_TARGETS отправлен' : 'Запустите Studio Bridge для пинга пультов' },
+      { ok: preKeys.length ? preOkCount > 0 : Boolean(studioBridgeConnected), title: '3. Доступность пультов (PRECHECK)', detail: preDetail },
       { ok: val.ok, title: '4. Валидатор сценария', detail: val.ok ? `OK · Предупреждений: ${val.warnings.length}` : `Ошибок: ${val.errors.length} (DRAFT_AI: ${val.draftCount})` },
       { ok: hasBackup, title: '5. Hot Standby резервный пульт', detail: hasBackup ? 'Резерв обнаружен в сети' : 'Второй пульт управления не подключён' },
       { ok: tcOk, title: '6. Формат таймкода (SMPTE/MTC)', detail: tcOk ? 'Корректен' : 'Неверный формат HH:MM:SS:FF' },
@@ -14088,7 +14612,11 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
 
   function exportPromptBookCsv(dept) {
     const rows = collectCueSheetRows(dept);
-    const escCsv = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+    const escCsv = (v) => {
+      let s = String(v || '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // CSV Formula Injection protection
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     const lines = ['Q;Цех;Зона;Триггер;Действие;Оборудование / Заметка', ...rows.map((r) => [r.q, r.dept, r.zone, r.trigger, r.action, r.hw].map(escCsv).join(';'))];
     // UTF-8 BOM for clean Cyrillic display in Excel
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -14126,7 +14654,18 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   if (el('qiFlightRecBtn')) el('qiFlightRecBtn').onclick = exportFlightRecorderZip;
   if (el('qiOpenPromptBookBtn')) el('qiOpenPromptBookBtn').onclick = () => openModal('promptBookModal');
   if (el('pfRunChecksBtn')) el('pfRunChecksBtn').onclick = runPreflightChecksUI;
-  if (el('pfArmNowBtn')) el('pfArmNowBtn').onclick = () => { closeModal('preflightModal'); setBridgeMode('ARMED'); };
+  if (el('pfArmNowBtn')) el('pfArmNowBtn').onclick = async () => {
+    const val = validateScenarioForArmed();
+    if (!val.ok) {
+      toast(`Невозможно ARMED: исправьте ошибки сценария (${val.errors.length}) или утвердите DRAFT_AI.`, 4200);
+      runPreflightChecksUI();
+      return;
+    }
+    const ok = await uiConfirm('Перевести Studio Bridge в боевой режим ARMED? Все автокоманды начнут отправляться в оборудование.', { title: 'Подтверждение ARMED', okText: 'ВКЛЮЧИТЬ ARMED', danger: true });
+    if (!ok) return;
+    closeModal('preflightModal');
+    setBridgeMode('ARMED');
+  };
   if (el('pfFlightRecBtn')) el('pfFlightRecBtn').onclick = exportFlightRecorderZip;
   if (el('pfEnableMidiBtn')) el('pfEnableMidiBtn').onclick = enableWebMidiGo;
   if (el('pfApproveAllDraftBtn')) el('pfApproveAllDraftBtn').onclick = () => { approveAllDraftLines(); runPreflightChecksUI(); };
@@ -14146,6 +14685,15 @@ registerProcessor('stagesync-preroll-processor', StageSyncPreRollProcessor);
   if (el('pbPrintPdfBtn')) el('pbPrintPdfBtn').onclick = () => printPromptBookPdf(el('pbDeptSelect')?.value || 'ALL');
 
   const boot = () => {
+    // WCAG ARIA semantics on all modals
+    document.querySelectorAll('.modal-backdrop > .modal').forEach((m) => {
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+    });
+    // Upgrade any legacy director PIN hash to WebCrypto PBKDF2 asynchronously on boot
+    if (state.directorPin && (!state.directorPinHash || !state.directorPinHash.startsWith('pbkdf2$'))) {
+      hashDirectorPinAsync(state.code, state.directorPin).then((h) => { state.directorPinHash = h; }).catch(() => {});
+    }
     renderAutomationRulesList();
     applyThemeMode(currentThemePref);
     applySessionModeUI();

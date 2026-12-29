@@ -55,7 +55,7 @@
     "light": [
       {
         "target": "lights_foh",
-        "cmd": "Goto Cue 999 / House Light",
+        "cmd": "Goto Cue 999",
         "params": {},
         "label": "Дежурный / зальный свет (House / Work Light)"
       }

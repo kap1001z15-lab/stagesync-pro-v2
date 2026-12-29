@@ -189,6 +189,24 @@ class PersistentConnManager:
 
     def __init__(self):
         self._state: dict[str, dict] = {}
+        self.obs_sessions: dict[str, object] = {}
+
+    def reset_backoff(self, key: str | None = None):
+        if key is None:
+            for e in self._state.values():
+                e["fails"] = 0
+                e["next_retry_ts"] = 0.0
+        elif key in self._state:
+            self._state[key]["fails"] = 0
+            self._state[key]["next_retry_ts"] = 0.0
+
+    async def close_all(self):
+        for ws in list(self.obs_sessions.values()):
+            try:
+                await ws.close()
+            except Exception:
+                pass
+        self.obs_sessions.clear()
 
     def _entry(self, key: str) -> dict:
         if key not in self._state:
@@ -316,6 +334,7 @@ class StudioBridgeState:
         # Thread-safe Vosk STT model cache + lifecycle lock
         self.stt_lock = threading.Lock()
         self.stt_active = False
+        self.stt_owner_ws = None
         self.stt_thread = None
         self.stt_model_cache: dict[str, object] = {}
 
@@ -473,38 +492,62 @@ async def send_yamaha_scp(state: StudioBridgeState, target_key: str, host: str, 
 async def send_obs_v5(state: StudioBridgeState, target_key: str, http_session: aiohttp.ClientSession, host: str, port: int, password: str, req_type: str, req_data: dict) -> str:
     if not state.conn_mgr.can_attempt(target_key):
         raise RuntimeError("BACKOFF_WAIT: OBS v5 reconnect cooldown")
-    try:
-        ws_url = f"ws://{host}:{port}"
-        async with http_session.ws_connect(ws_url, timeout=ClientTimeout(total=2.5)) as ows:
-            hello = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
-            if hello.get("op") != 0:
-                raise RuntimeError(f"Unexpected OBS Hello: {hello}")
-            auth_info = (hello.get("d") or {}).get("authentication")
-            ident_d = {"rpcVersion": 1}
-            if auth_info:
-                secret = base64.b64encode(hashlib.sha256((password + auth_info["salt"]).encode("utf-8")).digest()).decode("ascii")
-                auth_str = base64.b64encode(hashlib.sha256((secret + auth_info["challenge"]).encode("utf-8")).digest()).decode("ascii")
-                ident_d["authentication"] = auth_str
-            await ows.send_str(json.dumps({"op": 1, "d": ident_d}))
-            ident_resp = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
-            if ident_resp.get("op") != 2:
-                raise RuntimeError(f"OBS Identify failed: {ident_resp}")
 
-            req_id = uuid.uuid4().hex[:10]
+    async def _connect_obs():
+        ws_url = f"ws://{host}:{port}"
+        ows = await http_session.ws_connect(ws_url, timeout=ClientTimeout(total=2.5), heartbeat=20.0)
+        hello = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
+        if hello.get("op") != 0:
+            await ows.close()
+            raise RuntimeError(f"Unexpected OBS Hello: {hello}")
+        auth_info = (hello.get("d") or {}).get("authentication")
+        ident_d = {"rpcVersion": 1}
+        if auth_info:
+            secret = base64.b64encode(hashlib.sha256((password + auth_info["salt"]).encode("utf-8")).digest()).decode("ascii")
+            auth_str = base64.b64encode(hashlib.sha256((secret + auth_info["challenge"]).encode("utf-8")).digest()).decode("ascii")
+            ident_d["authentication"] = auth_str
+        await ows.send_str(json.dumps({"op": 1, "d": ident_d}))
+        ident_resp = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=1.5))
+        if ident_resp.get("op") != 2:
+            await ows.close()
+            raise RuntimeError(f"OBS Identify failed: {ident_resp}")
+        state.conn_mgr.obs_sessions[target_key] = ows
+        return ows
+
+    try:
+        ows = state.conn_mgr.obs_sessions.get(target_key)
+        if ows is None or ows.closed:
+            ows = await _connect_obs()
+        req_id = uuid.uuid4().hex[:10]
+        try:
             await ows.send_str(json.dumps({
                 "op": 6,
                 "d": {"requestType": req_type, "requestId": req_id, "requestData": req_data or {}},
             }))
-            for _ in range(5):
-                frame = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=2.0))
-                if frame.get("op") == 7 and (frame.get("d") or {}).get("requestId") == req_id:
-                    st = (frame.get("d") or {}).get("requestStatus") or {}
-                    if not st.get("result"):
-                        raise RuntimeError(f"OBS Error {st.get('code')}: {st.get('comment')}")
-                    state.conn_mgr.mark_ok(target_key)
-                    return f"OBS {req_type} OK"
-            raise RuntimeError("OBS RequestResponse timeout")
+        except Exception:
+            # Reconnect once transparently on stale persistent socket
+            state.conn_mgr.obs_sessions.pop(target_key, None)
+            ows = await _connect_obs()
+            await ows.send_str(json.dumps({
+                "op": 6,
+                "d": {"requestType": req_type, "requestId": req_id, "requestData": req_data or {}},
+            }))
+        for _ in range(6):
+            frame = json.loads(await asyncio.wait_for(ows.receive_str(), timeout=2.0))
+            if frame.get("op") == 7 and (frame.get("d") or {}).get("requestId") == req_id:
+                st = (frame.get("d") or {}).get("requestStatus") or {}
+                if not st.get("result"):
+                    raise RuntimeError(f"OBS Error {st.get('code')}: {st.get('comment')}")
+                state.conn_mgr.mark_ok(target_key)
+                return f"OBS {req_type} OK"
+        raise RuntimeError("OBS RequestResponse timeout")
     except Exception as exc:
+        old = state.conn_mgr.obs_sessions.pop(target_key, None)
+        if old is not None and not old.closed:
+            try:
+                await old.close()
+            except Exception:
+                pass
         state.conn_mgr.mark_fail(target_key, str(exc))
         raise
 
@@ -873,6 +916,7 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
     async def on_cleanup(app_inst):
         state.cancel_all_pending("shutdown")
         state.audio_engine.stop()
+        await state.conn_mgr.close_all()
         await app_inst["http_session"].close()
 
     app.on_startup.append(on_startup)
@@ -991,12 +1035,15 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                         await _enqueue_client(send_q, json.dumps({"type": "error", "detail": "CLIENT_CAP_REACHED"}))
                         continue
                     req_tok = str(pkt.get("room_token") or "").strip()
+                    if len(req_tok) < 12:
+                        await _enqueue_client(send_q, json.dumps({"type": "error", "detail": "ROOM_TOKEN_REQUIRED"}))
+                        continue
                     existing_tok = str(room.get("room_token") or "")
                     if existing_tok:
-                        if not req_tok or not hmac.compare_digest(req_tok, existing_tok):
+                        if not hmac.compare_digest(req_tok, existing_tok):
                             await _enqueue_client(send_q, json.dumps({"type": "error", "detail": "INVALID_ROOM_TOKEN"}))
                             continue
-                    elif req_tok:
+                    else:
                         room["room_token"] = req_tok
                     joined_room = room_hash
                     joined_cid = str(pkt.get("cid") or uuid.uuid4().hex[:8])
@@ -1084,17 +1131,66 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                     state.rooms.pop(joined_room, None)
         return ws
 
+    async def _broadcast_bridge(payload_obj: dict):
+        msg_str = json.dumps(payload_obj)
+        for peer in list(state.bridge_clients):
+            try:
+                await peer.send_str(msg_str)
+            except Exception:
+                state.bridge_clients.discard(peer)
+
+    def _check_http_bearer(request: web.Request) -> bool:
+        expected_tok = str(cfg.get("auth_token") or "")
+        auth_hdr = request.headers.get("Authorization", "")
+        bearer = auth_hdr[7:].strip() if auth_hdr.startswith("Bearer ") else ""
+        return bool(expected_tok and bearer and hmac.compare_digest(bearer, expected_tok))
+
+    async def handle_hw_trigger(request: web.Request):
+        if not _check_http_bearer(request):
+            raise web.HTTPUnauthorized(text="Bearer bridge token required")
+        body = await request.json()
+        action = str(body.get("action") or "GO").upper()
+        if action not in ("GO", "UNDO", "HOLD", "PANIC", "JUMP"):
+            return web.json_response({"ok": False, "error": "Unsupported action"}, status=400)
+        evt = {"v": 1, "type": "HW_TRIGGER_GO", "action": action, "line_id": body.get("line_id"), "source": str(body.get("source") or "STREAM_DECK")}
+        await _broadcast_bridge(evt)
+        await state.audit_log({"event": "HW_TRIGGER_GO", **evt})
+        return web.json_response({"ok": True, "dispatched": len(state.bridge_clients), **evt})
+
+    async def handle_hw_timecode(request: web.Request):
+        if not _check_http_bearer(request):
+            raise web.HTTPUnauthorized(text="Bearer bridge token required")
+        body = await request.json()
+        tc = str(body.get("tc") or "").strip()
+        fps = int(body.get("fps", 25))
+        if not tc:
+            return web.json_response({"ok": False, "error": "tc required"}, status=400)
+        evt = {"v": 1, "type": "timecode", "tc": tc, "fps": fps, "source": str(body.get("source") or "MTC_ARTNET")}
+        await _broadcast_bridge(evt)
+        return web.json_response({"ok": True, **evt})
+
+    async def handle_hw_incoming(request: web.Request):
+        if not _check_http_bearer(request):
+            raise web.HTTPUnauthorized(text="Bearer bridge token required")
+        body = await request.json()
+        key = str(body.get("key") or "").strip()
+        if not key:
+            return web.json_response({"ok": False, "error": "key required"}, status=400)
+        evt = {"v": 1, "type": "incoming_osc_midi", "key": key, "value": body.get("value")}
+        await _broadcast_bridge(evt)
+        return web.json_response({"ok": True, **evt})
+
     async def handle_bridge_ws(request):
         if not _is_origin_allowed(request, cfg):
             raise web.HTTPForbidden(text="Origin not allowed")
+        if cfg.get("bridge_localhost_only") and request.remote not in ("127.0.0.1", "::1", None):
+            raise web.HTTPForbidden(text="Bridge restricted to localhost")
 
         expected_tok = str(cfg.get("auth_token") or "")
-        bearer = ""
         auth_hdr = request.headers.get("Authorization", "")
-        if auth_hdr.startswith("Bearer "):
-            bearer = auth_hdr[7:].strip()
-        req_tok = bearer or str(request.query.get("token") or "")
-        authed = bool(expected_tok and req_tok and hmac.compare_digest(req_tok, expected_tok))
+        bearer = auth_hdr[7:].strip() if auth_hdr.startswith("Bearer ") else ""
+        # Never accept ?token= in URL query string (prevents secret leaks into logs/history)
+        authed = bool(expected_tok and bearer and hmac.compare_digest(bearer, expected_tok))
 
         ws = web.WebSocketResponse(heartbeat=15.0, max_msg_size=256 * 1024)
         await ws.prepare(request)
@@ -1147,6 +1243,7 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                     continue
 
                 if ptype == "PRECHECK_TARGETS":
+                    state.conn_mgr.reset_backoff()
                     rep = await precheck_targets(state, http_session)
                     await ws.send_str(json.dumps({"v": 1, "type": "PRECHECK_RESULT", "targets": rep}))
                     continue
@@ -1199,6 +1296,7 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
 
                         with state.stt_lock:
                             state.stt_active = True
+                            state.stt_owner_ws = ws
                             state.stt_thread = threading.Thread(target=_stt_worker, args=(str(model_dir),), daemon=True)
                             state.stt_thread.start()
                         await ws.send_str(json.dumps({"v": 1, "type": "STT_STARTED"}))
@@ -1352,14 +1450,16 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
 
                     is_dry = state.mode == "DRY_RUN"
                     source = str(pkt.get("source") or "MANUAL_CONFIRM").upper()
+                    if pkt.get("manual_refire"):
+                        state.conn_mgr.reset_backoff()
                     results = []
                     for act in pkt.get("actions") or []:
-                        # Strict allowlist enforcement for AUTO_AI commands
-                        if source == "AUTO_AI" and not is_auto_ai_allowed(act):
+                        # Strict allowlist enforcement for AUTO_AI and RULE_ENGINE commands
+                        if source in ("AUTO_AI", "RULE_ENGINE") and not is_auto_ai_allowed(act):
                             results.append({
                                 "target": act.get("target"),
                                 "status": "BLOCKED_NOT_IN_ALLOWLIST",
-                                "detail": f"AUTO_AI allowlist rejected cmd={act.get('cmd')}",
+                                "detail": f"{source} allowlist rejected cmd={act.get('cmd')}",
                             })
                             continue
                         try:
@@ -1370,14 +1470,19 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                             exp_tok = state.arm_token
                             exp_epoch = state.highest_epoch
 
-                            async def _delayed(a=act, d=delay_ms, etok=exp_tok, eep=exp_epoch):
+                            async def _delayed(a=act, d=delay_ms, etok=exp_tok, eep=exp_epoch, eid=exec_id, owner_ws=ws):
                                 try:
                                     await asyncio.sleep(min(10.0, d / 1000.0))
                                     if state.ha_role == "ACTIVE_MASTER" and state.highest_epoch == eep and state.mode in ("ARMED", "DRY_RUN"):
                                         if state.mode == "ARMED" and state.arm_token != etok:
                                             return
                                         res = await dispatch_action(state, a, http_session, dry_run=(state.mode == "DRY_RUN"))
-                                        await state.audit_log({"event": "DELAYED_EXEC", "result": res})
+                                        await state.audit_log({"event": "DELAYED_EXEC", "exec_id": eid, "result": res})
+                                        if not owner_ws.closed:
+                                            try:
+                                                await owner_ws.send_str(json.dumps({"v": 1, "type": "DELAYED_EXEC_RESULT", "exec_id": eid, "result": res}))
+                                            except Exception:
+                                                pass
                                 except asyncio.CancelledError:
                                     return
 
@@ -1399,9 +1504,16 @@ def create_app(cfg: dict, dedup_db: Path = DEDUP_DB_FILE) -> web.Application:
                     }))
         finally:
             state.bridge_clients.discard(ws)
+            with state.stt_lock:
+                if state.stt_owner_ws is ws:
+                    state.stt_active = False
+                    state.stt_owner_ws = None
         return ws
 
     app.router.add_get("/api/bridge/health", handle_health)
+    app.router.add_post("/api/hw/trigger", handle_hw_trigger)
+    app.router.add_post("/api/hw/timecode", handle_hw_timecode)
+    app.router.add_post("/api/hw/incoming", handle_hw_incoming)
     app.router.add_get("/sync", handle_sync_ws)
     app.router.add_get("/bridge", handle_bridge_ws)
     app.router.add_get("/", handle_static)

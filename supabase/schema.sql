@@ -353,7 +353,7 @@ begin
     'standby_ready', v_row.standby_ready
   );
 end;
-$$ language plpgsql security definer;
+$$ language plpgsql security definer set search_path = public, pg_temp;
 
 -- Очистка старых сообщений и возврат путей для удаления через Storage API
 drop function if exists public.cleanup_old_walkie_data();
@@ -374,7 +374,7 @@ begin
 
   return paths;
 end;
-$$ language plpgsql security definer;
+$$ language plpgsql security definer set search_path = public, pg_temp;
 
 revoke execute on function public.pop_expired_walkie_paths() from public, anon, authenticated;
 grant execute on function public.pop_expired_walkie_paths() to service_role;

@@ -61,7 +61,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isCdnAsset = url.hostname === 'cdn.jsdelivr.net';
+  const isCdnAsset = url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   const isNav = event.request.mode === 'navigate';
   const isStaticAsset = !isNav && (isCdnAsset || /\.(js|png|jpg|svg|css|woff2)$/i.test(url.pathname));
 
